@@ -30,3 +30,14 @@ export function setPreferredLocale(locale: AppLocaleCode) {
     // Ignore storage write failures so language switching can still navigate.
   }
 }
+
+export function clearPreferredLocale() {
+  const storage = getSessionStorage()
+  if (!storage) return
+
+  try {
+    storage.removeItem(STORAGE_KEY)
+  } catch {
+    // ignore
+  }
+}

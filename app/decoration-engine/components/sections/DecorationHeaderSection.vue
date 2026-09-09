@@ -125,7 +125,12 @@ import type {
 } from '~/decoration-engine/types/decoration'
 import { LOCALE_DEFINITIONS, type AppLocaleCode } from '~/shared/localeConfig'
 import { resolveSectionSettings } from '~/decoration-engine/utils/resolveSettings'
-import { setPreferredLocale } from '~/utils/localePreference'
+import {
+  clearSiteLanguageSettingCache,
+  fetchSiteLanguageSetting,
+  getEnabledLocales,
+  markUserPreferredLocale,
+} from '~/utils/siteLanguageSetting'
 
 const props = defineProps<{
   section: DecorationSection
@@ -184,7 +189,18 @@ const switchLocalePath = useSwitchLocalePath()
 const showLanguageMenu = ref(false)
 const languageMenuRef = ref<HTMLElement | null>(null)
 const currentLocale = computed(() => locale.value)
-const availableLocales = LOCALE_DEFINITIONS.map(({ code, name }) => ({ code, name }))
+const availableLocales = ref<{ code: AppLocaleCode; name: string }[]>(
+  LOCALE_DEFINITIONS.filter((item) => item.code === 'zh').map(({ code, name }) => ({ code, name }))
+)
+
+async function refreshAvailableLocales(force = false) {
+  if (force) clearSiteLanguageSettingCache()
+  const setting = await fetchSiteLanguageSetting({ force })
+  availableLocales.value = getEnabledLocales(setting) as {
+    code: AppLocaleCode
+    name: string
+  }[]
+}
 
 function toggleLanguageMenu() {
   showLanguageMenu.value = !showLanguageMenu.value
@@ -192,7 +208,7 @@ function toggleLanguageMenu() {
 
 function switchLanguage(localeCode: AppLocaleCode) {
   showLanguageMenu.value = false
-  setPreferredLocale(localeCode)
+  markUserPreferredLocale(localeCode)
   const path = switchLocalePath(localeCode)
   navigateTo(path, { replace: true })
 }
@@ -203,11 +219,18 @@ function handleClickOutside(event: MouseEvent) {
   }
 }
 
+function handleWindowFocus() {
+  refreshAvailableLocales(true)
+}
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  window.addEventListener('focus', handleWindowFocus)
+  refreshAvailableLocales()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
+  window.removeEventListener('focus', handleWindowFocus)
 })
 </script>

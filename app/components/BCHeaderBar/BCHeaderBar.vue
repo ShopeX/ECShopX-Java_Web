@@ -105,11 +105,15 @@
  */
 
 import HeaderUserEntry from '~/components/BCHeaderBar/HeaderUserEntry.vue'
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { LOCALE_DEFINITIONS, type AppLocaleCode } from '~/shared/localeConfig'
-import { setPreferredLocale } from '~/utils/localePreference'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import type { AppLocaleCode } from '~/shared/localeConfig'
+import { markUserPreferredLocale } from '~/utils/siteLanguageSetting'
+import {
+  fetchSiteLanguageSetting,
+  getEnabledLocales,
+  clearSiteLanguageSettingCache,
+} from '~/utils/siteLanguageSetting'
 
-const router = useRouter()
 const cartStore = useCartStore()
 const { locale } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
@@ -138,8 +142,19 @@ const cartAriaLabel = computed(() => {
   return cartItemCount.value > 0 ? `${label} (${cartItemCount.value})` : label
 })
 
-// 可用语言列表（从配置中获取）
-const availableLocales = LOCALE_DEFINITIONS.map(({ code, name }) => ({ code, name }))
+// 可用语言列表（站点已启用）
+const availableLocales = ref<{ code: AppLocaleCode; name: string }[]>([
+  { code: 'zh', name: '简体中文' },
+])
+
+async function refreshAvailableLocales(force = false) {
+  if (force) clearSiteLanguageSettingCache()
+  const setting = await fetchSiteLanguageSetting({ force })
+  availableLocales.value = getEnabledLocales(setting) as {
+    code: AppLocaleCode
+    name: string
+  }[]
+}
 
 /**
  * 切换语言菜单显示状态
@@ -153,7 +168,7 @@ const toggleLanguageMenu = () => {
  */
 const switchLanguage = (localeCode: AppLocaleCode) => {
   showLanguageMenu.value = false
-  setPreferredLocale(localeCode)
+  markUserPreferredLocale(localeCode)
 
   // 使用 switchLocalePath 切换到新语言
   const path = switchLocalePath(localeCode)
@@ -169,13 +184,20 @@ const handleClickOutside = (event: MouseEvent) => {
   }
 }
 
+const handleWindowFocus = () => {
+  refreshAvailableLocales(true)
+}
+
 // 监听点击外部事件
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  window.addEventListener('focus', handleWindowFocus)
+  refreshAvailableLocales()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
+  window.removeEventListener('focus', handleWindowFocus)
 })
 
 /**
