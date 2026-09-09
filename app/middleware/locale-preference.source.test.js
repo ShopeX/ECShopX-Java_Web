@@ -25,8 +25,13 @@ test('locale preference middleware preserves query and hash while replacing rout
   assert.match(source, /navigateTo\([\s\S]*\{\s*replace:\s*true\s*\}/)
 })
 
-test('locale preference middleware initializes preference without redirect', () => {
+test('locale preference middleware uses site language setting instead of writing path locale as preference', () => {
   const source = readFileSync(absoluteMiddlewarePath, 'utf8')
 
-  assert.match(source, /if \(!preferredLocale\) \{[\s\S]*setPreferredLocale\(currentPathLocale\)[\s\S]*return/)
+  assert.match(source, /fetchSiteLanguageSetting/)
+  assert.match(source, /resolveActiveLocale/)
+  assert.doesNotMatch(
+    source,
+    /if \(!preferredLocale\) \{[\s\S]*setPreferredLocale\(currentPathLocale\)/
+  )
 })

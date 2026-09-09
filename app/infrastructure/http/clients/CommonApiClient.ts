@@ -26,6 +26,22 @@ export class CommonApiClient {
       cache: 'default',
     })
   }
+
+  /**
+   * 站点已启用语言列表（语言切换 UI 数据源）
+   * GET /api/v1/h5app/wxapp/setting/language
+   */
+  async getLanguageSetting(): Promise<{
+    defaultLanguage?: string
+    enabledLanguages?: Array<{ code: string; name?: string; sort?: number }>
+    updatedAt?: number
+  }> {
+    return this.http('/wxapp/setting/language', {
+      method: 'GET',
+      // 失败时由调用方回落默认中文，不弹全局错误
+      skipErrorCodes: [401, 403, 404, 422, 500, 502, 503],
+    })
+  }
 }
 
 export const commonApiClient = new CommonApiClient()
