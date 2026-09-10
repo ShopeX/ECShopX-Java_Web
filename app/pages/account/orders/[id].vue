@@ -418,6 +418,22 @@
       @close="closeReasonModal"
       @submit="submitCancel"
     />
+
+    <BCProductRecommendations
+      v-if="recommendationsVisible"
+      :recommended-products="recommendedProducts"
+      :show-recent-tab="false"
+      :adding-product-id="recommendationAddingId"
+      show-add-to-cart
+      @add-to-cart="handleRecommendationAdd"
+    />
+
+    <BCProductSkuDrawer
+      v-model="skuDrawerOpen"
+      :product-data="skuProductData"
+      :confirm-loading="skuConfirmLoading"
+      @confirm="handleSkuConfirm"
+    />
   </div>
 </template>
 
@@ -433,7 +449,14 @@ import OrderLogisticsDialog from '../components/OrderLogisticsDialog.vue'
 import OrderReviewModal from '../components/OrderReviewModal.vue'
 import AftersalesPanel from '../components/AftersalesPanel.vue'
 import type { AftersalesPanelItem } from '../components/AftersalesFormContent.vue'
+import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
+import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
+import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import { formatMoneyYuan } from '~/utils/currencyFormat'
+import {
+  normalizeRecommendationItemIds,
+  resolveRecommendationMainItemId,
+} from '~/utils/normalizeRecommendationItemIds'
 
 definePageMeta({
   layout: 'default',
@@ -482,6 +505,32 @@ const {
 const totalQuantity = computed(
   () => order.value?.items.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0) ?? 0
 )
+
+const orderMainItemIds = computed(() =>
+  normalizeRecommendationItemIds(
+    (order.value?.items ?? []).map((item: { itemId: string; goodsId?: string }) =>
+      resolveRecommendationMainItemId({
+        productId: item.itemId,
+        goodsId: item.goodsId,
+      })
+    )
+  )
+)
+
+const { products: recommendedProducts, visible: recommendationsVisible } = useProductRecommendations({
+  scene: 'order_detail',
+  mainItemIds: orderMainItemIds,
+  enabled: computed(() => !!order.value && !loading.value),
+})
+
+const {
+  addingProductId: recommendationAddingId,
+  skuDrawerOpen,
+  skuConfirmLoading,
+  skuProductData,
+  handleRecommendationAdd,
+  handleSkuConfirm,
+} = useRecommendationAddToCart({ mode: 'cart' })
 
 const paymentMethodText = computed(() => {
   if (!order.value) return ''

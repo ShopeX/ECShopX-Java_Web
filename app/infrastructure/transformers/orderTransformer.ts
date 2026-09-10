@@ -16,6 +16,8 @@ import { CouponDisplayTransformer, type ICouponModel } from './couponDisplayTran
 export interface ICheckoutItem {
   id: string
   productId: string
+  /** SPU / 默认规格 ID，推荐匹配 main_item_ids 使用 */
+  goodsId?: string
   productName: string
   productImage: string
   specName: string
@@ -26,6 +28,7 @@ export interface ICheckoutItem {
   price: number
   subtotal: number
   subtotalDisplay: string
+  activityType?: string
   marketingTags?: IMarketingTag[]
 }
 
@@ -172,6 +175,9 @@ export class OrderTransformer {
     return {
       id: String(apiItem.item_id || ''),
       productId: String(apiItem.item_id || ''),
+      goodsId: String(
+        apiItem.goods_id || apiItem.default_item_id || apiItem.item_id || ''
+      ),
       productName: apiItem.item_name || apiItem.title || '',
       productImage: apiItem.item_image || apiItem.pic || '',
       specName: apiItem.spec_name || apiItem.item_spec_desc || apiItem.spec_info || '',
@@ -182,6 +188,7 @@ export class OrderTransformer {
       price,
       subtotal,
       subtotalDisplay: MoneyValueObject.of(subtotal).display,
+      activityType: apiItem.activity_type ? String(apiItem.activity_type) : undefined,
       marketingTags: mapPromotionTags(apiItem),
     }
   }
@@ -317,6 +324,9 @@ export class OrderTransformer {
     return {
       detailId: String(apiItem.id || apiItem.item_id || ''),
       itemId: String(apiItem.item_id || ''),
+      goodsId: String(
+        apiItem.goods_id || apiItem.default_item_id || apiItem.item_id || ''
+      ),
       itemName: apiItem.item_name || apiItem.title || '',
       itemImage: apiItem.item_image || apiItem.item_pic || apiItem.pic || '',
       specName: apiItem.spec_name || apiItem.item_spec_desc || apiItem.spec_info || '',

@@ -106,3 +106,71 @@ describe('ItemApiClient.getItemList', () => {
     expect(query.category_id).toBe('6539')
   })
 })
+
+describe('ItemApiClient.matchRecommendations', () => {
+  beforeEach(() => {
+    httpMock.mockReset()
+    httpMock.mockResolvedValue({ data: { items: [] } })
+  })
+
+  it('posts scene and main item ids to match endpoint', async () => {
+    const client = new ItemApiClient()
+    await client.matchRecommendations({
+      scene: 'detail',
+      distributor_id: 0,
+      main_item_ids: [101, 202],
+      exclude_item_ids: [303],
+    })
+
+    expect(httpMock).toHaveBeenCalledWith('/wxapp/goods/recommendations/match', {
+      method: 'POST',
+      body: {
+        scene: 'detail',
+        distributor_id: 0,
+        main_item_ids: [101, 202],
+        exclude_item_ids: [303],
+      },
+      useJson: true,
+      skipErrorCodes: [400],
+      cache: 'default',
+    })
+  })
+})
+
+describe('ItemApiClient.checkoutAddRecommendation', () => {
+  beforeEach(() => {
+    httpMock.mockReset()
+    httpMock.mockResolvedValue({ items: [] })
+  })
+
+  it('posts checkout snapshot with recommendation ids', async () => {
+    const client = new ItemApiClient()
+    await client.checkoutAddRecommendation({
+      order_type: 'normal',
+      distributor_id: 1,
+      items: [{ item_id: 101, num: 2 }],
+      main_item_id: 101,
+      recommend_item_id: 202,
+      num: 1,
+      cart_type: 'normal',
+      receipt_type: 'logistics',
+    })
+
+    expect(httpMock).toHaveBeenCalledWith('/wxapp/goods/recommendations/checkout-add', {
+      method: 'POST',
+      body: {
+        order_type: 'normal',
+        distributor_id: 1,
+        items: [{ item_id: 101, num: 2 }],
+        main_item_id: 101,
+        recommend_item_id: 202,
+        num: 1,
+        cart_type: 'normal',
+        receipt_type: 'logistics',
+      },
+      useJson: true,
+      skipErrorCodes: [400, 422],
+      cache: 'default',
+    })
+  })
+})

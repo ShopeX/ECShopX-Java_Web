@@ -1,4 +1,9 @@
-import type { IItemListParams, IItemDetailParams } from '~/types/api/item'
+import type {
+  IItemListParams,
+  IItemDetailParams,
+  ItemRecommendationCheckoutAddParams,
+  ItemRecommendationMatchParams,
+} from '~/types/api/item'
 
 /**
  * 商品 HTTP 客户端
@@ -175,6 +180,41 @@ export class ItemApiClient {
     return this.http('/wxapp/promotions/recommendlike', {
       method: 'GET',
       query: { page, pageSize },
+      cache: 'default',
+    })
+  }
+
+  /**
+   * 按场景匹配推荐商品（去重、排序、数量由后端处理）
+   */
+  async matchRecommendations(params: ItemRecommendationMatchParams): Promise<any> {
+    const body = {
+      scene: params.scene,
+      distributor_id: params.distributor_id,
+      main_item_ids: params.main_item_ids,
+      ...(params.exclude_item_ids?.length
+        ? { exclude_item_ids: params.exclude_item_ids }
+        : {}),
+    }
+
+    return this.http('/wxapp/goods/recommendations/match', {
+      method: 'POST',
+      body,
+      useJson: true,
+      skipErrorCodes: [400],
+      cache: 'default',
+    })
+  }
+
+  /**
+   * 结算页推荐商品加购并重算
+   */
+  async checkoutAddRecommendation(params: ItemRecommendationCheckoutAddParams): Promise<any> {
+    return this.http('/wxapp/goods/recommendations/checkout-add', {
+      method: 'POST',
+      body: params,
+      useJson: true,
+      skipErrorCodes: [400, 422],
       cache: 'default',
     })
   }
