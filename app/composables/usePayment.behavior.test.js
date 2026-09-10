@@ -185,3 +185,25 @@ test('payment page submits offline voucher aligned with vshop offline-transfer',
   assert.match(paymentPageSource, /if \(isBankTransferSelected\.value\) \{\s*await submitOfflineTransfer\(\)/)
   assert.doesNotMatch(paymentPageSource, /eab46cc2\.1f6514/)
 })
+
+test('payment list passes distributor_id and supports deposit balance display', () => {
+  assert.match(paymentClientSource, /distributor_id\?:\s*string \| number/)
+  assert.match(paymentClientSource, /query\.distributor_id = String\(params\.distributor_id\)/)
+  assert.match(paymentComposableSource, /export function extractOrderDistributorId\(/)
+  assert.match(
+    paymentComposableSource,
+    /distributor_id:\s*distributorId/
+  )
+  assert.match(paymentComposableSource, /depositApiClient\.getDepositInfo\(/)
+  assert.match(paymentComposableSource, /isDepositPayType\(selectedPayType\)/)
+  assert.match(paymentComposableSource, /case 'deposit':/)
+  assert.match(paymentComposableSource, /async function bootstrapPayment\(\)/)
+  assert.match(paymentComposableSource, /resolveDepositUnsupportedTip\(/)
+  assert.match(paymentComposableSource, /showDepositUnsupportedTip/)
+  assert.match(paymentPageSource, /function isDepositMethod\(/)
+  assert.match(paymentPageSource, /data-testid="payment-deposit-balance"/)
+  assert.match(paymentPageSource, /data-testid="payment-deposit-unsupported"/)
+  assert.match(paymentPageSource, /eab46cc2\.depositBalance/)
+  assert.match(paymentPageSource, /eab46cc2\.depositInsufficient/)
+  assert.match(paymentPageSource, /eab46cc2\.depositUnsupported/)
+})

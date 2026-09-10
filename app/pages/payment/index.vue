@@ -93,6 +93,27 @@
                       </button>
                     </li>
                   </ul>
+                  <p
+                    v-if="hasDepositMethod && depositBalanceFormatted"
+                    class="pt-3 text-[13px] leading-5 text-[#6a7282]"
+                    data-testid="payment-deposit-balance"
+                  >
+                    {{ $t('eab46cc2.depositBalance', { amount: depositBalanceFormatted }) }}
+                  </p>
+                  <p
+                    v-if="isDepositInsufficient"
+                    class="pt-3 text-[13px] leading-5 text-[#dc2626]"
+                    data-testid="payment-deposit-insufficient"
+                  >
+                    {{ $t('eab46cc2.depositInsufficient') }}
+                  </p>
+                  <p
+                    v-if="showDepositUnsupportedTip"
+                    class="pt-3 text-[13px] leading-5 text-[#dc2626]"
+                    data-testid="payment-deposit-unsupported"
+                  >
+                    {{ $t('eab46cc2.depositUnsupported') }}
+                  </p>
                 </div>
               </div>
             </section>
@@ -542,6 +563,9 @@ const {
   orderAmountFormatted,
   remainingTimeText,
   selectedMethodName,
+  isDepositInsufficient,
+  depositBalanceFormatted,
+  showDepositUnsupportedTip,
   loadPaymentMethods,
   loadOrderInfo,
   payNow,
@@ -593,6 +617,10 @@ function isBankTransferMethod(method: { code?: string; id?: string; name?: strin
   })
 }
 
+function isDepositMethod(method: { code?: string; id?: string }) {
+  return normalizeMethodValue(method.code ?? method.id) === 'deposit'
+}
+
 const selectedPaymentMethod = computed(() =>
   paymentMethods.value.find((method) => (method.code ?? method.id) === selectedPayType.value)
 )
@@ -601,6 +629,9 @@ const isBankTransferSelected = computed(() => {
   const method = selectedPaymentMethod.value
   return !!method && isBankTransferMethod(method)
 })
+const hasDepositMethod = computed(() =>
+  paymentMethods.value.some((method) => isDepositMethod(method))
+)
 const primaryActionText = computed(() =>
   isBankTransferSelected.value ? t('eab46cc2.7c0d8d') : t('eab46cc2.ae94de')
 )
