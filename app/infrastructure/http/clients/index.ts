@@ -37,6 +37,7 @@ export { AftersalesApiClient, aftersalesApiClient } from './AftersalesApiClient'
 export { InvoiceApiClient, invoiceApiClient } from './InvoiceApiClient'
 export { StoreApiClient, storeApiClient } from './StoreApiClient'
 export { CommonApiClient, commonApiClient } from './CommonApiClient'
+export { DistributorApiClient, distributorApiClient } from './DistributorApiClient'
 export { UploadApiClient, uploadApiClient } from './UploadApiClient'
 export {
   RegistrationApiClient,

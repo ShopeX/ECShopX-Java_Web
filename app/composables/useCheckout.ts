@@ -12,7 +12,15 @@
  * - 有复杂的业务逻辑（需要 Composable）
  */
 
-import { orderApiClient, addressApiClient, couponApiClient, storeApiClient } from '~/infrastructure/http/clients'
+import {
+  orderApiClient,
+  addressApiClient,
+  couponApiClient,
+  storeApiClient,
+  itemApiClient,
+} from '~/infrastructure/http/clients'
+import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
+import { resolveDistributorId } from '~/utils/resolveDistributorId'
 import {
   OrderTransformer,
   type IOrderCalculateModel,
@@ -59,6 +67,7 @@ export interface ICheckoutForm {
 export function useCheckout() {
   const { t } = useI18n()
   const route = useRoute()
+  const toast = useToastMessage()
   const { cartUI, items } = useCart()
 
   // 状态
@@ -247,6 +256,56 @@ export function useCheckout() {
     calculateOrderAmount()
   }
 
+  const buildCalculateParams = () => {
+    const mode = (route.query.mode as string) || 'cart'
+    const params: Record<string, any> = {
+      distributor_id: resolveDistributorId(),
+      cart_type: mode,
+      order_type: 'normal',
+      receipt_type: form.value.receiptType,
+      not_use_coupon: form.value.notUseCoupon ? 1 : 0,
+      point_use: form.value.usePoint ? form.value.pointUse : 0,
+    }
+
+    if (form.value.receiptType === 'logistics' && selectedAddress.value) {
+      params.receiver_name = selectedAddress.value.name
+      params.receiver_mobile = selectedAddress.value.phone
+      params.receiver_state = selectedAddress.value.province
+      params.receiver_city = selectedAddress.value.city
+      params.receiver_district = selectedAddress.value.district
+      params.receiver_address = selectedAddress.value.detail
+    }
+
+    if (form.value.receiptType === 'ziti' && selectedStore.value) {
+      params.pickup_location = selectedStore.value.id
+      params.receiver_name = form.value.pickupName
+      params.receiver_mobile = form.value.pickupPhone
+    }
+
+    if (!form.value.notUseCoupon && form.value.couponCode) {
+      params.coupon_discount = form.value.couponCode
+    }
+
+    return params
+  }
+
+  const buildCheckoutSnapshotItems = () => {
+    return checkoutItems.value
+      .map((item) => {
+        const itemId = Number(item.productId)
+        if (!Number.isFinite(itemId) || itemId <= 0) {
+          return null
+        }
+
+        return {
+          item_id: itemId,
+          num: item.quantity,
+          ...(item.activityType ? { activity_type: item.activityType } : {}),
+        }
+      })
+      .filter(Boolean)
+  }
+
   /**
    * 计算订单金额
    */
@@ -255,38 +314,7 @@ export function useCheckout() {
       calculating.value = true
       error.value = null
 
-      // 构建计算参数
-      const mode = (route.query.mode as string) || 'cart'
-      const params: any = {
-        distributor_id: '0', // TODO: 从配置或用户信息获取
-        cart_type: mode,
-        order_type: 'normal',
-        receipt_type: form.value.receiptType,
-        not_use_coupon: form.value.notUseCoupon ? 1 : 0,
-        point_use: form.value.usePoint ? form.value.pointUse : 0,
-      }
-
-      // 快递配送需要地址信息
-      if (form.value.receiptType === 'logistics' && selectedAddress.value) {
-        params.receiver_name = selectedAddress.value.name
-        params.receiver_mobile = selectedAddress.value.phone
-        params.receiver_state = selectedAddress.value.province
-        params.receiver_city = selectedAddress.value.city
-        params.receiver_district = selectedAddress.value.district
-        params.receiver_address = selectedAddress.value.detail
-      }
-
-      // 自提需要自提点信息
-      if (form.value.receiptType === 'ziti' && selectedStore.value) {
-        params.pickup_location = selectedStore.value.id
-        params.receiver_name = form.value.pickupName
-        params.receiver_mobile = form.value.pickupPhone
-      }
-
-      // 优惠券
-      if (!form.value.notUseCoupon && form.value.couponCode) {
-        params.coupon_discount = form.value.couponCode
-      }
+      const params = buildCalculateParams()
 
       const response = await orderApiClient.calculateOrder(params, {
         skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
@@ -318,6 +346,73 @@ export function useCheckout() {
   }
 
   /**
+   * 结算页推荐商品加购
+   */
+  const addRecommendationToCheckout = async (
+    product: ProductRecommendation,
+    payload?: { itemId?: string; num?: number; distributorId?: string }
+  ) => {
+    const recommendItemId = Number(payload?.itemId || product.id)
+    const mainItemId = Number(product.matchedMainItemId || 0)
+    const snapshotItems = buildCheckoutSnapshotItems()
+
+    if (!recommendItemId || !mainItemId || snapshotItems.length === 0) {
+      toast.show(t('c23b194b.addInvalid'))
+      return false
+    }
+
+    try {
+      checkoutError.value = null
+
+      const baseParams = buildCalculateParams()
+      const response = await itemApiClient.checkoutAddRecommendation({
+        order_type: String(baseParams.order_type || 'normal'),
+        distributor_id:
+          Number(payload?.distributorId ?? product.distributorId ?? baseParams.distributor_id ?? 0) ||
+          0,
+        cart_type: baseParams.cart_type,
+        receipt_type: baseParams.receipt_type,
+        not_use_coupon: baseParams.not_use_coupon,
+        point_use: baseParams.point_use,
+        coupon_discount: baseParams.coupon_discount,
+        receiver_name: baseParams.receiver_name,
+        receiver_mobile: baseParams.receiver_mobile,
+        receiver_state: baseParams.receiver_state,
+        receiver_city: baseParams.receiver_city,
+        receiver_district: baseParams.receiver_district,
+        receiver_address: baseParams.receiver_address,
+        pickup_location: baseParams.pickup_location,
+        items: snapshotItems as Array<{
+          item_id: number
+          num: number
+          activity_type?: string
+        }>,
+        main_item_id: mainItemId,
+        recommend_item_id: recommendItemId,
+        num: payload?.num ?? 1,
+        client_request_id:
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `${Date.now()}-${recommendItemId}`,
+      })
+
+      calculateResult.value = OrderTransformer.toCalculateModel(response)
+
+      if (calculateResult.value.isOpenDeductPoint && form.value.useFullPoint) {
+        form.value.pointUse = calculateResult.value.maxPoint
+      }
+
+      await loadCoupons()
+      toast.show(t('c23b194b.addSuccess'))
+      return true
+    } catch (err: any) {
+      const message = err?.message || err?.data?.message || t('c23b194b.addFailed')
+      toast.show(message)
+      return false
+    }
+  }
+
+  /**
    * 创建订单
    */
   const createOrder = async (
@@ -335,7 +430,7 @@ export function useCheckout() {
       // 构建创建订单参数
       const mode = (route.query.mode as string) || 'cart'
       const params: ICreateOrderRequest = {
-        distributor_id: '0', // TODO: 从配置或用户信息获取
+        distributor_id: resolveDistributorId(),
         cart_type: mode as any,
         order_type: 'normal',
         receipt_type: form.value.receiptType,
@@ -468,21 +563,25 @@ export function useCheckout() {
     const cartItems = cartUI.value?.items || []
 
     return calcItems.map((item) => {
-      if (item.marketingTags && item.marketingTags.length > 0) {
-        return item
-      }
-
       const cartItem = cartItems.find(
-        (cart) => String(cart.productId) === String(item.productId) || String(cart.id) === String(item.id)
+        (cart) =>
+          String(cart.productId) === String(item.productId) || String(cart.id) === String(item.id)
       )
 
-      if (!cartItem?.marketingTags?.length) {
+      const needsMarketingTags = !item.marketingTags?.length && !!cartItem?.marketingTags?.length
+      const needsGoodsId =
+        !!cartItem?.goodsId &&
+        cartItem.goodsId !== item.productId &&
+        (!item.goodsId || item.goodsId === item.productId)
+
+      if (!needsMarketingTags && !needsGoodsId) {
         return item
       }
 
       return {
         ...item,
-        marketingTags: cartItem.marketingTags,
+        ...(needsMarketingTags ? { marketingTags: cartItem!.marketingTags } : {}),
+        ...(needsGoodsId ? { goodsId: cartItem!.goodsId } : {}),
       }
     })
   })
@@ -526,6 +625,7 @@ export function useCheckout() {
     toggleUsePoint,
     toggleUseFullPoint,
     calculateOrderAmount,
+    addRecommendationToCheckout,
     createOrder,
   }
 }

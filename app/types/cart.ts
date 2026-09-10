@@ -7,6 +7,8 @@ import type { IMarketingTag } from '~/utils/promotionTags'
 export interface ICartItemModel {
   id: string
   productId: string
+  /** SPU / 默认规格 ID，推荐匹配 main_item_ids 使用 */
+  goodsId?: string
   productBn?: string
   productName: string
   productImage: string

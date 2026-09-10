@@ -193,9 +193,12 @@
 </template>
 
 <script setup lang="ts">
+import { useLocalePath } from '#i18n'
 import { reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuth } from '~/composables/useAuth'
+import { useMallGlobalSetting } from '~/composables/useMallGlobalSetting'
 import { AuthTransformer } from '~/infrastructure/transformers'
 import { stripLocalePrefix } from '~/utils/localeRoute'
 
