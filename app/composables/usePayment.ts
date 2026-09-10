@@ -11,7 +11,7 @@
 
 import QRCode from 'qrcode'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { paymentApiClient } from '~/infrastructure/http/clients'
+import { paymentApiClient, depositApiClient } from '~/infrastructure/http/clients'
 import type { IPaymentMethodItem } from '~/infrastructure/http/clients/PaymentApiClient'
 import type { IFrontendCommonSetting } from '~/types/api/common'
 import {
@@ -30,6 +30,7 @@ export type PaymentExecutionType =
   | 'wechat_h5'
   | 'alipay_wap'
   | 'external_redirect'
+  | 'deposit'
 
 export interface PaymentClientRuntime {
   platform: PaymentClientPlatform
@@ -87,6 +88,34 @@ function isAlipayPayType(value: unknown) {
   return payType.includes('alipay')
 }
 
+function isDepositPayType(value: unknown) {
+  return normalizePayType(value) === 'deposit'
+}
+
+export function extractOrderDistributorId(order: Record<string, any> | null | undefined): string {
+  if (!order || typeof order !== 'object') return '0'
+  const candidates = [
+    order.distributor_id,
+    order.distributorId,
+    order.orderInfo?.distributor_id,
+    order.orderInfo?.distributorId,
+    order.order_info?.distributor_id,
+  ]
+  for (const candidate of candidates) {
+    if (candidate == null || candidate === '') continue
+    return String(candidate)
+  }
+  return '0'
+}
+
+function resolveOrderFeeFen(order: Record<string, any> | null | undefined): number {
+  if (!order) return 0
+  const fee =
+    order.total_fee ?? order.total_amount ?? order.orderInfo?.total_fee ?? order.orderInfo?.total_amount
+  const num = Number(fee)
+  return Number.isFinite(num) ? num : 0
+}
+
 function isPaymentSuccessStatus(status: string) {
   return [
     '1',
@@ -121,6 +150,10 @@ export function resolvePaymentExecutionType({
   runtime: PaymentClientRuntime
   selectedPayType: string
 }): PaymentExecutionType {
+  if (isDepositPayType(selectedPayType)) {
+    return 'deposit'
+  }
+
   if (normalizePayType(selectedPayType) === 'doumenintl') {
     return 'external_redirect'
   }
@@ -286,10 +319,23 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   const countdownTick = ref(0)
   const externalPayUrl = ref('')
   const isExternalWaiting = ref(false)
+  /** 储值余额（分）；null 表示尚未拉取 */
+  const depositBalanceFen = ref<number | null>(null)
+  /** F-023：当前店铺不支持储值支付时的提示 */
+  const showDepositUnsupportedTip = ref(false)
 
   const hasOrderId = computed(() => !!orderIdValue.value)
+  const isDepositSelected = computed(() => isDepositPayType(selectedPayType.value))
+  const isDepositInsufficient = computed(() => {
+    if (!isDepositSelected.value || depositBalanceFen.value == null) return false
+    return depositBalanceFen.value < resolveOrderFeeFen(orderInfo.value)
+  })
   const canPay = computed(
-    () => !!selectedPayType.value && payResult.value === 'idle' && !loading.value
+    () =>
+      !!selectedPayType.value &&
+      payResult.value === 'idle' &&
+      !loading.value &&
+      !isDepositInsufficient.value
   )
   const showQrcode = computed(
     () => !!paymentCode.value && ['pending', 'idle'].includes(payResult.value)
@@ -338,16 +384,67 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     return m?.name ?? m?.pay_type_name ?? code ?? ''
   })
 
+  /** 储值余额展示（元，带货币符号） */
+  const depositBalanceFormatted = computed(() => {
+    void currencySetting.value?.currency?.symbol
+    if (depositBalanceFen.value == null) return ''
+    return formatMoneyYuan(depositBalanceFen.value / 100)
+  })
+
+  async function loadDepositBalance() {
+    try {
+      const res = await depositApiClient.getDepositInfo()
+      const data = (res?.data ?? res ?? {}) as Record<string, any>
+      const fen = Number(data?.deposit ?? 0)
+      depositBalanceFen.value = Number.isFinite(fen) ? fen : 0
+    } catch {
+      depositBalanceFen.value = null
+    }
+  }
+
+  function normalizePaymentList(res: unknown): IPaymentMethodItem[] {
+    const list = Array.isArray(res) ? res : ((res as any)?.data ?? [])
+    return Array.isArray(list) ? list : []
+  }
+
+  /**
+   * F-023：接口不返回 tip 文案时，用平台店（distributor_id=0）对照判断是否因店铺范围不可用。
+   * 储值总开关关闭时两边都不会有 deposit，不展示提示。
+   */
+  async function resolveDepositUnsupportedTip(
+    platform: PaymentClientPlatform,
+    distributorId: string,
+    currentHasDeposit: boolean
+  ) {
+    if (currentHasDeposit) return false
+    if (!distributorId || distributorId === '0') return false
+    try {
+      const res = await paymentApiClient.getPaymentMethodList({
+        platform,
+        distributor_id: '0',
+      })
+      return normalizePaymentList(res).some((item) =>
+        isDepositPayType(item.pay_type_code ?? item.code)
+      )
+    } catch {
+      return false
+    }
+  }
+
   async function loadPaymentMethods() {
     if (!orderIdValue.value) return
     loadingMethods.value = true
     error.value = null
+    showDepositUnsupportedTip.value = false
     try {
       const runtime = getPaymentClientRuntime()
-      const res = await paymentApiClient.getPaymentMethodList({ platform: runtime.platform })
+      const distributorId = extractOrderDistributorId(orderInfo.value)
+      const res = await paymentApiClient.getPaymentMethodList({
+        platform: runtime.platform,
+        distributor_id: distributorId,
+      })
       // HTTP 插件在 onResponse 中已解包一层 data，故 res 可能直接为数组；兼容 res.data 为数组的原始结构
-      const list = Array.isArray(res) ? res : (res?.data ?? [])
-      const items = Array.isArray(list) ? list : []
+      const items = normalizePaymentList(res)
       paymentMethods.value = items.map((x: IPaymentMethodItem) => ({
         ...x,
         code: x.pay_type_code,
@@ -356,6 +453,20 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       if (paymentMethods.value.length > 0 && !selectedPayType.value) {
         const first = paymentMethods.value[0]
         if (first) selectedPayType.value = first.pay_type_code
+      }
+      const hasDeposit = paymentMethods.value.some((item) =>
+        isDepositPayType(item.code ?? item.pay_type_code)
+      )
+      if (hasDeposit) {
+        await loadDepositBalance()
+        showDepositUnsupportedTip.value = false
+      } else {
+        depositBalanceFen.value = null
+        showDepositUnsupportedTip.value = await resolveDepositUnsupportedTip(
+          runtime.platform,
+          distributorId,
+          false
+        )
       }
     } catch (e: any) {
       error.value = e?.message ?? t('9233eff9.f7af5c')
@@ -432,6 +543,10 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   async function payNow(options: PayNowOptions = {}) {
     const id = orderIdValue.value
     if (!id || !selectedPayType.value) return
+    if (isDepositPayType(selectedPayType.value) && isDepositInsufficient.value) {
+      error.value = t('eab46cc2.depositInsufficient')
+      return
+    }
     const navigationTarget = options.navigationTarget ?? '_blank'
     loading.value = true
     error.value = null
@@ -456,6 +571,12 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       const code = res?.code_url ?? res?.data?.code_url ?? ''
 
       switch (executionType) {
+        case 'deposit': {
+          // 余额支付：POST /payment 成功即视为扣款完成（对齐 H5 depositPay）
+          await checkPaymentResult()
+          payResult.value = 'success'
+          return
+        }
         case 'qrcode':
           paymentCode.value = code || ''
           if (!paymentCode.value) {
@@ -561,10 +682,14 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     stopPolling()
   }
 
+  async function bootstrapPayment() {
+    await loadOrderInfo()
+    await loadPaymentMethods()
+  }
+
   onMounted(() => {
     if (import.meta.client && orderIdValue.value) {
-      loadPaymentMethods()
-      loadOrderInfo()
+      bootstrapPayment()
     }
   })
 
@@ -572,11 +697,12 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     if (!import.meta.client) return
 
     if (id) {
-      loadPaymentMethods()
-      loadOrderInfo()
+      bootstrapPayment()
     } else {
       paymentMethods.value = []
       orderInfo.value = null
+      depositBalanceFen.value = null
+      showDepositUnsupportedTip.value = false
       paymentCode.value = ''
       paymentCodeImage.value = ''
       payResult.value = 'idle'
@@ -626,6 +752,11 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     canPay,
     showQrcode,
     isExternalWaiting,
+    isDepositSelected,
+    isDepositInsufficient,
+    depositBalanceFen,
+    depositBalanceFormatted,
+    showDepositUnsupportedTip,
     orderAmountDisplay,
     orderAmountFormatted,
     remainingTimeText,

@@ -19,6 +19,8 @@ export interface IPaymentMethodItem {
 /** 获取支付方式 - 请求 Query（company_id、country_code 由 HTTP 插件全局注入） */
 export interface IGetPaymentListParams {
   platform?: string
+  /** BBC 店铺范围判断依赖，缺省按 0（平台/自营） */
+  distributor_id?: string | number
 }
 
 /** 获取支付方式 - 200 响应 */
@@ -139,11 +141,14 @@ export class PaymentApiClient {
   /**
    * 获取支付方式列表
    * GET /trade/payment/list
-   * Query: platform, company_id（插件）, country_code
+   * Query: platform, distributor_id, company_id（插件）, country_code
    */
   async getPaymentMethodList(params?: IGetPaymentListParams): Promise<IGetPaymentListResponse> {
     const query: Record<string, string> = {
       platform: params?.platform ?? 'pc',
+    }
+    if (params?.distributor_id != null && params.distributor_id !== '') {
+      query.distributor_id = String(params.distributor_id)
     }
     return this.http('/wxapp/trade/payment/list', {
       method: 'GET',
