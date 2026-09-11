@@ -210,7 +210,7 @@
                       class="flex h-[38.4px] items-center justify-center border-b border-r border-[#e5e7eb] px-3 text-sm leading-5 tracking-[-0.1504px] text-[#191a1d] transition-all lg:px-4"
                       :class="
                         isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                          ? 'border-[#0f0f10] bg-[#e5e7eb]'
+                          ? 'relative z-[1] bg-[#e5e7eb] ring-1 ring-inset ring-[#0f0f10]'
                           : ''
                       "
                       @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
@@ -307,10 +307,19 @@
 
     <!-- 推荐商品区域 -->
     <BCProductRecommendations
-      v-if="recommendedProducts.length > 0"
+      v-if="recommendationsVisible"
       :recommended-products="recommendedProducts"
-      :recent-products="recentProducts"
       :show-recent-tab="false"
+      :adding-product-id="recommendationAddingId"
+      show-add-to-cart
+      @add-to-cart="handleRecommendationAdd"
+    />
+
+    <BCProductSkuDrawer
+      v-model="skuDrawerOpen"
+      :product-data="skuProductData"
+      :confirm-loading="skuConfirmLoading"
+      @confirm="handleSkuConfirm"
     />
 
     <!-- 移动端底部操作栏 (sticky) -->
@@ -344,18 +353,20 @@
 
 <script setup lang="ts">
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
+import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
+import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
 import BCShopHeader from '~/components/BCShopHeader/BCShopHeader.vue'
 import QuantityStepper from '~/components/BCMiniCartItem/QuantityStepper.vue'
-import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
 import { collectApiClient } from '~/infrastructure/http/clients/CollectApiClient'
-import { itemApiClient } from '~/infrastructure/http/clients/ItemApiClient'
-import { RecommendLikeTransformer } from '~/infrastructure/transformers/recommendLikeTransformer'
 import type { IItem } from '~/types/api/item'
 import { logger } from '~/utils/log'
 import { resolveItemDescription } from '~/utils/productDescription'
 import { mapPromotionTags } from '~/utils/promotionTags'
+import { resolveDistributorId } from '~/utils/resolveDistributorId'
+import { findMatchedSpecItem } from '~/utils/productSku'
+import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendationItemIds'
 
 const route = useRoute()
 const router = useRouter()
@@ -660,8 +671,9 @@ const realItemId = computed(() => {
   }
 
   // 如果是有规格商品，查找匹配的 spec_item
-  const matchedSpecItem = data.spec_items.find(
-    (item: any) => item.custom_spec_id === currentSpecIdString.value
+  const matchedSpecItem = findMatchedSpecItem(
+    data.spec_items,
+    currentSpecIdString.value
   )
 
   // 返回匹配的 SKU item_id，如果没有匹配则回退到主商品 ID
@@ -678,8 +690,9 @@ const currentStock = computed(() => {
     return data.store || 0
   }
 
-  const matchedSpecItem = data.spec_items.find(
-    (item: any) => item.custom_spec_id === currentSpecIdString.value
+  const matchedSpecItem = findMatchedSpecItem(
+    data.spec_items,
+    currentSpecIdString.value
   )
 
   return matchedSpecItem ? matchedSpecItem.store : data.store || 0
@@ -705,8 +718,9 @@ const quantityMin = computed(() => {
   const data = rawProductData.value as any
 
   if (data.nospec !== 1 && data.spec_items?.length > 0) {
-    const matchedSpecItem = data.spec_items.find(
-      (item: any) => item.custom_spec_id === currentSpecIdString.value
+    const matchedSpecItem = findMatchedSpecItem(
+      data.spec_items,
+      currentSpecIdString.value
     )
     if (matchedSpecItem) {
       const skuStart = Number(matchedSpecItem.start_num)
@@ -764,8 +778,9 @@ const resolveItemPriceCents = (field: 'price' | 'market_price' | 'member_price')
     return data[field] || 0
   }
 
-  const matchedSpecItem = data.spec_items.find(
-    (item: any) => item.custom_spec_id === currentSpecIdString.value
+  const matchedSpecItem = findMatchedSpecItem(
+    data.spec_items,
+    currentSpecIdString.value
   )
 
   return matchedSpecItem ? matchedSpecItem[field] || 0 : data[field] || 0
@@ -795,7 +810,7 @@ const addToCart = async () => {
         await addToCartAction({
           item_id: realItemId.value,
           num: quantity.value,
-          distributor_id: String((rawProductData.value as any)?.distributor_id || '0'),
+          distributor_id: resolveDistributorId((rawProductData.value as any)?.distributor_id),
           cart_type: 'cart',
         })
         // useCart 内部已经处理了:
@@ -827,7 +842,7 @@ const buyNow = async () => {
         const result = await addToCartAction({
           cart_type: 'fastbuy', // 立即购买,
           num: quantity.value,
-          distributor_id: String((rawProductData.value as any)?.distributor_id || '0'),
+          distributor_id: resolveDistributorId((rawProductData.value as any)?.distributor_id),
           item_id: realItemId.value,
           shop_type: 'distributor',
         })
@@ -854,21 +869,41 @@ const buyNow = async () => {
   )
 }
 
-const recommendedProducts = ref<ProductRecommendation[]>([])
-const recentProducts = ref<ProductRecommendation[]>([])
+const recommendationDistributorId = computed(() =>
+  resolveDistributorId((rawProductData.value as any)?.distributor_id)
+)
 
-const loadRecommendedProducts = async () => {
-  try {
-    const response = await itemApiClient.getRecommendLikeItems('1', '10')
-    recommendedProducts.value = RecommendLikeTransformer.toRecommendationList(response)
-  } catch (error) {
-    logger.warn('[product-detail] load recommendations failed', error)
-    recommendedProducts.value = []
-  }
-}
+const recommendationMainItemIds = computed(() => {
+  if (!id) return []
+
+  const data = rawProductData.value as any
+  return [
+    resolveRecommendationMainItemId({
+      productId: id,
+      goods_id: data?.goods_id,
+      default_item_id: data?.default_item_id,
+    }),
+  ]
+})
+
+const { products: recommendedProducts, visible: recommendationsVisible } = useProductRecommendations({
+  scene: 'detail',
+  mainItemIds: recommendationMainItemIds,
+  distributorId: recommendationDistributorId,
+  enabled: computed(() => !!id && !detailLoading.value && !!rawProductData.value),
+})
+
+const {
+  addingProductId: recommendationAddingId,
+  skuDrawerOpen,
+  skuConfirmLoading,
+  skuProductData,
+  handleRecommendationAdd,
+  handleSkuConfirm,
+} = useRecommendationAddToCart({ mode: 'cart' })
 
 onMounted(async () => {
-  await Promise.allSettled([syncFavoriteStatus(), loadRecommendedProducts()])
+  await syncFavoriteStatus()
 })
 
 // BBC 店铺信息（mock，后续对接 API）

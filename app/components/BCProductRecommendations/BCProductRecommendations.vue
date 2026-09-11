@@ -1,120 +1,120 @@
 <template>
   <div class="w-full flex flex-col bg-white">
-    <!-- Tab 切换区域 -->
-    <div class="flex justify-center py-8 lg:pt-16 lg:pb-8 px-0 lg:px-32">
-      <div class="flex gap-8 lg:gap-8 items-start justify-center">
+    <!-- 标题 -->
+    <div class="flex justify-center px-4 py-8 lg:px-32">
+      <div v-if="canShowRecentTab" class="flex gap-8 items-start justify-center">
         <button
           class="flex flex-col items-center justify-center pb-2 relative"
           @click="activeTab = 'recommended'"
         >
           <h2
-            class="text-[20px] lg:text-2xl leading-5 lg:leading-[48px] whitespace-nowrap font-medium lg:font-medium"
-            :class="
-              activeTab === 'recommended' ? 'text-[#191a1d]' : 'text-[#4a5565] lg:font-normal'
-            "
+            class="text-[20px] leading-5 whitespace-nowrap font-medium"
+            :class="activeTab === 'recommended' ? 'text-[#191a1d]' : 'text-[#4a5565]'"
           >
             {{ t('c23b194b.e86a4d') }}
           </h2>
-          <!-- 移动端和PC端都显示的底部边框 -->
           <div
             v-if="activeTab === 'recommended'"
-            class="absolute bottom-0 left-0 right-0 h-[1px] bg-[#191a1d]"
-          ></div>
+            class="absolute bottom-0 left-0 right-0 h-px bg-[#191a1d]"
+          />
         </button>
         <button
-          v-if="showRecentTab"
           class="flex flex-col items-center justify-center pb-2 relative"
           @click="activeTab = 'recent'"
         >
           <h2
-            class="text-[20px] lg:text-2xl leading-5 lg:leading-[48px] whitespace-nowrap"
-            :class="[
-              activeTab === 'recent' ? 'text-[#191a1d] font-medium' : 'text-[#4a5565] font-normal',
-            ]"
+            class="text-[20px] leading-5 whitespace-nowrap"
+            :class="activeTab === 'recent' ? 'text-[#191a1d] font-medium' : 'text-[#4a5565]'"
           >
             {{ t('c23b194b.3debde') }}
           </h2>
-          <!-- 移动端和PC端都显示的底部边框 -->
           <div
             v-if="activeTab === 'recent'"
-            class="absolute bottom-0 left-0 right-0 h-[1px] bg-[#191a1d]"
-          ></div>
+            class="absolute bottom-0 left-0 right-0 h-px bg-[#191a1d]"
+          />
         </button>
+      </div>
+      <h2 v-else class="text-[20px] font-medium leading-5 text-[#191a1d] text-center">
+        {{ t('c23b194b.e86a4d') }}
+      </h2>
+    </div>
+
+    <!-- 移动端：横向滚动 -->
+    <div class="lg:hidden pb-8 w-full overflow-x-auto scrollbar-hide">
+      <div class="flex gap-4 px-4" style="width: max-content">
+        <article
+          v-for="(product, index) in activeProducts"
+          :key="product.id || index"
+          class="flex w-[165px] shrink-0 flex-col overflow-hidden"
+        >
+          <BCProductRecommendationCard
+            :product="product"
+            :show-add-to-cart="showAddToCart"
+            :loading="addingProductId === product.id"
+            compact
+            @add-to-cart="emitAddToCart"
+          />
+        </article>
       </div>
     </div>
 
-    <!-- 商品列表 -->
-    <div class="pb-8 lg:pb-16 w-full">
-      <!-- 移动端：横向滚动，无左右padding -->
-      <div class="lg:hidden overflow-x-auto scrollbar-hide">
-        <div class="flex" style="width: max-content">
-          <div
-            v-for="(product, index) in displayProducts"
-            :key="product.id || index"
-            class="flex flex-col items-start overflow-hidden w-[165px]"
-          >
-            <NuxtLink :to="`/products/${product.id}`" class="w-full">
-              <!-- 商品图片 -->
-              <div class="aspect-square w-full relative">
-                <img
-                  :src="product.image"
-                  :alt="product.name"
-                  class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
-                  loading="lazy"
-                />
-                <BCProductMarketingTags :tags="product.marketingTags" placement="overlay" />
-              </div>
+    <!-- PC 端：轮播 -->
+    <div class="hidden lg:flex lg:flex-col lg:items-center lg:pb-8 lg:w-full">
+      <div class="flex w-full max-w-[1440px] items-center gap-4 px-8 xl:gap-6 xl:px-16">
+        <button
+          type="button"
+          class="flex h-10 w-10 shrink-0 items-center justify-center text-[#191a1d] transition-opacity disabled:cursor-not-allowed disabled:opacity-30"
+          :disabled="!canGoPrev"
+          :aria-label="t('c23b194b.prevBatch')"
+          @click="goPrev"
+        >
+          <UIcon name="i-heroicons-chevron-left" class="h-6 w-6" />
+        </button>
 
-              <!-- 商品信息 -->
-              <div
-                class="bg-[#f6f6f6] flex flex-col gap-3 items-center px-6 py-8 w-full text-center"
-              >
-                <h2
-                  class="text-sm font-medium leading-5 text-[#191a1d] w-full min-w-full line-clamp-2"
-                >
-                  {{ product.name }}
-                </h2>
-                <div class="h-6 flex flex-col justify-center w-full">
-                  <p class="text-sm leading-5 text-[#191a1d]">￥{{ formatPrice(product.price) }}</p>
-                </div>
-              </div>
-            </NuxtLink>
-          </div>
+        <div
+          class="grid min-w-0 flex-1 gap-4 xl:gap-6"
+          :style="{ gridTemplateColumns: `repeat(${pageSize}, minmax(0, 1fr))` }"
+        >
+          <article
+            v-for="(product, index) in pagedProducts"
+            :key="product.id || index"
+            class="min-w-0"
+          >
+            <BCProductRecommendationCard
+              :product="product"
+              :show-add-to-cart="showAddToCart"
+              :loading="addingProductId === product.id"
+              @add-to-cart="emitAddToCart"
+            />
+          </article>
         </div>
+
+        <button
+          type="button"
+          class="flex h-10 w-10 shrink-0 items-center justify-center text-[#191a1d] transition-opacity disabled:cursor-not-allowed disabled:opacity-30"
+          :disabled="!canGoNext"
+          :aria-label="t('c23b194b.nextBatch')"
+          @click="goNext"
+        >
+          <UIcon name="i-heroicons-chevron-right" class="h-6 w-6" />
+        </button>
       </div>
 
-      <!-- PC端：五列 Grid，商品不足 5 个时也保持设计稿卡片宽度 -->
-      <div class="hidden lg:grid lg:grid-cols-5 items-start w-full">
-        <div
-          v-for="(product, index) in displayProducts"
-          :key="product.id || index"
-          class="flex flex-col items-start overflow-hidden"
-        >
-          <NuxtLink :to="`/products/${product.id}`" class="w-full">
-            <!-- 商品图片 -->
-            <div class="aspect-square w-full relative">
-              <img
-                :src="product.image"
-                :alt="product.name"
-                class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
-                loading="lazy"
-              />
-              <BCProductMarketingTags :tags="product.marketingTags" placement="overlay" />
-            </div>
-
-            <!-- 商品信息 -->
-            <div class="bg-[#f6f6f6] flex flex-col gap-3 items-center px-6 py-8 w-full text-center">
-              <h2 class="text-sm font-medium leading-5 text-[#191a1d] w-full min-w-full">
-                {{ product.name }}
-              </h2>
-              <div class="h-6 flex flex-col justify-center w-full">
-                <p class="text-sm leading-[14px] text-[#191a1d]">
-                  ￥{{ formatPrice(product.price) }}
-                </p>
-              </div>
-            </div>
-          </NuxtLink>
-        </div>
+      <div
+        v-if="totalBatches > 1"
+        class="mt-8 flex h-1 w-40 overflow-hidden rounded-full"
+        role="tablist"
+        :aria-label="t('c23b194b.batchIndicator')"
+      >
+        <button
+          v-for="batchIndex in totalBatches"
+          :key="batchIndex"
+          type="button"
+          class="h-full flex-1 transition-colors"
+          :class="batchIndex - 1 === currentBatch ? 'bg-[#191a1d]' : 'bg-[#e5e5e5]'"
+          :aria-label="t('c23b194b.batchLabel', { index: batchIndex })"
+          @click="currentBatch = batchIndex - 1"
+        />
       </div>
     </div>
   </div>
@@ -122,7 +122,7 @@
 
 <script setup lang="ts">
 import type { ProductRecommendation } from './types'
-import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import BCProductRecommendationCard from './BCProductRecommendationCard.vue'
 
 const { t } = useI18n()
 
@@ -130,43 +130,77 @@ interface Props {
   recommendedProducts?: ProductRecommendation[]
   recentProducts?: ProductRecommendation[]
   showRecentTab?: boolean
+  showAddToCart?: boolean
+  addingProductId?: string | null
+  pageSize?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
   recommendedProducts: () => [],
   recentProducts: () => [],
-  showRecentTab: true,
+  showRecentTab: false,
+  showAddToCart: false,
+  addingProductId: null,
+  pageSize: 5,
 })
+
+const emit = defineEmits<{
+  'add-to-cart': [product: ProductRecommendation]
+}>()
 
 const activeTab = ref<'recommended' | 'recent'>('recommended')
+const currentBatch = ref(0)
+
 const canShowRecentTab = computed(() => props.showRecentTab)
 
-const displayProducts = computed(() => {
-  if (!canShowRecentTab.value && activeTab.value === 'recent') {
-    activeTab.value = 'recommended'
-  }
-
+const activeProducts = computed(() => {
   if (!canShowRecentTab.value) {
-    return props.recommendedProducts.slice(0, 5)
+    return props.recommendedProducts
   }
 
-  const products =
-    activeTab.value === 'recommended' ? props.recommendedProducts : props.recentProducts
-
-  // 限制最多显示 5 个商品
-  return products.slice(0, 5)
+  return activeTab.value === 'recommended' ? props.recommendedProducts : props.recentProducts
 })
 
-const formatPrice = (price: number) => {
-  return price.toLocaleString('zh-CN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
+const totalBatches = computed(() => {
+  const count = activeProducts.value.length
+  if (!count) return 0
+  return Math.ceil(count / props.pageSize)
+})
+
+const pagedProducts = computed(() => {
+  const start = currentBatch.value * props.pageSize
+  return activeProducts.value.slice(start, start + props.pageSize)
+})
+
+const canGoPrev = computed(() => currentBatch.value > 0)
+const canGoNext = computed(() => currentBatch.value < totalBatches.value - 1)
+
+watch(activeProducts, () => {
+  currentBatch.value = 0
+})
+
+watch(activeTab, () => {
+  currentBatch.value = 0
+})
+
+function goPrev() {
+  if (canGoPrev.value) {
+    currentBatch.value -= 1
+  }
+}
+
+function goNext() {
+  if (canGoNext.value) {
+    currentBatch.value += 1
+  }
+}
+
+function emitAddToCart(product: ProductRecommendation) {
+  emit('add-to-cart', product)
 }
 </script>
 
 <style scoped>
-/* 隐藏滚动条但保持滚动功能 */
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -174,13 +208,5 @@ const formatPrice = (price: number) => {
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
-}
-
-/* 文字截断 */
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 </style>
