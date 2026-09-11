@@ -197,6 +197,22 @@
         </div>
       </div>
     </div>
+
+    <BCProductRecommendations
+      v-if="recommendationsVisible"
+      :recommended-products="recommendedProducts"
+      :show-recent-tab="false"
+      :adding-product-id="recommendationAddingId"
+      show-add-to-cart
+      @add-to-cart="handleRecommendationAdd"
+    />
+
+    <BCProductSkuDrawer
+      v-model="skuDrawerOpen"
+      :product-data="skuProductData"
+      :confirm-loading="skuConfirmLoading"
+      @confirm="handleSkuConfirm"
+    />
   </div>
 </template>
 
@@ -209,6 +225,13 @@
 import { ECCheckbox } from '~/components/ECCheckbox'
 import BCCartItem from '~/components/BCCartItem/BCCartItem.vue'
 import BCMiniCartItem from '~/components/BCMiniCartItem/BCMiniCartItem.vue'
+import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
+import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
+import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
+import {
+  normalizeRecommendationItemIds,
+  resolveRecommendationMainItemId,
+} from '~/utils/normalizeRecommendationItemIds'
 
 definePageMeta({
   layout: 'default',
@@ -231,6 +254,27 @@ const {
 
 // 追踪是否完成首次加载
 const initialized = ref(false)
+
+const cartMainItemIds = computed(() =>
+  normalizeRecommendationItemIds(
+    cartUI.value.items.filter((item) => item.selected).map(resolveRecommendationMainItemId)
+  )
+)
+
+const { products: recommendedProducts, visible: recommendationsVisible } = useProductRecommendations({
+  scene: 'cart',
+  mainItemIds: cartMainItemIds,
+  enabled: computed(() => initialized.value && cartMainItemIds.value.length > 0),
+})
+
+const {
+  addingProductId: recommendationAddingId,
+  skuDrawerOpen,
+  skuConfirmLoading,
+  skuProductData,
+  handleRecommendationAdd,
+  handleSkuConfirm,
+} = useRecommendationAddToCart({ mode: 'cart' })
 
 /**
  * 加载购物车数据

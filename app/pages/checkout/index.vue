@@ -553,6 +553,22 @@
       </div>
     </div>
 
+    <BCProductRecommendations
+      v-if="recommendationsVisible"
+      :recommended-products="recommendedProducts"
+      :show-recent-tab="false"
+      :adding-product-id="recommendationAddingId"
+      show-add-to-cart
+      @add-to-cart="handleRecommendationAdd"
+    />
+
+    <BCProductSkuDrawer
+      v-model="skuDrawerOpen"
+      :product-data="skuProductData"
+      :confirm-loading="skuConfirmLoading"
+      @confirm="handleSkuConfirm"
+    />
+
     <!-- H5 端：底部固定支付栏 -->
     <div class="lg:hidden fixed bottom-0 start-0 end-0 bg-white border-t border-[#e5e7eb] p-4 z-50">
       <div class="flex flex-col gap-3">
@@ -619,10 +635,17 @@ import BCAddressModal from '~/components/BCAddressModal/BCAddressModal.vue'
 import BCCouponSelector from '~/components/BCCouponSelector/BCCouponSelector.vue'
 import BCCheckoutErrorModal from '~/components/BCCheckoutErrorModal/BCCheckoutErrorModal.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
+import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
+import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import type { IAddressFormData } from '~/composables/useAddress'
 import { ECCheckbox } from '~/components/ECCheckbox'
 import { ECSelect } from '~/components/ECSelect'
 import { paymentApiClient } from '~/infrastructure/http/clients'
+import {
+  normalizeRecommendationItemIds,
+  resolveRecommendationMainItemId,
+} from '~/utils/normalizeRecommendationItemIds'
 
 definePageMeta({
   layout: 'default',
@@ -680,8 +703,21 @@ const {
   toggleUsePoint,
   toggleUseFullPoint,
   calculateOrderAmount,
+  addRecommendationToCheckout,
   createOrder,
 } = useCheckout()
+
+const {
+  addingProductId: recommendationAddingId,
+  skuDrawerOpen,
+  skuConfirmLoading,
+  skuProductData,
+  handleRecommendationAdd,
+  handleSkuConfirm,
+} = useRecommendationAddToCart({
+  mode: 'checkout',
+  onCheckoutAdd: (product, payload) => addRecommendationToCheckout(product, payload),
+})
 
 // 区域数据（用于门店查询的省/市选择）
 const { regionData, loadRegionData } = useRegion()
@@ -734,6 +770,26 @@ const errorMessage = computed(() => checkoutError.value?.message)
 const selectedItems = computed(() => {
   return checkoutItems.value
 })
+
+const checkoutInitialized = ref(false)
+
+const checkoutMainItemIds = computed(() => {
+  const calcItems = checkoutItems.value
+  if (calcItems.length > 0) {
+    return normalizeRecommendationItemIds(calcItems.map(resolveRecommendationMainItemId))
+  }
+
+  return normalizeRecommendationItemIds(
+    items.value.filter((item) => item.selected).map(resolveRecommendationMainItemId)
+  )
+})
+
+const { products: recommendedProducts, visible: recommendationsVisible, reload: reloadRecommendations } =
+  useProductRecommendations({
+    scene: 'checkout',
+    mainItemIds: checkoutMainItemIds,
+    enabled: computed(() => checkoutInitialized.value && checkoutMainItemIds.value.length > 0),
+  })
 
 const isCheckoutSummaryReady = computed(() => checkoutItems.value.length > 0)
 
@@ -854,8 +910,18 @@ async function refreshCheckoutPageData() {
 
 onMounted(async () => {
   await refreshCheckoutPageData()
+  checkoutInitialized.value = true
   loadRegionData()
 })
+
+watch(
+  () => calculating.value,
+  (isCalculating, wasCalculating) => {
+    if (checkoutInitialized.value && wasCalculating && !isCalculating) {
+      void reloadRecommendations()
+    }
+  }
+)
 
 watch(
   () => route.query.t,
