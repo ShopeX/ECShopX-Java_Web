@@ -26,11 +26,7 @@
 
       <template v-else-if="productData">
         <div class="flex-1 overflow-y-auto px-6 py-6">
-          <BCProductMarketingTags
-            v-if="marketingTags.length"
-            :tags="marketingTags"
-            class="mb-4"
-          />
+          <BCProductMarketingTags v-if="marketingTags.length" :tags="marketingTags" class="mb-4" />
 
           <div class="mb-6 flex items-start justify-between gap-4">
             <h3 class="min-w-0 flex-1 text-base font-medium leading-6 text-[#191a1d]">
@@ -55,10 +51,7 @@
             <p class="text-xl font-medium leading-7 text-[#191a1d]">
               {{ formatDisplayFromFen(finalPriceCents) }}
             </p>
-            <p
-              v-if="showMarketPrice"
-              class="text-sm leading-5 text-[#8f99aa] line-through"
-            >
+            <p v-if="showMarketPrice" class="text-sm leading-5 text-[#8f99aa] line-through">
               {{ formatDisplayFromFen(marketPriceCents) }}
             </p>
           </div>
@@ -81,12 +74,15 @@
                   v-for="specValue in spec.spec_values"
                   :key="specValue.spec_value_id"
                   type="button"
-                  class="h-20 w-20 overflow-hidden border transition-all"
-                  :class="
+                  class="overflow-hidden border transition-all"
+                  :class="[
+                    specValue.spec_image_url
+                      ? 'h-20 w-20'
+                      : 'flex min-h-[38px] min-w-[80px] items-center justify-center px-3 py-2 text-sm leading-5 text-[#191a1d]',
                     isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
                       ? 'border-[#191a1d]'
-                      : 'border-transparent'
-                  "
+                      : 'border-transparent',
+                  ]"
                   @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
                 >
                   <img
@@ -95,6 +91,9 @@
                     :alt="specValue.spec_value_name"
                     class="h-full w-full object-contain"
                   />
+                  <span v-else>
+                    {{ specValue.spec_custom_value_name || specValue.spec_value_name }}
+                  </span>
                 </button>
               </div>
 
@@ -122,10 +121,7 @@
           <div class="mt-8 flex items-center gap-6">
             <p class="min-w-0 flex-1 text-sm font-normal leading-5 text-[#4a5565]">
               <span>{{ t('ee3264ed.0bf60b') }}</span>
-              <span
-                v-if="showStartNum"
-                class="text-xs font-normal leading-4 text-[#8f99aa]"
-              >
+              <span v-if="showStartNum" class="text-xs font-normal leading-4 text-[#8f99aa]">
                 {{ t('2043bbcc.989408', { count: quantityMin }) }}
               </span>
             </p>
@@ -145,7 +141,7 @@
           <button
             type="button"
             class="flex h-12 w-full items-center justify-center bg-[#0f0f10] text-sm font-medium leading-5 text-white transition-colors hover:bg-[#191a1d] disabled:cursor-not-allowed disabled:opacity-60"
-            :disabled="confirmLoading || !resolvedItemId"
+            :disabled="confirmLoading || !canConfirm"
             @click="handleConfirm"
           >
             <UIcon
@@ -178,7 +174,7 @@ import {
   resolveQuantityMin,
   resolveSkuItemId,
 } from '~/utils/productSku'
-import type { ProductSpec } from '~/utils/productSku'
+import type { ProductSkuData, ProductSpec } from '~/utils/productSku'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
 import { collectApiClient } from '~/infrastructure/http/clients/CollectApiClient'
 import { useAuthGuard } from '~/composables/useAuthGuard'
@@ -187,7 +183,7 @@ import { logger } from '~/utils/log'
 
 interface Props {
   modelValue: boolean
-  productData: any | null
+  productData: ProductSkuData | null
   loading?: boolean
   confirmLoading?: boolean
 }
@@ -227,9 +223,7 @@ const productTitle = computed(() =>
   String(props.productData?.item_name ?? props.productData?.itemName ?? '')
 )
 
-const currentSpecIdString = computed(() =>
-  buildSpecIdString(specs.value, selectedSpecs.value)
-)
+const currentSpecIdString = computed(() => buildSpecIdString(specs.value, selectedSpecs.value))
 
 const resolvedItemId = computed(() =>
   resolveSkuItemId(props.productData, currentSpecIdString.value)
@@ -243,9 +237,7 @@ const productStartNum = computed(() => resolveProductStartNum(props.productData)
 
 const showStartNum = computed(() => productStartNum.value > 0)
 
-const quantityMin = computed(() =>
-  resolveQuantityMin(props.productData, currentSpecIdString.value)
-)
+const quantityMin = computed(() => resolveQuantityMin(props.productData, currentSpecIdString.value))
 
 const quantityMax = computed(() => {
   const stock = currentStock.value
@@ -265,15 +257,13 @@ const memberPriceCents = computed(() =>
   resolvePriceCents(props.productData, currentSpecIdString.value, 'member_price')
 )
 
-const { finalPriceCents, formatDisplayFromFen } = useProductPriceDisplay({
+const { finalPriceCents, formatDisplayFromFen, showMarketPrice } = useProductPriceDisplay({
   salePriceCents,
   marketPriceCents,
   memberPriceCents,
 })
 
-const showMarketPrice = computed(
-  () => marketPriceCents.value > 0 && marketPriceCents.value > salePriceCents.value
-)
+const canConfirm = computed(() => Boolean(resolvedItemId.value) && currentStock.value > 0)
 
 async function syncFavoriteStatus() {
   if (!productItemId.value || !isLoggedIn.value) {
@@ -380,7 +370,7 @@ function closeDrawer() {
 }
 
 function handleConfirm() {
-  if (!resolvedItemId.value) return
+  if (!canConfirm.value) return
 
   emit('confirm', {
     itemId: resolvedItemId.value,

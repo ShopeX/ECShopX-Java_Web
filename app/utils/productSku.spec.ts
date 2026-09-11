@@ -8,6 +8,20 @@ import {
 } from './productSku'
 
 describe('productSku', () => {
+  it('filters invalid entries when parsing object-shaped spec description', () => {
+    const specs = parseProductSpecs({
+      颜色: {
+        spec_name: '颜色',
+        spec_values: [{ spec_value_id: 1, spec_value_name: '黑色' }],
+      },
+      meta: { version: 1 },
+      invalid: { spec_name: '尺码' },
+    })
+
+    expect(specs).toHaveLength(1)
+    expect(specs[0]?.spec_name).toBe('颜色')
+  })
+
   it('parses spec description object into spec list', () => {
     const specs = parseProductSpecs({
       颜色: {
@@ -59,6 +73,16 @@ describe('productSku', () => {
 
     expect(resolveSkuItemId(data, '1-2')).toBe('9001')
     expect(buildSpecIdString([{ spec_name: '颜色', spec_values: [] }], { 颜色: 1 })).toBe('1')
+  })
+
+  it('does not fall back to parent item id when spec_items exist but specs are missing', () => {
+    const data = {
+      item_id: 100,
+      nospec: 0,
+      spec_items: [{ custom_spec_id: '1-2', item_id: 9001 }],
+    }
+
+    expect(resolveSkuItemId(data, 'default')).toBe('')
   })
 
   it('matches sku when spec value order differs from custom_spec_id', () => {

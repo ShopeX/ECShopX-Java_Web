@@ -1,21 +1,8 @@
 import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
+import { pickItemImage } from '~/utils/pickItemImage'
 import { mapPromotionTags } from '~/utils/promotionTags'
 
 export class RecommendationMatchTransformer {
-  private static pickImage(item: Record<string, any>): string {
-    const pics = item.pics
-
-    if (Array.isArray(pics) && pics.length > 0) {
-      return String(pics[0] ?? '')
-    }
-
-    if (typeof pics === 'string' && pics.length > 0) {
-      return pics
-    }
-
-    return String(item.image ?? item.item_image ?? item.cover ?? '')
-  }
-
   static toRecommendationList(response: any): ProductRecommendation[] {
     const items = response?.items ?? []
     const list = Array.isArray(items) ? items : []
@@ -39,7 +26,7 @@ export class RecommendationMatchTransformer {
         ...(item.distributor_id != null
           ? { distributorId: Number(item.distributor_id) }
           : {}),
-        image: this.pickImage(item),
+        image: pickItemImage(item),
         marketingTags: mapPromotionTags(item),
       }
     })

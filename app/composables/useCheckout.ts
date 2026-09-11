@@ -20,7 +20,7 @@ import {
   itemApiClient,
 } from '~/infrastructure/http/clients'
 import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
-import { resolveDistributorId } from '~/utils/resolveDistributorId'
+import { resolveDistributorId, resolveDistributorIdNumber } from '~/utils/resolveDistributorId'
 import {
   OrderTransformer,
   type IOrderCalculateModel,
@@ -29,9 +29,29 @@ import {
 } from '~/infrastructure/transformers'
 import { useCart } from './useCart'
 import { MoneyValueObject } from '~/shared/value-objects'
-import type { ICreateOrderRequest } from '~/infrastructure/http/clients/OrderApiClient'
+import type {
+  ICalculateOrderRequest,
+  ICreateOrderRequest,
+} from '~/infrastructure/http/clients/OrderApiClient'
 import type { IStoreItem } from '~/infrastructure/http/clients/StoreApiClient'
 import { HttpStatus } from '~/types/http'
+
+interface ICheckoutCalculateParams {
+  distributor_id: string
+  cart_type: string
+  order_type: string
+  receipt_type: ICheckoutForm['receiptType']
+  not_use_coupon: number
+  point_use: number
+  receiver_name?: string
+  receiver_mobile?: string
+  receiver_state?: string
+  receiver_city?: string
+  receiver_district?: string
+  receiver_address?: string
+  pickup_location?: string
+  coupon_discount?: string
+}
 
 export interface IPickupStore {
   id: string
@@ -256,9 +276,9 @@ export function useCheckout() {
     calculateOrderAmount()
   }
 
-  const buildCalculateParams = () => {
+  const buildCalculateParams = (): ICheckoutCalculateParams => {
     const mode = (route.query.mode as string) || 'cart'
-    const params: Record<string, any> = {
+    const params: ICheckoutCalculateParams = {
       distributor_id: resolveDistributorId(),
       cart_type: mode,
       order_type: 'normal',
@@ -316,7 +336,7 @@ export function useCheckout() {
 
       const params = buildCalculateParams()
 
-      const response = await orderApiClient.calculateOrder(params, {
+      const response = await orderApiClient.calculateOrder(params as ICalculateOrderRequest, {
         skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
       })
       calculateResult.value = OrderTransformer.toCalculateModel(response)
@@ -367,9 +387,9 @@ export function useCheckout() {
       const baseParams = buildCalculateParams()
       const response = await itemApiClient.checkoutAddRecommendation({
         order_type: String(baseParams.order_type || 'normal'),
-        distributor_id:
-          Number(payload?.distributorId ?? product.distributorId ?? baseParams.distributor_id ?? 0) ||
-          0,
+        distributor_id: resolveDistributorIdNumber(
+          payload?.distributorId ?? product.distributorId ?? baseParams.distributor_id
+        ),
         cart_type: baseParams.cart_type,
         receipt_type: baseParams.receipt_type,
         not_use_coupon: baseParams.not_use_coupon,

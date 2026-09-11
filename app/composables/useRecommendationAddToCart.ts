@@ -1,11 +1,13 @@
 import type { MaybeRefOrGetter } from 'vue'
-import { ref, toValue, watch } from 'vue'
+import { readonly, ref, toValue, watch } from 'vue'
 import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
 import { itemApiClient } from '~/infrastructure/http/clients/ItemApiClient'
 import { useAuthGuard } from '~/composables/useAuthGuard'
 import { useCart } from '~/composables/useCart'
+import { useToastMessage } from '~/composables/useToastMessage'
 import { logger } from '~/utils/log'
 import { isMultiSpecProduct, resolveQuantityMin, resolveSkuItemId } from '~/utils/productSku'
+import type { ProductSkuData } from '~/utils/productSku'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
 
 export type RecommendationAddMode = 'cart' | 'checkout'
@@ -25,13 +27,15 @@ export interface UseRecommendationAddToCartOptions {
 }
 
 export function useRecommendationAddToCart(options: UseRecommendationAddToCartOptions) {
+  const { t } = useI18n()
   const { requireAuth } = useAuthGuard()
   const { addToCart } = useCart()
+  const toast = useToastMessage()
 
   const addingProductId = ref<string | null>(null)
   const skuDrawerOpen = ref(false)
   const skuConfirmLoading = ref(false)
-  const skuProductData = ref<any>(null)
+  const skuProductData = ref<ProductSkuData | null>(null)
   const pendingProduct = ref<ProductRecommendation | null>(null)
 
   watch(skuDrawerOpen, (open) => {
@@ -90,6 +94,7 @@ export function useRecommendationAddToCart(options: UseRecommendationAddToCartOp
           })
         } catch (error) {
           logger.warn('[recommendation-add-to-cart] load product failed', error)
+          toast.show(t('c23b194b.addFailed'))
         } finally {
           addingProductId.value = null
         }
@@ -108,8 +113,10 @@ export function useRecommendationAddToCart(options: UseRecommendationAddToCartOp
     skuConfirmLoading.value = true
 
     try {
-      await executeAdd(pendingProduct.value, payload)
-      skuDrawerOpen.value = false
+      const success = await executeAdd(pendingProduct.value, payload)
+      if (success) {
+        skuDrawerOpen.value = false
+      }
     } finally {
       skuConfirmLoading.value = false
       addingProductId.value = null

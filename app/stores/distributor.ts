@@ -29,6 +29,7 @@ export const useDistributorStore = defineStore('distributor', {
     hydrateFromCache(cached: IDefaultDistributor | null | undefined) {
       if (!cached?.distributorId) return
       this.defaultDistributor = cached
+      this.loaded = true
     },
 
     async fetchDefaultDistributor(force = false) {
@@ -52,7 +53,7 @@ export const useDistributorStore = defineStore('distributor', {
       } catch (error) {
         logger.warn('[distributor-store] fetch default distributor failed', error)
         this.error = 'fetch_failed'
-        return this.defaultDistributor
+        throw error
       } finally {
         this.loading = false
         this.loaded = true
