@@ -71,7 +71,10 @@
           <UIcon name="i-heroicons-chevron-left" class="h-6 w-6" />
         </button>
 
-        <div class="grid min-w-0 flex-1 grid-cols-5 gap-4 xl:gap-6">
+        <div
+          class="grid min-w-0 flex-1 gap-4 xl:gap-6"
+          :style="{ gridTemplateColumns: `repeat(${pageSize}, minmax(0, 1fr))` }"
+        >
           <article
             v-for="(product, index) in pagedProducts"
             :key="product.id || index"

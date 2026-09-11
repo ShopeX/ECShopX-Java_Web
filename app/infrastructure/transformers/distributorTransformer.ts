@@ -3,6 +3,15 @@ import type {
   IDistributorIsValidResponse,
 } from '~/types/api/distributor'
 
+function isValidDistributorFlag(value: unknown): boolean {
+  if (value === true || value === 1) return true
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    return normalized === 'true' || normalized === '1'
+  }
+  return false
+}
+
 export class DistributorTransformer {
   static toDefaultDistributor(data: IDistributorIsValidResponse | null | undefined) {
     if (!data || data.distributor_id == null || data.distributor_id === '') {
@@ -17,7 +26,7 @@ export class DistributorTransformer {
       address: String(data.address || data.store_address || ''),
       phone: String(data.mobile || data.phone || ''),
       companyId: String(data.company_id ?? ''),
-      isValid: String(data.is_valid) === 'true' || data.is_valid === true,
+      isValid: isValidDistributorFlag(data.is_valid),
     }
 
     return distributor

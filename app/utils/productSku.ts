@@ -10,6 +10,42 @@ export interface ProductSpec {
   spec_values: ProductSpecValue[]
 }
 
+export interface ProductSpecItem {
+  custom_spec_id?: string
+  item_id?: string | number
+  store?: number
+  start_num?: number
+  price?: number
+  market_price?: number
+  member_price?: number
+}
+
+/** 商品 SKU 抽屉 / 加购流程使用的详情数据结构 */
+export interface ProductSkuData {
+  item_id?: string | number
+  itemId?: string | number
+  item_name?: string
+  itemName?: string
+  item_spec_desc?: unknown
+  nospec?: number | boolean
+  spec_items?: ProductSpecItem[]
+  store?: number
+  start_num?: number
+  price?: number
+  market_price?: number
+  member_price?: number
+  distributor_id?: string | number
+  distributorId?: string | number
+  [key: string]: unknown
+}
+
+function isValidProductSpec(spec: unknown): spec is ProductSpec {
+  if (!spec || typeof spec !== 'object') return false
+
+  const candidate = spec as Record<string, unknown>
+  return typeof candidate.spec_name === 'string' && Array.isArray(candidate.spec_values)
+}
+
 export function parseProductSpecs(itemSpecDesc: unknown): ProductSpec[] {
   if (!itemSpecDesc) return []
 
@@ -21,9 +57,7 @@ export function parseProductSpecs(itemSpecDesc: unknown): ProductSpec[] {
 
     const specList = Array.isArray(specDesc) ? specDesc : Object.values(specDesc)
 
-    return specList.filter(
-      (spec: any) => spec && Array.isArray(spec.spec_values)
-    ) as ProductSpec[]
+    return specList.filter(isValidProductSpec)
   } catch {
     return []
   }
@@ -82,14 +116,17 @@ export function buildSpecIdString(
   return specValueIds.length > 0 ? specValueIds.join('-') : 'default'
 }
 
-export function isMultiSpecProduct(data: any): boolean {
+export function isMultiSpecProduct(data: ProductSkuData | null | undefined): boolean {
   if (!data) return false
   if (Number(data.nospec) === 1) return false
   if (Array.isArray(data.spec_items) && data.spec_items.length > 0) return true
   return parseProductSpecs(data.item_spec_desc).length > 0
 }
 
-export function resolveSkuItemId(data: any, specIdString: string): string {
+export function resolveSkuItemId(
+  data: ProductSkuData | null | undefined,
+  specIdString: string
+): string {
   if (!data) return ''
 
   if (Number(data.nospec) === 1 || !data.spec_items?.length) {
@@ -98,10 +135,17 @@ export function resolveSkuItemId(data: any, specIdString: string): string {
 
   const matchedSpecItem = findMatchedSpecItem(data.spec_items, specIdString)
 
-  return String(matchedSpecItem?.item_id ?? data.item_id ?? data.itemId ?? '')
+  if (!matchedSpecItem) {
+    return ''
+  }
+
+  return String(matchedSpecItem.item_id ?? '')
 }
 
-export function resolveProductStock(data: any, specIdString: string): number {
+export function resolveProductStock(
+  data: ProductSkuData | null | undefined,
+  specIdString: string
+): number {
   if (!data) return 0
 
   if (Number(data.nospec) === 1 || !data.spec_items?.length) {
@@ -113,16 +157,20 @@ export function resolveProductStock(data: any, specIdString: string): number {
   return Number(matchedSpecItem?.store ?? data.store) || 0
 }
 
-export function resolveProductStartNum(data: any): number {
+export function resolveProductStartNum(data: ProductSkuData | null | undefined): number {
   return Number(data?.start_num) || 0
 }
 
-export function resolveQuantityMin(data: any, specIdString: string): number {
+export function resolveQuantityMin(
+  data: ProductSkuData | null | undefined,
+  specIdString: string
+): number {
   const productStartNum = resolveProductStartNum(data)
   if (productStartNum <= 0) return 1
 
-  if (Number(data?.nospec) !== 1 && data?.spec_items?.length > 0) {
-    const matchedSpecItem = findMatchedSpecItem(data.spec_items, specIdString)
+  const specItems = data?.spec_items
+  if (Number(data?.nospec) !== 1 && specItems?.length) {
+    const matchedSpecItem = findMatchedSpecItem(specItems, specIdString)
     if (matchedSpecItem) {
       const skuStart = Number(matchedSpecItem.start_num)
       return skuStart > 0 ? skuStart : productStartNum
@@ -133,7 +181,7 @@ export function resolveQuantityMin(data: any, specIdString: string): number {
 }
 
 export function resolvePriceCents(
-  data: any,
+  data: ProductSkuData | null | undefined,
   specIdString: string,
   field: 'price' | 'market_price' | 'member_price'
 ): number {

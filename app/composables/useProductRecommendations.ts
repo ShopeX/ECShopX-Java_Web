@@ -26,8 +26,13 @@ export function useProductRecommendations(options: UseProductRecommendationsOpti
   const products = ref<ProductRecommendation[]>([])
   const loading = ref(false)
   const visible = computed(() => products.value.length > 0)
+  let loadSeq = 0
 
   const load = async () => {
+    if (import.meta.server) {
+      return
+    }
+
     if (!toValue(options.enabled ?? true)) {
       products.value = []
       return
@@ -41,10 +46,12 @@ export function useProductRecommendations(options: UseProductRecommendationsOpti
 
     const resolvedDistributorId = resolveDistributorIdNumber(toValue(options.distributorId))
     if (getBusinessMode() === 'b2c' && resolvedDistributorId <= 0) {
+      products.value = []
       return
     }
 
     const excludeItemIds = normalizeRecommendationItemIds(toValue(options.excludeItemIds ?? []))
+    const seq = ++loadSeq
 
     loading.value = true
     try {
@@ -54,12 +61,16 @@ export function useProductRecommendations(options: UseProductRecommendationsOpti
         main_item_ids: mainItemIds,
         ...(excludeItemIds.length ? { exclude_item_ids: excludeItemIds } : {}),
       })
+      if (seq !== loadSeq) return
       products.value = RecommendationMatchTransformer.toRecommendationList(response)
     } catch (error) {
+      if (seq !== loadSeq) return
       logger.warn(`[product-recommendations] load failed (${options.scene})`, error)
       products.value = []
     } finally {
-      loading.value = false
+      if (seq === loadSeq) {
+        loading.value = false
+      }
     }
   }
 
