@@ -20,6 +20,31 @@ export interface IGetDepositInfoResponse {
   deposit?: string | number
 }
 
+export interface IRechargeRuleItem {
+  id?: string | number
+  money?: string | number
+  ruleType?: string
+  ruleData?: string | number
+  rule_type?: string
+  rule_data?: string | number
+  [key: string]: any
+}
+
+export interface IGetRechargeRulesResponse {
+  data?: {
+    list?: IRechargeRuleItem[]
+    total_count?: number | string
+  }
+  list?: IRechargeRuleItem[]
+  total_count?: number | string
+}
+
+export interface IRechargeRequest {
+  total_fee: number
+  detail?: string
+  pay_type: string
+}
+
 export class DepositApiClient {
   private $api: any
 
@@ -40,6 +65,31 @@ export class DepositApiClient {
   async getDepositInfo(): Promise<IGetDepositInfoResponse> {
     return this.http('/wxapp/deposit/info', {
       method: 'GET',
+    })
+  }
+
+  /** 获取会员充值面额规则 */
+  async getRechargeRuleList(page = 1, pageSize = 20): Promise<IGetRechargeRulesResponse> {
+    return this.http('/wxapp/deposit/rechargerules', {
+      method: 'GET',
+      query: { page, pageSize },
+    })
+  }
+
+  /** 获取会员充值协议 */
+  async getRechargeAgreement(): Promise<{ data?: { content?: string }; content?: string }> {
+    return this.http('/wxapp/deposit/recharge/agreement', {
+      method: 'GET',
+    })
+  }
+
+  /** 创建充值单，支付过程复用现有 payment 页面 */
+  async rechargeNew(
+    body: IRechargeRequest
+  ): Promise<{ data?: Record<string, any> } & Record<string, any>> {
+    return this.http('/wxapp/deposit/recharge_new', {
+      method: 'POST',
+      body,
     })
   }
 }
