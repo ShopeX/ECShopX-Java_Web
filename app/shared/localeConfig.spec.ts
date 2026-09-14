@@ -5,14 +5,21 @@ import {
   normalizeLocaleCode,
 } from './localeConfig'
 
-describe('localeConfig zhtw support', () => {
+describe('localeConfig zhtw/ja/ru support', () => {
   it('maps zhtw locale to zh-TW api country code', () => {
     expect(getApiCountryCodeByLocale('zhtw')).toBe('zh-TW')
     expect(getApiCountryCodeByLocale('ZHTW')).toBe('zh-TW')
   })
 
-  it('includes zhtw in non-default locale codes', () => {
+  it('maps ja/ru locales to ja-JP/ru-RU api country codes', () => {
+    expect(getApiCountryCodeByLocale('ja')).toBe('ja-JP')
+    expect(getApiCountryCodeByLocale('ru')).toBe('ru-RU')
+  })
+
+  it('includes zhtw/ja/ru in non-default locale codes', () => {
     expect(NON_DEFAULT_LOCALE_CODES).toContain('zhtw')
+    expect(NON_DEFAULT_LOCALE_CODES).toContain('ja')
+    expect(NON_DEFAULT_LOCALE_CODES).toContain('ru')
   })
 
   it('normalizes exact zhtw codes without stripping as a region tag', () => {
