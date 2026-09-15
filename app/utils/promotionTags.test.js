@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   mapPromotionTags,
+  mergeMarketingTags,
   resolveMarketingTagVariant,
   PROMOTION_TAG_I18N_KEYS,
   LIMITED_BUY_I18N_KEYS,
@@ -145,4 +146,20 @@ test('mapPromotionTags reads checkout items_promotion limited_buy', () => {
   })
   assert.ok(tags.some((tag) => tag.text === '限购活动'))
   assert.ok(tags.some((tag) => tag.textKey === LIMITED_BUY_I18N_KEYS.limitPcs))
+})
+
+test('mergeMarketingTags deduplicates and preserves order from first source', () => {
+  const fromRecommend = [
+    { type: 'full_minus', text: '满100减20', variant: 'outline' },
+    { type: 'normal', textKey: PROMOTION_TAG_I18N_KEYS.normal, variant: 'solid' },
+  ]
+  const fromDetail = mapPromotionTags({
+    promotion_activity: [{ tag_type: 'full_minus', promotion_tag: '满100减20' }],
+  })
+
+  const merged = mergeMarketingTags(fromRecommend, fromDetail)
+
+  assert.equal(merged.length, 2)
+  assert.equal(merged[0].text, '满100减20')
+  assert.equal(merged[1].textKey, PROMOTION_TAG_I18N_KEYS.normal)
 })

@@ -35,9 +35,11 @@
       <button
         v-if="showAddToCart"
         type="button"
-        class="flex h-[38px] w-[106px] items-center justify-center border border-[#e5e5e5] bg-white text-sm leading-5 text-[#191a1d] transition-colors hover:bg-[#f9fafb] disabled:cursor-not-allowed disabled:opacity-60"
+        class="relative z-10 flex h-[38px] w-[106px] touch-manipulation items-center justify-center border border-[#e5e5e5] bg-white text-sm leading-5 text-[#191a1d] transition-colors hover:bg-[#f9fafb] disabled:cursor-not-allowed disabled:opacity-60"
         :disabled="loading"
-        @click="emit('add-to-cart', product)"
+        @mousedown.stop
+        @touchstart.stop
+        @click.stop.prevent="emit('add-to-cart', product)"
       >
         <UIcon v-if="loading" name="i-heroicons-arrow-path" class="h-4 w-4 animate-spin" />
         <span v-else>{{ t('c23b194b.addToCart') }}</span>

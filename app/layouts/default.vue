@@ -102,7 +102,9 @@
         }"
       >
         <template #content>
-          <BCMiniCart v-model="showMiniCart" @close="showMiniCart = false" />
+          <div class="flex h-full min-h-0 flex-col">
+            <BCMiniCart v-model="showMiniCart" @close="showMiniCart = false" />
+          </div>
         </template>
       </USlideover>
 
@@ -122,6 +124,14 @@
           <BCAiAssistantDrawer v-model="showAiAssistantDrawer" />
         </template>
       </USlideover>
+
+      <BCProductSkuDrawer
+        v-model="recommendationSkuDrawerOpen"
+        :product-data="recommendationSkuProductData"
+        :fallback-marketing-tags="recommendationSkuMarketingTags"
+        :confirm-loading="recommendationSkuConfirmLoading"
+        @confirm="handleRecommendationSkuConfirm"
+      />
     </template>
 
     <!-- designMode=1：区块选中 overlay -->
@@ -162,12 +172,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import BCFooter from '~/components/BCFooter/BCFooter.vue'
+import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
 import BCAiAssistantDrawer from '~/components/BCAiAssistantDrawer/BCAiAssistantDrawer.vue'
 import BCAiAssistantFab from '~/components/BCAiAssistantFab/BCAiAssistantFab.vue'
 import BCCategoryNav from '~/components/BCCategoryNav/BCCategoryNav.vue'
 import BCMiniCart from '~/components/BCMiniCart/BCMiniCart.vue'
+import { useRecommendationSkuDrawer } from '~/composables/useRecommendationAddToCart'
 import BCSearchDrawer from '~/components/BCSearchDrawer/BCSearchDrawer.vue'
 import { resolveWebMenuRequestValue } from '~/composables/useWebMenu'
 import { useDesignMode } from '~/composables/useDesignMode'
@@ -279,6 +291,20 @@ const headerMenuId = computed(() => {
 
 const showCategoryNav = ref(false)
 const showMiniCart = ref(false)
+
+const {
+  skuDrawerOpen: recommendationSkuDrawerOpen,
+  skuProductData: recommendationSkuProductData,
+  skuMarketingTags: recommendationSkuMarketingTags,
+  skuConfirmLoading: recommendationSkuConfirmLoading,
+  handleSkuConfirm: handleRecommendationSkuConfirm,
+} = useRecommendationSkuDrawer()
+
+watch(recommendationSkuDrawerOpen, (open) => {
+  if (open) {
+    showMiniCart.value = false
+  }
+})
 const showSearchDrawer = ref(false)
 const showAiAssistantDrawer = ref(false)
 const runtimeConfig = useRuntimeConfig()
