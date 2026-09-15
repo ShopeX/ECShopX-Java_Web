@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { cartApiClient } from '~/infrastructure/http/clients'
 import { CartTransformer } from '~/infrastructure/transformers/cartTransformer'
-import type { ICartItemModel } from '~/types/cart'
+import type { ICartItemModel, ICartStoreGroupMeta } from '~/types/cart'
 import type { IAddCartRequest } from '~/types/api/cart'
 import { useCartUIStore } from './cartUI'
 import { MoneyValueObject, QuantityValueObject } from '~/shared/value-objects'
@@ -9,6 +9,8 @@ import { MoneyValueObject, QuantityValueObject } from '~/shared/value-objects'
 interface CartState {
   /** 有效商品列表 */
   items: ICartItemModel[]
+  /** 按店铺分组顺序（来自 valid_cart） */
+  storeGroups: ICartStoreGroupMeta[]
   /** 失效商品列表 */
   invalidItems: ICartItemModel[]
   /** 购物车商品总计（单位：分），由后端返回 */
@@ -97,6 +99,7 @@ export const useCartStore = defineStore('cart', {
 
     return {
       items: initialItems,
+      storeGroups: [],
       invalidItems: initialInvalidItems,
       cartTotalPrice: 0,
       discountFee: 0,
@@ -145,6 +148,9 @@ export const useCartStore = defineStore('cart', {
 
           this.items = CartTransformer.toModelList(rawItems)
           this.invalidItems = CartTransformer.toModelList(rawInvalidItems)
+          this.storeGroups = validCartGroups.map((group: any, index: number) =>
+            CartTransformer.toStoreGroupMeta(group, index)
+          )
         }
 
         // ✅ 提取 API 返回的汇总数据（始终更新）
@@ -381,6 +387,7 @@ export const useCartStore = defineStore('cart', {
       try {
         await cartApiClient.clearCart()
         this.items = []
+        this.storeGroups = []
         this.invalidItems = []
         this.syncToCache()
       } catch (error) {
@@ -393,6 +400,7 @@ export const useCartStore = defineStore('cart', {
 
     resetLocalCart() {
       this.items = []
+      this.storeGroups = []
       this.invalidItems = []
       this.cartTotalPrice = 0
       this.discountFee = 0

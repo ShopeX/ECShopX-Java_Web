@@ -30,6 +30,16 @@ export interface ICartItemModel {
   selected: boolean
   /** 营销标签（对齐 vshop promotions / activity_info） */
   marketingTags?: IMarketingTag[]
+  distributorId?: string
+  storeName?: string
+  storeLogo?: string
+}
+
+/** 购物袋按店铺分组（对齐 valid_cart 结构） */
+export interface ICartStoreGroupMeta {
+  id: string
+  storeName: string
+  storeLogo?: string
 }
 
 /**

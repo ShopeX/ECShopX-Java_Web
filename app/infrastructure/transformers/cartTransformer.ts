@@ -1,5 +1,5 @@
 import type { ICartItem } from '~/types/api/cart'
-import type { ICartItemModel } from '~/types/cart'
+import type { ICartItemModel, ICartStoreGroupMeta } from '~/types/cart'
 import { MoneyValueObject, QuantityValueObject } from '~/shared/value-objects'
 import {
   parseCartPriceCents,
@@ -87,6 +87,46 @@ export class CartTransformer {
       selected: apiItem.is_checked ?? false,
       // 对齐 vshop cart：promotions / activity_info → marketingTags
       marketingTags: mapPromotionTags(apiItem),
+      distributorId: String(
+        apiItem.distributor_id ?? apiItem.distributor_info?.distributor_id ?? ''
+      ),
+      storeName: String(
+        apiItem.store_name ??
+          apiItem.distributor_name ??
+          apiItem.shop_name ??
+          apiItem.distributor_info?.store_name ??
+          apiItem.distributor_info?.name ??
+          ''
+      ),
+      storeLogo: String(
+        apiItem.store_logo ??
+          apiItem.shop_logo ??
+          apiItem.distributor_info?.logo ??
+          apiItem.distributor_info?.image_url ??
+          ''
+      ),
+    }
+  }
+
+  /** valid_cart 分组 → 店铺元信息 */
+  static toStoreGroupMeta(group: Record<string, any>, index: number): ICartStoreGroupMeta {
+    const id = String(group.distributor_id ?? group.shop_id ?? group.store_id ?? index)
+    return {
+      id,
+      storeName: String(
+        group.store_name ??
+          group.distributor_name ??
+          group.shop_name ??
+          group.name ??
+          ''
+      ),
+      storeLogo: String(
+        group.store_logo ??
+          group.shop_logo ??
+          group.logo ??
+          group.distributor_info?.logo ??
+          ''
+      ),
     }
   }
 

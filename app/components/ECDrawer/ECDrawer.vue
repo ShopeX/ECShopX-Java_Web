@@ -4,7 +4,7 @@
       <div
         v-if="modelValue"
         data-testid="ec-drawer-overlay"
-        class="fixed inset-0 z-[80] flex items-stretch justify-end bg-[rgba(0,0,0,0.6)]"
+        class="fixed inset-0 z-[9999] flex items-stretch justify-end bg-[rgba(0,0,0,0.6)]"
         @click.self="close"
       >
         <Transition name="ec-drawer-panel">
