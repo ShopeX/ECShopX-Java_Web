@@ -315,13 +315,6 @@
       @add-to-cart="handleRecommendationAdd"
     />
 
-    <BCProductSkuDrawer
-      v-model="skuDrawerOpen"
-      :product-data="skuProductData"
-      :confirm-loading="skuConfirmLoading"
-      @confirm="handleSkuConfirm"
-    />
-
     <!-- 移动端底部操作栏 (sticky) -->
     <div
       class="lg:hidden sticky bottom-0 left-0 right-0 bg-white border-t border-[#e5e7eb] px-4 py-4 flex items-center gap-6 z-50 shadow-lg"
@@ -353,7 +346,6 @@
 
 <script setup lang="ts">
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
-import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
@@ -893,14 +885,8 @@ const { products: recommendedProducts, visible: recommendationsVisible } = usePr
   enabled: computed(() => !!id && !detailLoading.value && !!rawProductData.value),
 })
 
-const {
-  addingProductId: recommendationAddingId,
-  skuDrawerOpen,
-  skuConfirmLoading,
-  skuProductData,
-  handleRecommendationAdd,
-  handleSkuConfirm,
-} = useRecommendationAddToCart({ mode: 'cart' })
+const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
+  useRecommendationAddToCart({ mode: 'cart' })
 
 onMounted(async () => {
   await syncFavoriteStatus()

@@ -35,7 +35,7 @@ import { useCartUIStore } from '~/stores/cartUI'
 import { cartApiClient } from '~/infrastructure/http/clients'
 import { CartTransformer } from '~/infrastructure/transformers/cartTransformer'
 import type { IAddCartRequest, IUpdateCartRequest } from '~/types/api/cart'
-import type { ICartItemModel, ICartModel } from '~/types/cart'
+import type { ICartItemModel, ICartModel, ICartStoreGroupMeta } from '~/types/cart'
 import { useToastMessage } from '~/composables/useToastMessage'
 import { logger } from '~/utils/log'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
@@ -96,6 +96,14 @@ export interface ICartUI {
   canCheckout: boolean
   /** 购物车是否为空 */
   isEmpty: boolean
+}
+
+/** 购物袋按店铺分组的 UI 结构 */
+export interface ICartStoreGroupUI {
+  id: string
+  storeName: string
+  storeLogo?: string
+  items: ICartUI['items']
 }
 
 /**
@@ -274,7 +282,55 @@ export function useCart() {
       hasDiscount: hasMemberPriceLayout || hasMarketDiscount,
       discountPercent: discount.percent,
       marketingTags: item.marketingTags || [],
+      distributorId: item.distributorId || '',
+      storeName: item.storeName || '',
+      storeLogo: item.storeLogo || '',
     }
+  }
+
+  const buildCartStoreGroupsUI = (
+    uiItems: ICartUI['items'],
+    groups: ICartStoreGroupMeta[]
+  ): ICartStoreGroupUI[] => {
+    if (!groups.length) {
+      return [{ id: 'default', storeName: '', items: uiItems }]
+    }
+
+    const assigned = new Set<string>()
+    const grouped = groups
+      .map((group) => {
+        const groupItems = uiItems.filter((item) => {
+          const distributorId = item.distributorId || '0'
+          const matched =
+            distributorId === group.id ||
+            (distributorId === '0' && group.id === '0') ||
+            (!item.distributorId && group.id === '0')
+          if (matched) {
+            assigned.add(item.id)
+          }
+          return matched
+        })
+
+        return {
+          id: group.id,
+          storeName: group.storeName || groupItems[0]?.storeName || '',
+          storeLogo: group.storeLogo || groupItems[0]?.storeLogo,
+          items: groupItems,
+        }
+      })
+      .filter((group) => group.items.length > 0)
+
+    const orphanItems = uiItems.filter((item) => !assigned.has(item.id))
+    if (orphanItems.length > 0) {
+      grouped.push({
+        id: 'orphan',
+        storeName: orphanItems[0]?.storeName || '',
+        storeLogo: orphanItems[0]?.storeLogo,
+        items: orphanItems,
+      })
+    }
+
+    return grouped.length > 0 ? grouped : [{ id: 'default', storeName: '', items: uiItems }]
   }
 
   /**
@@ -315,6 +371,13 @@ export function useCart() {
       finalTotalDisplay: MoneyValueObject.of(finalTotal).display, // 最终总计
     }
   })
+
+  const cartStoreGroupsUI = computed(() =>
+    buildCartStoreGroupsUI(
+      getCartItems().map(mapToUIItem),
+      cartStore.storeGroups
+    )
+  )
 
   // ==================== API 操作（委托给 Store） ====================
 
@@ -482,6 +545,7 @@ export function useCart() {
     items,
     invalidItems,
     cartUI,
+    cartStoreGroupsUI,
     loading,
     error,
 
