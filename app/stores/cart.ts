@@ -26,6 +26,7 @@ export const useCartStore = defineStore('cart', {
     // 尝试从本地缓存恢复购物车（包含有效和失效两部分）
     let initialItems: ICartItemModel[] = []
     let initialInvalidItems: ICartItemModel[] = []
+    let initialStoreGroups: ICartStoreGroupMeta[] = []
 
     if (import.meta.client) {
       try {
@@ -41,6 +42,16 @@ export const useCartStore = defineStore('cart', {
           } else {
             rawItems = parsed.items || []
             rawInvalidItems = parsed.invalidItems || []
+            if (Array.isArray(parsed.storeGroups)) {
+              initialStoreGroups = parsed.storeGroups
+                .filter((group: unknown) => group && typeof group === 'object')
+                .map((group: any) => ({
+                  id: String(group.id ?? ''),
+                  storeName: String(group.storeName ?? ''),
+                  ...(group.storeLogo ? { storeLogo: String(group.storeLogo) } : {}),
+                }))
+                .filter((group: ICartStoreGroupMeta) => group.id)
+            }
           }
 
           // ✅ 恢复为包含值对象的模型（因为 JSON.parse 丢失了类实例信息）
@@ -99,7 +110,7 @@ export const useCartStore = defineStore('cart', {
 
     return {
       items: initialItems,
-      storeGroups: [],
+      storeGroups: initialStoreGroups,
       invalidItems: initialInvalidItems,
       cartTotalPrice: 0,
       discountFee: 0,
@@ -415,7 +426,7 @@ export const useCartStore = defineStore('cart', {
     },
 
     /**
-     * 将当前购物车状态同步到本地缓存（包含有效和无效两部分）
+     * 将当前购物车状态同步到本地缓存（商品列表 + 店铺分组 + 失效商品）
      */
     syncToCache() {
       if (import.meta.client) {
@@ -424,6 +435,7 @@ export const useCartStore = defineStore('cart', {
           JSON.stringify({
             items: this.items,
             invalidItems: this.invalidItems,
+            storeGroups: this.storeGroups,
           })
         )
       }
