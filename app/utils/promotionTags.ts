@@ -137,6 +137,20 @@ function pushUniqueTag(tags: IMarketingTag[], tag: IMarketingTag | null) {
   tags.push(tag)
 }
 
+/** 合并多来源营销标签（推荐列表 + 详情等），按 type/text 去重 */
+export function mergeMarketingTags(
+  ...tagLists: Array<readonly IMarketingTag[] | IMarketingTag[] | null | undefined>
+): IMarketingTag[] {
+  const tags: IMarketingTag[] = []
+
+  tagLists.forEach((list) => {
+    if (!Array.isArray(list)) return
+    list.forEach((tag) => pushUniqueTag(tags, tag))
+  })
+
+  return tags
+}
+
 /**
  * 对齐 vshop formatLimitedBuyRuleText
  */

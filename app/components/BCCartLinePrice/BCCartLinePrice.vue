@@ -1,7 +1,27 @@
 <template>
+  <!-- 购物袋抽屉：Figma 会员价行内标签 + 划线原价 -->
+  <div v-if="hasMemberPriceLayout && variant === 'mini-cart'" class="flex flex-col items-start">
+    <div class="flex items-center gap-2.5">
+      <span class="font-['Noto_Sans_SC'] text-base font-medium leading-6 text-[#191a1d]">
+        {{ effectivePriceDisplay }}
+      </span>
+      <span
+        class="shrink-0 border border-[#fd9c00] bg-[#fff5e1] px-[3px] py-[3px] font-['Noto_Sans_SC'] text-[9px] font-normal leading-[9px] text-[#fd9c00]"
+      >
+        {{ t('464b6330.8fdd6f') }}
+      </span>
+    </div>
+    <span
+      v-if="memberPriceStrikethroughDisplay"
+      class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa] line-through"
+    >
+      {{ memberPriceStrikethroughDisplay }}
+    </span>
+  </div>
+
   <!-- 会员价：复用 BCProductPrice（与 collections / 详情页一致） -->
   <BCProductPrice
-    v-if="hasMemberPriceLayout"
+    v-else-if="hasMemberPriceLayout"
     :sale-price-cents="salePriceCents"
     :member-price-cents="memberPriceCents"
     :market-price-cents="0"
@@ -21,6 +41,19 @@
     <span class="font-['Inter'] text-[#d0112f]">{{ effectivePriceDisplay }}</span>
   </p>
 
+  <!-- 购物袋抽屉：普通价 + 划线市场价 -->
+  <div v-else-if="variant === 'mini-cart'" class="flex flex-col items-start">
+    <span class="font-['Noto_Sans_SC'] text-base font-medium leading-6 text-[#191a1d]">
+      {{ effectivePriceDisplay }}
+    </span>
+    <span
+      v-if="hasMarketDiscount"
+      class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa] line-through"
+    >
+      {{ marketPriceDisplay }}
+    </span>
+  </div>
+
   <!-- 单行单价 -->
   <p
     v-else
@@ -34,6 +67,7 @@
 
 <script setup lang="ts">
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
+import { formatMoneyFen } from '~/utils/currencyFormat'
 
 interface Props {
   salePriceCents: number
@@ -43,8 +77,8 @@ interface Props {
   marketPriceDisplay: string
   hasMemberPriceLayout: boolean
   hasMarketDiscount: boolean
-  /** mini-h5 | mini-pc | cart-page */
-  variant?: 'mini-h5' | 'mini-pc' | 'cart-page'
+  /** mini-h5 | mini-pc | mini-cart | cart-page */
+  variant?: 'mini-h5' | 'mini-pc' | 'mini-cart' | 'cart-page'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -56,6 +90,18 @@ const { t } = useI18n()
 const productPriceLayout = computed(() =>
   props.variant === 'mini-pc' ? 'stack' : 'inline'
 )
+
+const memberPriceStrikethroughDisplay = computed(() => {
+  if (!props.hasMemberPriceLayout) {
+    return ''
+  }
+
+  if (props.salePriceCents > props.memberPriceCents) {
+    return formatMoneyFen(props.salePriceCents)
+  }
+
+  return props.marketPriceDisplay
+})
 
 const unitLabel = computed(() => {
   if (props.variant === 'mini-pc') {

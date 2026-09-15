@@ -207,12 +207,6 @@
       @add-to-cart="handleRecommendationAdd"
     />
 
-    <BCProductSkuDrawer
-      v-model="skuDrawerOpen"
-      :product-data="skuProductData"
-      :confirm-loading="skuConfirmLoading"
-      @confirm="handleSkuConfirm"
-    />
   </div>
 </template>
 
@@ -226,7 +220,6 @@ import { ECCheckbox } from '~/components/ECCheckbox'
 import BCCartItem from '~/components/BCCartItem/BCCartItem.vue'
 import BCMiniCartItem from '~/components/BCMiniCartItem/BCMiniCartItem.vue'
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
-import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import {
   normalizeRecommendationItemIds,
@@ -267,14 +260,8 @@ const { products: recommendedProducts, visible: recommendationsVisible } = usePr
   enabled: computed(() => initialized.value && cartMainItemIds.value.length > 0),
 })
 
-const {
-  addingProductId: recommendationAddingId,
-  skuDrawerOpen,
-  skuConfirmLoading,
-  skuProductData,
-  handleRecommendationAdd,
-  handleSkuConfirm,
-} = useRecommendationAddToCart({ mode: 'cart' })
+const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
+  useRecommendationAddToCart({ mode: 'cart' })
 
 /**
  * 加载购物车数据

@@ -428,12 +428,6 @@
       @add-to-cart="handleRecommendationAdd"
     />
 
-    <BCProductSkuDrawer
-      v-model="skuDrawerOpen"
-      :product-data="skuProductData"
-      :confirm-loading="skuConfirmLoading"
-      @confirm="handleSkuConfirm"
-    />
   </div>
 </template>
 
@@ -450,7 +444,6 @@ import OrderReviewModal from '../components/OrderReviewModal.vue'
 import AftersalesPanel from '../components/AftersalesPanel.vue'
 import type { AftersalesPanelItem } from '../components/AftersalesFormContent.vue'
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
-import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import { formatMoneyYuan } from '~/utils/currencyFormat'
 import {
@@ -523,14 +516,8 @@ const { products: recommendedProducts, visible: recommendationsVisible } = usePr
   enabled: computed(() => !!order.value && !loading.value),
 })
 
-const {
-  addingProductId: recommendationAddingId,
-  skuDrawerOpen,
-  skuConfirmLoading,
-  skuProductData,
-  handleRecommendationAdd,
-  handleSkuConfirm,
-} = useRecommendationAddToCart({ mode: 'cart' })
+const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
+  useRecommendationAddToCart({ mode: 'cart' })
 
 const paymentMethodText = computed(() => {
   if (!order.value) return ''
