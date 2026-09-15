@@ -43,7 +43,12 @@
             </button>
           </section>
 
-          <section class="mt-6 grid grid-cols-3 border border-[#e5e7eb]" aria-label="会员资产摘要">
+          <section
+            class="mt-6 grid border border-[#e5e7eb]"
+            :class="depositEnabled ? 'grid-cols-3' : 'grid-cols-2'"
+            aria-label="会员资产摘要"
+            data-testid="account-asset-card"
+          >
             <NuxtLink
               :to="localePath('/account/coupons')"
               class="flex min-h-[132px] flex-col items-center justify-center transition-colors hover:bg-[#fafafa]"
@@ -54,14 +59,16 @@
               }}</span>
               <span class="mt-2 text-[14px] leading-5 text-[#4a5565]">优惠券</span>
             </NuxtLink>
-            <div
-              class="flex min-h-[132px] flex-col items-center justify-center"
+            <NuxtLink
+              :to="localePath('/account/points')"
+              class="flex min-h-[132px] flex-col items-center justify-center transition-colors hover:bg-[#fafafa]"
               data-testid="account-stat-point"
             >
               <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ pointTotal }}</span>
               <span class="mt-2 text-[14px] leading-5 text-[#4a5565]">积分</span>
-            </div>
+            </NuxtLink>
             <NuxtLink
+              v-if="depositEnabled"
               :to="localePath('/account/balance')"
               class="flex min-h-[132px] flex-col items-center justify-center transition-colors hover:bg-[#fafafa]"
               data-testid="account-stat-balance"
@@ -111,7 +118,11 @@
           </button>
         </section>
 
-        <section class="mt-5 grid grid-cols-3 border border-[#e5e7eb]" aria-label="会员资产摘要">
+        <section
+          class="mt-5 grid border border-[#e5e7eb]"
+          :class="depositEnabled ? 'grid-cols-3' : 'grid-cols-2'"
+          aria-label="会员资产摘要"
+        >
           <NuxtLink
             :to="localePath('/account/coupons')"
             class="flex min-h-[104px] flex-col items-center justify-center border-r border-[#e5e7eb]"
@@ -119,15 +130,20 @@
             <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ couponCount }}</span>
             <span class="mt-1 text-[12px] leading-4 text-[#4a5565]">优惠券</span>
           </NuxtLink>
-          <div
-            class="flex min-h-[104px] flex-col items-center justify-center border-r border-[#e5e7eb]"
+          <NuxtLink
+            :to="localePath('/account/points')"
+            class="flex min-h-[104px] flex-col items-center justify-center"
+            :class="depositEnabled ? 'border-r border-[#e5e7eb]' : ''"
+            data-testid="account-stat-point-mobile"
           >
             <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ pointTotal }}</span>
             <span class="mt-1 text-[12px] leading-4 text-[#4a5565]">积分</span>
-          </div>
+          </NuxtLink>
           <NuxtLink
+            v-if="depositEnabled"
             :to="localePath('/account/balance')"
             class="flex min-h-[104px] flex-col items-center justify-center"
+            data-testid="account-stat-balance-mobile"
           >
             <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ balance }}</span>
             <span class="mt-1 text-[12px] leading-4 text-[#4a5565]">余额(元)</span>
@@ -147,9 +163,13 @@ import { computed, onMounted, ref } from 'vue'
 import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
 import { useAuth } from '~/composables/useAuth'
+import { loadDepositAvailability } from '~/composables/useMemberDeposit'
+import {
+  formatFenToYuan,
+  resolveDepositFen,
+} from '~/utils/memberDeposit'
 import { useMemberPoint } from '~/composables/useMemberPoint'
 import { useUserCoupons } from '~/composables/useUserCoupons'
-import { depositApiClient } from '~/infrastructure/http/clients/DepositApiClient'
 
 definePageMeta({ layout: 'default' })
 
@@ -157,6 +177,7 @@ const { userInfo } = useAuth()
 const localePath = useLocalePath()
 const activeMenu = ref('profile')
 const balanceFen = ref(0)
+const depositEnabled = ref(false)
 const notice = ref('')
 const { availableList, fetchCoupons } = useUserCoupons()
 const { pointTotal, loadPointInfo } = useMemberPoint()
@@ -165,21 +186,16 @@ const username = computed(() => userInfo.value?.username || userInfo.value?.mobi
 const avatarUrl = computed(() => userInfo.value?.avatar?.trim() || '/images/default-avatar.png')
 const memberLabel = computed(() => (userInfo.value?.isPlusVip ? 'VIP会员' : '会员'))
 const couponCount = computed(() => availableList.value.length)
-const balance = computed(() => (balanceFen.value / 100).toFixed(2))
+const balance = computed(() => formatFenToYuan(balanceFen.value))
 
 async function loadAccountSummary() {
-  await Promise.allSettled([fetchCoupons(), loadPointInfo(), loadBalance()])
+  await Promise.allSettled([fetchCoupons(), loadPointInfo(), loadDepositEntry()])
 }
 
-async function loadBalance() {
-  try {
-    const response = await depositApiClient.getDepositInfo()
-    const data = (response?.data ?? response ?? {}) as Record<string, any>
-    const value = Number(data.deposit ?? 0)
-    balanceFen.value = Number.isFinite(value) ? value : 0
-  } catch {
-    balanceFen.value = 0
-  }
+async function loadDepositEntry() {
+  const { enabled, info } = await loadDepositAvailability()
+  depositEnabled.value = enabled
+  balanceFen.value = info ? resolveDepositFen(info) : 0
 }
 
 function showProfileNotice() {

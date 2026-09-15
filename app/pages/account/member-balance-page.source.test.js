@@ -6,8 +6,28 @@ const balancePageSource = readFileSync(
   resolve(process.cwd(), 'app/pages/account/balance.vue'),
   'utf8'
 )
+const rechargePageSource = readFileSync(
+  resolve(process.cwd(), 'app/pages/account/recharge.vue'),
+  'utf8'
+)
 const accountHomeSource = readFileSync(
   resolve(process.cwd(), 'app/pages/account/index.vue'),
+  'utf8'
+)
+const pointsPageSource = readFileSync(
+  resolve(process.cwd(), 'app/pages/account/points.vue'),
+  'utf8'
+)
+const consumptionPageSource = readFileSync(
+  resolve(process.cwd(), 'app/pages/account/deposit/consumption.vue'),
+  'utf8'
+)
+const rechargeRecordsPageSource = readFileSync(
+  resolve(process.cwd(), 'app/pages/account/deposit/recharge-records.vue'),
+  'utf8'
+)
+const paymentPageSource = readFileSync(
+  resolve(process.cwd(), 'app/pages/payment/index.vue'),
   'utf8'
 )
 const clientSource = readFileSync(
@@ -15,45 +35,68 @@ const clientSource = readFileSync(
   'utf8'
 )
 
-describe('member balance page', () => {
-  it('exposes the recharge surface from the balance subpage', () => {
+describe('member deposit feature (ECX-9887)', () => {
+  it('aligns balance page with PC Figma combined recharge surface', () => {
     expect(balancePageSource).toContain('data-testid="account-balance-page"')
     expect(balancePageSource).toContain('px-[128px] py-[32px]')
     expect(balancePageSource).not.toContain('max-w-[1440px]')
+    expect(balancePageSource).toContain('data-testid="balance-summary-card"')
+    expect(balancePageSource).toContain('data-testid="recharge-records"')
+    expect(balancePageSource).toContain('data-testid="consumption-records"')
     expect(balancePageSource).toContain('data-testid="recharge-option"')
     expect(balancePageSource).toContain('data-testid="payment-method"')
     expect(balancePageSource).toContain('data-testid="recharge-agreement"')
-    expect(balancePageSource).toContain('depositApiClient')
-    expect(balancePageSource).toContain('个人中心 / 我的余额')
-    expect(balancePageSource).toContain('data-testid="balance-breadcrumb-account"')
-    expect(balancePageSource).toContain("localePath('/account')")
+    expect(balancePageSource).toContain('data-testid="recharge-submit"')
+    expect(balancePageSource).toContain('data-testid="deposit-note"')
+    expect(balancePageSource).toContain('暂未配置充值协议')
+    expect(balancePageSource).toContain('from=recharge')
+    expect(balancePageSource).toContain('recharge_rule_id')
+    expect(balancePageSource).toContain('我的余额')
+    expect(balancePageSource).toContain('会员储值暂未开放')
   })
 
-  it('exposes the personal center summary from the account home page', () => {
+  it('keeps /account/recharge as a redirect to the balance page', () => {
+    expect(rechargePageSource).toContain("localePath('/account/balance')")
+    expect(rechargePageSource).toContain('navigateTo')
+  })
+
+  it('hides balance entry when deposit is closed on account home', () => {
     expect(accountHomeSource).toContain('data-testid="account-home-page"')
-    expect(accountHomeSource).toContain('个人中心')
-    expect(accountHomeSource).toContain('data-testid="account-profile-summary"')
-    expect(accountHomeSource).toContain(
-      'class="h-14 w-14 shrink-0 rounded-full border border-[#e5e5e5] object-cover"'
-    )
-    expect(accountHomeSource).toContain(
-      'class="flex min-w-0 flex-col items-start justify-center gap-2"'
-    )
-    expect(accountHomeSource).toContain('bg-[#f3f4f7] px-1 py-0.5')
-    expect(accountHomeSource).toContain('text-[14px] font-normal leading-5 text-[#4a5565]')
-    expect(accountHomeSource).toContain(
-      'text-[14px] font-normal leading-5 text-[#4a5565] underline'
-    )
-    expect(accountHomeSource).toContain('text-[24px] font-medium leading-9 text-[#191a1d]')
-    expect(accountHomeSource).toContain('data-testid="account-stat-coupon"')
-    expect(accountHomeSource).toContain('data-testid="account-stat-point"')
     expect(accountHomeSource).toContain('data-testid="account-stat-balance"')
+    expect(accountHomeSource).toContain('v-if="depositEnabled"')
     expect(accountHomeSource).toContain("localePath('/account/balance')")
+    expect(accountHomeSource).toContain('loadDepositAvailability')
   })
 
-  it('supports the member recharge API flow', () => {
+  it('links points entry to the points list page', () => {
+    expect(accountHomeSource).toContain('data-testid="account-stat-point"')
+    expect(accountHomeSource).toContain("localePath('/account/points')")
+    expect(pointsPageSource).toContain('data-testid="account-points-page"')
+    expect(pointsPageSource).toContain('useMemberPoint')
+    expect(pointsPageSource).toContain('data-testid="points-list"')
+  })
+
+  it('adds consumption and recharge record pages', () => {
+    expect(consumptionPageSource).toContain('account-deposit-consumption-page')
+    expect(consumptionPageSource).toContain('outcome')
+    expect(rechargeRecordsPageSource).toContain('account-deposit-recharge-records-page')
+    expect(rechargeRecordsPageSource).toContain('income')
+    expect(rechargeRecordsPageSource).toContain('/account/balance')
+  })
+
+  it('routes recharge payment results back to balance / recharge records', () => {
+    expect(paymentPageSource).toContain('isRechargePayment')
+    expect(paymentPageSource).toContain('/account/balance')
+    expect(paymentPageSource).toContain('/account/deposit/recharge-records')
+    expect(paymentPageSource).toContain('data-testid="payment-success-primary"')
+  })
+
+  it('supports deposit list and recharge rule id APIs without admin settings', () => {
     expect(clientSource).toContain('getRechargeRuleList')
     expect(clientSource).toContain('getRechargeAgreement')
     expect(clientSource).toContain('rechargeNew')
+    expect(clientSource).toContain('getDepositList')
+    expect(clientSource).toContain('recharge_rule_id')
+    expect(clientSource).not.toContain('getDepositSettings')
   })
 })

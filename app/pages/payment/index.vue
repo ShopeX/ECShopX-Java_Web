@@ -433,6 +433,7 @@
               {{ loading ? $t('eab46cc2.2fb90b') : $t('eab46cc2.recheck') }}
             </button>
             <button
+              v-if="!isRechargePayment"
               type="button"
               class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
               @click="reopenExternalPay"
@@ -440,10 +441,11 @@
               {{ $t('eab46cc2.970b75') }}
             </button>
             <NuxtLink
-              :to="localePath('/account/orders')"
+              :to="resultSecondaryPath"
               class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
+              data-testid="payment-unconfirmed-secondary"
             >
-              {{ $t('eab46cc2.27a3ff') }}
+              {{ resultSecondaryLabel }}
             </NuxtLink>
           </div>
         </div>
@@ -460,10 +462,11 @@
           </p>
           <div class="flex gap-4">
             <NuxtLink
-              :to="localePath('/account/orders')"
+              :to="resultPrimaryPath"
               class="inline-flex items-center justify-center bg-[#0f0f10] text-white px-8 py-4 text-[14px] font-medium leading-5"
+              data-testid="payment-success-primary"
             >
-              {{ $t('eab46cc2.27a3ff') }}
+              {{ resultPrimaryLabel }}
             </NuxtLink>
             <NuxtLink
               :to="localePath('/')"
@@ -510,7 +513,7 @@
 
 <script setup lang="ts">
 import { paymentApiClient, aftersalesApiClient } from '~/infrastructure/http/clients'
-import { resolvePaymentMethodIcon } from './paymentMethodIcons'
+import { resolvePaymentMethodIcon } from '~/utils/paymentMethodIcons'
 
 interface BankAccountOption {
   id: string
@@ -540,6 +543,27 @@ const localePath = useLocalePath()
 const toast = useToastMessage()
 const { t } = useI18n()
 const orderIdRef = computed(() => (route.query.orderId as string) ?? '')
+/** 会员储值充值支付回跳（F-035） */
+const isRechargePayment = computed(() => {
+  const from = String(route.query.from ?? '')
+    .trim()
+    .toLowerCase()
+  return from === 'recharge'
+})
+const resultPrimaryPath = computed(() =>
+  localePath(isRechargePayment.value ? '/account/balance' : '/account/orders')
+)
+const resultPrimaryLabel = computed(() =>
+  isRechargePayment.value ? '查看余额' : t('eab46cc2.27a3ff')
+)
+const resultSecondaryPath = computed(() =>
+  localePath(
+    isRechargePayment.value ? '/account/deposit/recharge-records' : '/account/orders'
+  )
+)
+const resultSecondaryLabel = computed(() =>
+  isRechargePayment.value ? '查看充值记录' : t('eab46cc2.27a3ff')
+)
 const hasCheck = computed(() => {
   const value = route.query.has_check
   return value === 'true' || value === '1'

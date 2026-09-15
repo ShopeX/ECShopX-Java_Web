@@ -11,177 +11,243 @@
         </aside>
 
         <main class="min-w-0 flex-1">
-          <div class="mb-8 flex items-center text-[16px] font-medium leading-6">
+          <h1 class="mb-[30px] text-[24px] font-medium leading-normal text-[#1a1d20]">我的余额</h1>
+
+          <div
+            v-if="blocked"
+            class="border border-[#e5e5e5] px-6 py-16 text-center"
+            data-testid="deposit-closed-notice"
+          >
+            <p class="text-[16px] font-medium text-[#191a1d]">会员储值暂未开放</p>
             <NuxtLink
               :to="localePath('/account')"
-              class="text-[#191a1d] hover:underline"
-              data-testid="balance-breadcrumb-account"
+              class="mt-6 inline-flex bg-[#0a0a0a] px-8 py-3 text-[14px] text-white"
             >
-              个人中心
+              返回个人中心
             </NuxtLink>
-            <span class="text-[#8f99aa]">&nbsp;/&nbsp;我的余额</span>
           </div>
 
-          <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-            <div class="flex min-w-0 flex-col gap-4">
-              <section class="overflow-hidden bg-gradient-to-r from-[#5b8df8] to-[#3b82f6]">
-                <div class="flex items-center justify-between px-6 pb-4 pt-6">
-                  <div class="flex flex-col gap-2">
-                    <span class="text-[12px] leading-4 text-white/80">账户可用余额 (元)</span>
-                    <span class="text-[24px] font-medium leading-9 text-white">
-                      {{ formattedBalance }}
-                    </span>
+          <div
+            v-else-if="loadError"
+            class="border border-[#e5e5e5] px-6 py-12 text-center"
+            data-testid="balance-load-error"
+          >
+            <p class="text-[14px] text-[#4a5565]">余额信息加载失败</p>
+            <button
+              type="button"
+              class="mt-4 border border-[#0a0a0a] px-6 py-2 text-[14px]"
+              @click="loadPage"
+            >
+              重试
+            </button>
+          </div>
+
+          <div v-else class="flex items-start gap-[30px]" data-testid="balance-recharge-layout">
+            <div class="flex w-full max-w-[449px] shrink-0 flex-col gap-5">
+              <section
+                class="flex flex-col gap-4 p-4"
+                data-testid="balance-summary-card"
+                :style="balanceCardStyle"
+              >
+                <div class="flex items-center justify-between">
+                  <div class="flex flex-col gap-1">
+                    <span class="text-[13px] font-medium text-white/80">账户可用余额 (元)</span>
+                    <span class="text-[36px] leading-none text-white">{{ formattedBalance }}</span>
                   </div>
-                  <button
-                    type="button"
-                    class="border border-white px-4 py-2 text-[12px] leading-4 text-white transition-colors hover:bg-white/10"
+                  <NuxtLink
+                    :to="localePath('/account/deposit/recharge-records')"
+                    class="flex h-[33px] items-center justify-center rounded-full bg-white px-6 text-[15px]"
+                    :style="{ color: 'var(--ui-color-primary-500)' }"
                     data-testid="recharge-records"
-                    @click="showNotice('充值记录将在交易完成后开放')"
                   >
                     充值记录
-                  </button>
+                  </NuxtLink>
                 </div>
-                <div class="flex items-center justify-between bg-black/25 px-6 py-2.5 text-white">
-                  <span class="text-[12px] leading-4">
-                    本月已消费 (元)：<strong class="text-[14px] font-medium">{{
-                      monthlySpent
+                <div
+                  class="flex items-center justify-between rounded-lg bg-white p-3"
+                  data-testid="monthly-spent-bar"
+                >
+                  <div class="flex items-center gap-1 text-[13px] text-[#626875]">
+                    <span>本月已消费 (元):</span>
+                    <strong class="text-[16px] font-normal text-[#1a1d20]">{{
+                      monthlySpentLabel
                     }}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    class="text-[12px] leading-4 hover:underline"
+                  </div>
+                  <NuxtLink
+                    :to="localePath('/account/deposit/consumption')"
+                    class="flex items-center gap-0.5 text-[12px]"
+                    :style="{ color: 'var(--ui-color-primary-500)' }"
                     data-testid="consumption-records"
-                    @click="showNotice('消费记录将在交易完成后开放')"
                   >
-                    消费记录 &gt;
-                  </button>
+                    消费记录
+                    <UIcon name="i-heroicons-chevron-right" class="h-2.5 w-2.5" />
+                  </NuxtLink>
                 </div>
               </section>
 
-              <section class="flex flex-col gap-3" aria-labelledby="recharge-amount-title">
-                <h2
-                  id="recharge-amount-title"
-                  class="text-[14px] font-medium leading-5 text-[#364153]"
-                >
-                  充值金额
-                </h2>
-                <div class="grid grid-cols-3 gap-3">
+              <section class="flex flex-col gap-[11px]" aria-label="充值金额">
+                <div class="grid grid-cols-3 gap-[11px]">
                   <button
                     v-for="option in rechargeOptions"
                     :key="option.id"
                     type="button"
-                    class="relative flex h-[60px] flex-col items-center justify-center gap-1 overflow-hidden border bg-white px-3 transition-colors"
+                    class="relative flex h-16 flex-col items-center justify-center gap-0.5 border"
                     :class="
-                      selectedAmount === option.amount
-                        ? 'border-[#191a1d]'
-                        : 'border-[#e5e5e5] hover:border-[#8f99aa]'
+                      selectedId === option.id
+                        ? 'border-[#1a1d20] bg-[#f5f5f5]'
+                        : 'border-[#eaebee] bg-white'
                     "
                     data-testid="recharge-option"
-                    :data-selected="selectedAmount === option.amount"
-                    @click="selectedAmount = option.amount"
+                    :data-selected="selectedId === option.id"
+                    @click="selectOption(option)"
                   >
-                    <span class="text-[16px] font-medium leading-6 text-[#191a1d]">
-                      {{ option.amount }}元
-                    </span>
-                    <span v-if="option.gift" class="text-[11px] leading-4 text-[#d0112f]">
-                      {{ option.gift }}
-                    </span>
+                    <span class="text-[16px] font-bold text-[#1a1d20]">{{ option.amount }}元</span>
+                    <span v-if="option.gift" class="text-[11px] text-[#fa3534]">{{
+                      option.gift
+                    }}</span>
                     <span
-                      v-if="selectedAmount === option.amount"
-                      class="absolute bottom-0 right-0 flex h-[18px] w-[18px] items-center justify-center bg-[#191a1d]"
+                      v-if="selectedId === option.id"
+                      class="absolute bottom-0 right-0 flex size-4 items-center justify-center bg-[#1a1d20]"
                     >
-                      <UIcon name="i-heroicons-check" class="h-[11px] w-[11px] text-white" />
+                      <UIcon name="i-heroicons-check" class="size-2 text-white" />
                     </span>
                   </button>
                 </div>
+                <p
+                  v-if="!rechargeOptions.length"
+                  class="text-[12px] text-[#d0112f]"
+                  data-testid="recharge-rules-empty"
+                >
+                  暂无可用充值面额
+                </p>
               </section>
 
-              <section class="border border-[#e5e5e5] bg-white" aria-label="支付方式">
+              <section
+                class="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white"
+                aria-label="支付方式"
+              >
                 <button
                   v-for="method in paymentMethods"
                   :key="method.code"
                   type="button"
-                  class="flex h-10 w-full items-center justify-between border-b border-[#e5e5e5] px-4 last:border-b-0"
+                  class="flex h-[61px] w-full items-center justify-between border-b border-[#e5e7eb] px-4 last:border-b-0"
                   data-testid="payment-method"
                   :data-selected="selectedPayment === method.code"
                   @click="selectedPayment = method.code"
                 >
-                  <span class="flex items-center gap-2.5 text-[14px] leading-5 text-[#4a5565]">
-                    <img :src="method.icon" :alt="method.name" class="h-6 w-6" />
+                  <span class="flex items-center gap-3 text-[15px] text-[#1a1d20]">
+                    <img
+                      v-if="method.icon"
+                      :src="method.icon"
+                      :alt="method.name"
+                      class="h-[17px] w-[19px] object-contain"
+                    />
                     {{ method.name }}
                   </span>
                   <span
-                    class="flex h-[14px] w-[14px] items-center justify-center border border-[#191a1d]"
-                    :class="selectedPayment === method.code ? 'bg-[#191a1d]' : 'bg-white'"
+                    class="flex size-[18px] items-center justify-center rounded-[9px] border border-[#1a1d20]"
+                    :class="selectedPayment === method.code ? 'bg-[#1a1d20]' : 'bg-white'"
                   >
                     <UIcon
                       v-if="selectedPayment === method.code"
                       name="i-heroicons-check"
-                      class="h-[10px] w-[10px] text-white"
+                      class="size-2.5 text-white"
                     />
                   </span>
                 </button>
+                <p
+                  v-if="!paymentMethods.length"
+                  class="px-4 py-3 text-[12px] text-[#d0112f]"
+                  data-testid="payment-methods-empty"
+                >
+                  暂无可用支付方式
+                </p>
               </section>
 
-              <label
-                class="flex cursor-pointer items-center gap-1 text-[12px] leading-4 text-[#4a5565]"
-                data-testid="recharge-agreement"
-              >
-                <input v-model="agreed" type="checkbox" class="sr-only" />
-                <span
-                  class="flex h-[14px] w-[14px] shrink-0 items-center justify-center border border-[#191a1d]"
-                  :class="agreed ? 'bg-[#191a1d]' : 'bg-white'"
+              <div data-testid="recharge-agreement">
+                <p
+                  v-if="!hasAgreement"
+                  class="text-[12px] text-[#d0112f]"
+                  data-testid="agreement-missing"
                 >
-                  <UIcon
-                    v-if="agreed"
-                    name="i-heroicons-check"
-                    class="h-[10px] w-[10px] text-white"
-                  />
-                </span>
-                <span>我已仔细阅读并同意</span>
-                <button
-                  type="button"
-                  class="text-[#3196f9] hover:underline"
-                  @click.prevent="showAgreement = true"
+                  暂未配置充值协议
+                </p>
+                <label
+                  v-else
+                  class="flex cursor-pointer items-center gap-2.5 text-[12px] leading-[1.5] text-[#1a1d20]"
                 >
-                  《会员充值协议》
-                </button>
-              </label>
+                  <input v-model="agreed" type="checkbox" class="sr-only" />
+                  <span
+                    class="flex size-[15px] shrink-0 items-center justify-center rounded-[10px] border border-[#1a1d20]"
+                    :class="agreed ? 'bg-[#1a1d20]' : 'bg-white'"
+                  >
+                    <UIcon
+                      v-if="agreed"
+                      name="i-heroicons-check"
+                      class="size-2.5 text-white"
+                    />
+                  </span>
+                  <span>
+                    我已仔细阅读并同意
+                    <button
+                      type="button"
+                      class="font-medium underline"
+                      @click.prevent="showAgreement = true"
+                    >
+                      《会员充值协议》
+                    </button>
+                  </span>
+                </label>
+              </div>
 
               <button
                 type="button"
-                class="flex min-h-12 w-full items-center justify-center bg-[#0f0f10] px-4 py-4 text-[14px] font-medium leading-5 text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="submitting"
+                class="flex h-[50px] w-full items-center justify-center bg-[#0a0a0a] text-[16px] text-white disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="!canSubmit"
                 data-testid="recharge-submit"
                 @click="handleRecharge"
               >
-                {{ submitting ? '正在创建订单...' : `¥${selectedAmount.toFixed(2)} 立即支付` }}
+                {{
+                  submitting ? '正在创建订单...' : `¥ ${selectedAmount.toFixed(2)} 立即支付`
+                }}
               </button>
+
+              <p
+                v-if="notice"
+                class="text-[12px] text-[#d0112f]"
+                role="status"
+                data-testid="recharge-notice"
+              >
+                {{ notice }}
+              </p>
             </div>
 
             <section
-              class="border border-[#e5e5e5] px-4 py-5 text-[#4a5565]"
+              class="min-w-0 flex-1 border border-[#eaebee] p-4"
+              data-testid="deposit-note"
               aria-labelledby="deposit-note-title"
             >
-              <h2 id="deposit-note-title" class="mb-3 text-[14px] leading-5 text-[#364153]">
-                会员储值说明
+              <h2
+                id="deposit-note-title"
+                class="mb-3 text-[13px] font-bold leading-normal text-[#1a1d20]"
+              >
+                会员储值说明：
               </h2>
               <div
                 v-if="agreement"
-                class="whitespace-pre-wrap text-[12px] leading-4"
+                class="whitespace-pre-wrap text-[11px] leading-[1.4] text-[#626875]"
                 v-html="agreement"
               />
-              <ol v-else class="flex list-decimal flex-col gap-2 pl-4 text-[12px] leading-4">
-                <li>储值金额将在支付成功后实时到账，可用于后续订单支付。</li>
-                <li>除非特别说明，以上“国内”指中国大陆，不含港澳台地区。</li>
-                <li>如遇充值或到账问题，请联系商城客服协助处理。</li>
-              </ol>
+              <div
+                v-else
+                class="flex flex-col gap-2 text-[11px] leading-[1.4] text-[#626875]"
+              >
+                <p>1、以上信息是用户 {{ maskedMobile }} 截止至 {{ queryTime }} 的查询结果。</p>
+                <p>2、储值金额将在支付成功后实时到账，可用于后续订单支付。</p>
+                <p>3、如遇充值或到账问题，请联系商城客服协助处理。</p>
+              </div>
             </section>
           </div>
-
-          <p v-if="notice" class="mt-4 text-[12px] leading-4 text-[#d0112f]" role="status">
-            {{ notice }}
-          </p>
         </main>
       </div>
     </div>
@@ -189,116 +255,137 @@
     <div class="flex min-h-screen flex-col md:hidden">
       <AccountH5FilterBar title="个人中心 / 我的余额" :active-key="activeMenu" />
       <main class="flex flex-1 flex-col gap-4 px-4 py-4">
-        <section class="overflow-hidden bg-gradient-to-r from-[#5b8df8] to-[#3b82f6]">
-          <div class="flex items-center justify-between px-5 pb-4 pt-5">
-            <div class="flex flex-col gap-1.5">
-              <span class="text-[12px] leading-4 text-white/80">账户可用余额 (元)</span>
-              <span class="text-[24px] font-medium leading-9 text-white">{{
-                formattedBalance
-              }}</span>
-            </div>
-            <button
-              type="button"
-              class="border border-white px-3 py-2 text-[12px] leading-4 text-white"
-              @click="showNotice('充值记录将在交易完成后开放')"
-            >
-              充值记录
-            </button>
-          </div>
-          <div
-            class="flex items-center justify-between bg-black/25 px-5 py-2.5 text-[12px] leading-4 text-white"
-          >
-            <span
-              >本月已消费 (元)：<strong class="font-medium">{{ monthlySpent }}</strong></span
-            >
-            <button type="button" @click="showNotice('消费记录将在交易完成后开放')">
-              消费记录 &gt;
-            </button>
-          </div>
-        </section>
+        <div
+          v-if="blocked"
+          class="border border-[#e5e5e5] px-4 py-12 text-center"
+        >
+          <p class="text-[16px] font-medium text-[#191a1d]">会员储值暂未开放</p>
+        </div>
 
-        <section class="flex flex-col gap-3">
-          <h2 class="text-[14px] font-medium leading-5 text-[#364153]">充值金额</h2>
-          <div class="grid grid-cols-3 gap-2">
+        <template v-else-if="!loadError">
+          <section class="flex flex-col gap-4 p-4" :style="balanceCardStyle">
+            <div class="flex items-center justify-between">
+              <div class="flex flex-col gap-1">
+                <span class="text-[13px] text-white/80">账户可用余额 (元)</span>
+                <span class="text-[36px] leading-none text-white">{{ formattedBalance }}</span>
+              </div>
+              <NuxtLink
+                :to="localePath('/account/deposit/recharge-records')"
+                class="rounded-full bg-white px-5 py-2 text-[15px]"
+                :style="{ color: 'var(--ui-color-primary-500)' }"
+              >
+                充值记录
+              </NuxtLink>
+            </div>
+            <div class="flex items-center justify-between rounded-lg bg-white p-3">
+              <span class="text-[13px] text-[#626875]">
+                本月已消费 (元):
+                <strong class="text-[#1a1d20]">{{ monthlySpentLabel }}</strong>
+              </span>
+              <NuxtLink
+                :to="localePath('/account/deposit/consumption')"
+                class="text-[12px]"
+                :style="{ color: 'var(--ui-color-primary-500)' }"
+              >
+                消费记录 &gt;
+              </NuxtLink>
+            </div>
+          </section>
+
+          <div class="grid grid-cols-3 gap-[11px]">
             <button
               v-for="option in rechargeOptions"
-              :key="`mobile-${option.id}`"
+              :key="option.id"
               type="button"
-              class="relative flex h-[60px] flex-col items-center justify-center gap-1 border bg-white"
-              :class="selectedAmount === option.amount ? 'border-[#191a1d]' : 'border-[#e5e5e5]'"
-              @click="selectedAmount = option.amount"
+              class="relative flex h-16 flex-col items-center justify-center border"
+              :class="
+                selectedId === option.id
+                  ? 'border-[#1a1d20] bg-[#f5f5f5]'
+                  : 'border-[#eaebee] bg-white'
+              "
+              @click="selectOption(option)"
             >
-              <span class="text-[16px] font-medium leading-6 text-[#191a1d]"
-                >{{ option.amount }}元</span
-              >
-              <span v-if="option.gift" class="text-[11px] leading-4 text-[#d0112f]">{{
-                option.gift
-              }}</span>
-              <span
-                v-if="selectedAmount === option.amount"
-                class="absolute bottom-0 right-0 flex h-[18px] w-[18px] items-center justify-center bg-[#191a1d]"
-                ><UIcon name="i-heroicons-check" class="h-[11px] w-[11px] text-white"
-              /></span>
+              <span class="text-[16px] font-bold">{{ option.amount }}元</span>
+              <span v-if="option.gift" class="text-[11px] text-[#fa3534]">{{ option.gift }}</span>
             </button>
           </div>
-        </section>
 
-        <section class="border border-[#e5e5e5] bg-white" aria-label="支付方式">
-          <button
-            v-for="method in paymentMethods"
-            :key="`mobile-${method.code}`"
-            type="button"
-            class="flex h-11 w-full items-center justify-between border-b border-[#e5e5e5] px-4 last:border-b-0"
-            @click="selectedPayment = method.code"
-          >
-            <span class="flex items-center gap-2.5 text-[14px] leading-5 text-[#4a5565]"
-              ><img :src="method.icon" :alt="method.name" class="h-6 w-6" />{{ method.name }}</span
+          <section class="overflow-hidden rounded-xl border border-[#e5e7eb]">
+            <button
+              v-for="method in paymentMethods"
+              :key="method.code"
+              type="button"
+              class="flex h-[61px] w-full items-center justify-between border-b border-[#e5e7eb] px-4 last:border-b-0"
+              @click="selectedPayment = method.code"
             >
-            <span
-              class="flex h-[14px] w-[14px] items-center justify-center border border-[#191a1d]"
-              :class="selectedPayment === method.code ? 'bg-[#191a1d]' : 'bg-white'"
-              ><UIcon
-                v-if="selectedPayment === method.code"
-                name="i-heroicons-check"
-                class="h-[10px] w-[10px] text-white"
-            /></span>
-          </button>
-        </section>
+              <span class="flex items-center gap-3 text-[15px]">
+                <img
+                  v-if="method.icon"
+                  :src="method.icon"
+                  :alt="method.name"
+                  class="h-[17px] w-[19px] object-contain"
+                />
+                {{ method.name }}
+              </span>
+              <span
+                class="flex size-[18px] items-center justify-center rounded-[9px] border border-[#1a1d20]"
+                :class="selectedPayment === method.code ? 'bg-[#1a1d20]' : 'bg-white'"
+              >
+                <UIcon
+                  v-if="selectedPayment === method.code"
+                  name="i-heroicons-check"
+                  class="size-2.5 text-white"
+                />
+              </span>
+            </button>
+          </section>
 
-        <label class="flex cursor-pointer items-center gap-1 text-[12px] leading-4 text-[#4a5565]">
-          <input v-model="agreed" type="checkbox" class="sr-only" />
-          <span
-            class="flex h-[14px] w-[14px] shrink-0 items-center justify-center border border-[#191a1d]"
-            :class="agreed ? 'bg-[#191a1d]' : 'bg-white'"
-            ><UIcon v-if="agreed" name="i-heroicons-check" class="h-[10px] w-[10px] text-white"
-          /></span>
-          <span>我已仔细阅读并同意</span
-          ><button type="button" class="text-[#3196f9]" @click.prevent="showAgreement = true">
-            《会员充值协议》
+          <div>
+            <p v-if="!hasAgreement" class="text-[12px] text-[#d0112f]">暂未配置充值协议</p>
+            <label
+              v-else
+              class="flex cursor-pointer items-center gap-2.5 text-[12px] text-[#1a1d20]"
+            >
+              <input v-model="agreed" type="checkbox" class="sr-only" />
+              <span
+                class="flex size-[15px] items-center justify-center rounded-[10px] border border-[#1a1d20]"
+                :class="agreed ? 'bg-[#1a1d20]' : 'bg-white'"
+              >
+                <UIcon v-if="agreed" name="i-heroicons-check" class="size-2.5 text-white" />
+              </span>
+              <span>
+                我已仔细阅读并同意
+                <button type="button" class="underline" @click.prevent="showAgreement = true">
+                  《会员充值协议》
+                </button>
+              </span>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            class="flex h-[50px] w-full items-center justify-center bg-[#0a0a0a] text-[16px] text-white disabled:opacity-50"
+            :disabled="!canSubmit"
+            @click="handleRecharge"
+          >
+            {{ submitting ? '正在创建订单...' : `¥ ${selectedAmount.toFixed(2)} 立即支付` }}
           </button>
-        </label>
-        <button
-          type="button"
-          class="flex min-h-12 w-full items-center justify-center bg-[#0f0f10] px-4 py-4 text-[14px] font-medium leading-5 text-white disabled:opacity-50"
-          :disabled="submitting"
-          @click="handleRecharge"
-        >
-          {{ submitting ? '正在创建订单...' : `¥${selectedAmount.toFixed(2)} 立即支付` }}
-        </button>
-        <p v-if="notice" class="text-[12px] leading-4 text-[#d0112f]" role="status">{{ notice }}</p>
-        <section class="border border-[#e5e5e5] px-4 py-5 text-[#4a5565]">
-          <h2 class="mb-3 text-[14px] leading-5 text-[#364153]">会员储值说明</h2>
-          <div
-            v-if="agreement"
-            class="whitespace-pre-wrap text-[12px] leading-4"
-            v-html="agreement"
-          />
-          <ol v-else class="flex list-decimal flex-col gap-2 pl-4 text-[12px] leading-4">
-            <li>储值金额将在支付成功后实时到账，可用于后续订单支付。</li>
-            <li>除非特别说明，以上“国内”指中国大陆，不含港澳台地区。</li>
-            <li>如遇充值或到账问题，请联系商城客服协助处理。</li>
-          </ol>
-        </section>
+          <p v-if="notice" class="text-[12px] text-[#d0112f]">{{ notice }}</p>
+
+          <section class="border border-[#eaebee] p-4" data-testid="deposit-note-mobile">
+            <h2 class="mb-3 text-[13px] font-bold text-[#1a1d20]">会员储值说明：</h2>
+            <div
+              v-if="agreement"
+              class="whitespace-pre-wrap text-[11px] leading-[1.4] text-[#626875]"
+              v-html="agreement"
+            />
+            <div v-else class="flex flex-col gap-2 text-[11px] leading-[1.4] text-[#626875]">
+              <p>1、以上信息是用户 {{ maskedMobile }} 截止至 {{ queryTime }} 的查询结果。</p>
+              <p>2、储值金额将在支付成功后实时到账，可用于后续订单支付。</p>
+              <p>3、如遇充值或到账问题，请联系商城客服协助处理。</p>
+            </div>
+          </section>
+        </template>
       </main>
     </div>
 
@@ -306,12 +393,8 @@
       <template #body>
         <div
           class="max-h-[60vh] overflow-y-auto whitespace-pre-wrap text-sm leading-6 text-[#4a5565]"
-        >
-          {{
-            agreement ||
-            '储值金额将在支付成功后实时到账。具体使用规则以商城公布的会员服务条款为准。'
-          }}
-        </div>
+          v-html="agreement"
+        />
       </template>
     </UModal>
   </div>
@@ -323,9 +406,21 @@ import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
 import { useAuth } from '~/composables/useAuth'
 import {
+  loadDepositAvailability,
+} from '~/composables/useMemberDeposit'
+import {
+  formatFenToYuan,
+  formatQueryTimestamp,
+  maskMobile,
+  resolveDepositFen,
+  resolveMonthlySpentFen,
+} from '~/utils/memberDeposit'
+import {
   depositApiClient,
   type IRechargeRuleItem,
 } from '~/infrastructure/http/clients/DepositApiClient'
+import { paymentApiClient } from '~/infrastructure/http/clients/PaymentApiClient'
+import { resolvePaymentMethodIcon } from '~/utils/paymentMethodIcons'
 
 definePageMeta({ layout: 'default' })
 
@@ -333,6 +428,7 @@ interface RechargeOption {
   id: string
   amount: number
   gift?: string
+  ruleId?: string
 }
 
 interface PaymentOption {
@@ -343,75 +439,154 @@ interface PaymentOption {
 
 const router = useRouter()
 const localePath = useLocalePath()
+
+/** 走 Nuxt UI 当前 primary（app.config + main.css 的 --ui-color-primary-*） */
+const balanceCardStyle = {
+  background:
+    'linear-gradient(to right, var(--ui-color-primary-400), var(--ui-color-primary-600))',
+  boxShadow: '0px 8px 8px color-mix(in srgb, var(--ui-color-primary-500) 20%, transparent)',
+}
 const { userInfo } = useAuth()
 const activeMenu = ref('profile')
-const balanceFen = ref<number | null>(null)
-const rechargeOptions = ref<RechargeOption[]>([
-  { id: '10', amount: 10 },
-  { id: '20', amount: 20 },
-  { id: '30', amount: 30 },
-  { id: '50', amount: 50, gift: '送5元' },
-  { id: '100', amount: 100, gift: '送20积分' },
-  { id: '200', amount: 200, gift: '送50积分' },
-])
-const paymentMethods: PaymentOption[] = [
-  { code: 'wxpayh5', name: '微信支付', icon: '/images/payment/wechat-pay.svg' },
-  { code: 'alipayh5', name: '支付宝支付', icon: '/images/payment/alipay.svg' },
-]
-const selectedAmount = ref(10)
-const selectedPayment = ref('alipayh5')
-const agreed = ref(true)
+const blocked = ref(false)
+const loadError = ref(false)
+const balanceFen = ref(0)
+const monthlySpentFen = ref<number | null>(null)
+const rechargeOptions = ref<RechargeOption[]>([])
+const paymentMethods = ref<PaymentOption[]>([])
+const selectedId = ref('')
+const selectedPayment = ref('')
+const agreed = ref(false)
 const agreement = ref('')
 const submitting = ref(false)
 const notice = ref('')
 const showAgreement = ref(false)
+const queryTime = ref(formatQueryTimestamp())
 
-const formattedBalance = computed(() => ((balanceFen.value ?? 0) / 100).toFixed(2))
-const monthlySpent = computed(() => '0.00')
+const formattedBalance = computed(() => formatFenToYuan(balanceFen.value))
+const monthlySpentLabel = computed(() =>
+  monthlySpentFen.value == null ? '--' : formatFenToYuan(monthlySpentFen.value)
+)
+const maskedMobile = computed(() => maskMobile(userInfo.value?.mobile))
+const selectedOption = computed(
+  () => rechargeOptions.value.find((item) => item.id === selectedId.value) ?? null
+)
+const selectedAmount = computed(() => selectedOption.value?.amount ?? 0)
+const hasAgreement = computed(() => !!agreement.value.trim())
+const canSubmit = computed(
+  () =>
+    !submitting.value &&
+    !blocked.value &&
+    hasAgreement.value &&
+    agreed.value &&
+    !!selectedOption.value &&
+    !!selectedPayment.value &&
+    rechargeOptions.value.length > 0 &&
+    paymentMethods.value.length > 0
+)
 
 function normalizeRule(rule: IRechargeRuleItem, index: number): RechargeOption | null {
   const amount = Number(rule.money)
   if (!Number.isFinite(amount) || amount <= 0) return null
-
   const ruleType = String(rule.ruleType ?? rule.rule_type ?? '').toLowerCase()
   const ruleData = rule.ruleData ?? rule.rule_data
   const gift =
     ruleData != null && ruleData !== ''
       ? `送${ruleData}${ruleType.includes('money') ? '元' : '积分'}`
       : undefined
-
-  return { id: String(rule.id ?? `${amount}-${index}`), amount, gift }
+  const ruleId = rule.id != null ? String(rule.id) : undefined
+  return { id: ruleId ?? `${amount}-${index}`, amount, gift, ruleId }
 }
 
-async function loadMemberBalance() {
-  const [balanceResult, rulesResult, agreementResult] = await Promise.allSettled([
-    depositApiClient.getDepositInfo(),
+function selectOption(option: RechargeOption) {
+  selectedId.value = option.id
+}
+
+function getPaymentPlatform() {
+  if (import.meta.client && typeof window !== 'undefined') {
+    return window.innerWidth < 1024 ? 'h5' : 'pc'
+  }
+  return 'pc'
+}
+
+function isDepositPayType(code: unknown) {
+  return (
+    String(code ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_-]+/g, '') === 'deposit'
+  )
+}
+
+async function loadPaymentMethods() {
+  try {
+    const response = await paymentApiClient.getPaymentMethodList({
+      platform: getPaymentPlatform(),
+    })
+    const list = Array.isArray(response) ? response : ((response as any)?.data ?? [])
+    const mapped = (Array.isArray(list) ? list : [])
+      .filter((item: any) => !isDepositPayType(item.pay_type_code ?? item.code))
+      .map((item: any) => {
+        const code = String(item.pay_type_code ?? item.code ?? '')
+        return {
+          code,
+          name: String(item.pay_type_name ?? item.name ?? code),
+          icon: resolvePaymentMethodIcon(code)?.src ?? '/images/payment/wechat-pay.svg',
+        } as PaymentOption
+      })
+      .filter((item: PaymentOption) => !!item.code)
+    paymentMethods.value = mapped
+    if (!mapped.some((item) => item.code === selectedPayment.value)) {
+      selectedPayment.value = mapped[0]?.code ?? ''
+    }
+  } catch {
+    paymentMethods.value = []
+    selectedPayment.value = ''
+  }
+}
+
+async function loadPage() {
+  loadError.value = false
+  const { enabled, info } = await loadDepositAvailability()
+  if (!enabled) {
+    blocked.value = true
+    return
+  }
+  blocked.value = false
+
+  if (!info) {
+    loadError.value = true
+    return
+  }
+
+  balanceFen.value = resolveDepositFen(info)
+  monthlySpentFen.value = resolveMonthlySpentFen(info)
+  queryTime.value = formatQueryTimestamp()
+
+  const [rulesResult, agreementResult] = await Promise.allSettled([
     depositApiClient.getRechargeRuleList(),
     depositApiClient.getRechargeAgreement(),
   ])
 
-  if (balanceResult.status === 'fulfilled') {
-    const data = (balanceResult.value?.data ?? balanceResult.value ?? {}) as Record<string, any>
-    const value = Number(data.deposit ?? 0)
-    balanceFen.value = Number.isFinite(value) ? value : 0
-  }
-
   if (rulesResult.status === 'fulfilled') {
     const payload = rulesResult.value?.data ?? rulesResult.value ?? {}
-    const list = Array.isArray(payload.list) ? payload.list : []
+    const list = Array.isArray((payload as any).list) ? (payload as any).list : []
     const normalized = list.map(normalizeRule).filter(Boolean) as RechargeOption[]
-    if (normalized.length > 0) {
-      rechargeOptions.value = normalized.slice(0, 6)
-      if (!rechargeOptions.value.some((option) => option.amount === selectedAmount.value)) {
-        selectedAmount.value = rechargeOptions.value[0]?.amount ?? selectedAmount.value
-      }
+    rechargeOptions.value = normalized
+    if (!normalized.some((item) => item.id === selectedId.value)) {
+      selectedId.value = normalized[0]?.id ?? ''
     }
   }
 
   if (agreementResult.status === 'fulfilled') {
-    const payload = agreementResult.value?.data ?? agreementResult.value ?? {}
-    agreement.value = String(payload.content ?? '')
+    const payload = (agreementResult.value as any)?.data ?? agreementResult.value ?? {}
+    agreement.value = String(payload.content ?? '').trim()
+  } else {
+    agreement.value = ''
   }
+
+  agreed.value = false
+  await loadPaymentMethods()
 }
 
 function showNotice(message: string) {
@@ -422,23 +597,41 @@ function showNotice(message: string) {
 }
 
 async function handleRecharge() {
+  if (blocked.value) {
+    showNotice('会员储值暂未开放')
+    return
+  }
+  if (!hasAgreement.value) {
+    showNotice('暂未配置充值协议')
+    return
+  }
   if (!agreed.value) {
     showNotice('请先阅读并同意会员充值协议')
     return
   }
+  if (!selectedOption.value || !selectedPayment.value) {
+    showNotice('请选择充值金额和支付方式')
+    return
+  }
+  if (submitting.value) return
 
   submitting.value = true
   notice.value = ''
   try {
-    const response = await depositApiClient.rechargeNew({
-      total_fee: Math.round(selectedAmount.value * 100),
-      detail: `会员充值${selectedAmount.value}元`,
+    const amount = selectedOption.value.amount
+    const body: Record<string, any> = {
+      total_fee: Math.round(amount * 100),
+      detail: `会员充值${amount}元`,
       pay_type: selectedPayment.value,
-    })
+    }
+    if (selectedOption.value.ruleId) {
+      body.recharge_rule_id = selectedOption.value.ruleId
+    }
+    const response = await depositApiClient.rechargeNew(body as any)
     const payload = response?.data ?? response
-    const orderId = payload?.order_id ?? payload?.orderId
+    const orderId = (payload as any)?.order_id ?? (payload as any)?.orderId
     if (!orderId) throw new Error('missing recharge order id')
-    await router.push(localePath(`/payment?orderId=${orderId}` as any))
+    await router.push(localePath(`/payment?orderId=${orderId}&from=recharge` as any))
   } catch {
     showNotice('充值订单创建失败，请稍后重试')
   } finally {
@@ -450,5 +643,5 @@ function handleLogout() {
   console.log('用户已退出登录')
 }
 
-onMounted(loadMemberBalance)
+onMounted(loadPage)
 </script>
