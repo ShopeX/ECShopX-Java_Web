@@ -8,6 +8,8 @@ const API_CODE_TO_LOCALE = {
   'en-US': 'en',
   'ar-SA': 'ar',
   'zh-TW': 'zhtw',
+  'ja-JP': 'ja',
+  'ru-RU': 'ru',
 }
 
 function normalize(raw) {
@@ -49,4 +51,20 @@ test('normalize falls back to zh when empty', () => {
   assert.equal(result.defaultLanguage, 'zh')
   assert.equal(result.enabledLanguages.length, 1)
   assert.equal(result.enabledLanguages[0].locale, 'zh')
+})
+
+test('normalize maps ja-JP and ru-RU api codes', () => {
+  const result = normalize({
+    defaultLanguage: 'ja-JP',
+    enabledLanguages: [
+      { code: 'zh-CN', name: '中文', sort: 1 },
+      { code: 'ja-JP', name: '日本語', sort: 2 },
+      { code: 'ru-RU', name: 'Русский', sort: 3 },
+    ],
+  })
+  assert.equal(result.defaultLanguage, 'ja')
+  assert.deepEqual(
+    result.enabledLanguages.map((i) => i.locale),
+    ['zh', 'ja', 'ru']
+  )
 })

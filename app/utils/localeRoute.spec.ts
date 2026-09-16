@@ -21,12 +21,23 @@ describe('localeRoute', () => {
     expect(withLocalePrefix('/account/orders', 'en')).toBe('/en/account/orders')
     expect(withLocalePrefix('/account/orders', 'ar')).toBe('/ar/account/orders')
     expect(withLocalePrefix('/account/orders', 'zhtw')).toBe('/zhtw/account/orders')
+    expect(withLocalePrefix('/account/orders', 'ja')).toBe('/ja/account/orders')
+    expect(withLocalePrefix('/account/orders', 'ru')).toBe('/ru/account/orders')
   })
 
   it('parses zhtw locale paths and strips the prefix', () => {
     expect(getPathLocale('/zhtw/cart')).toBe('zhtw')
     expect(stripLocalePrefix('/zhtw/cart')).toBe('/cart')
     expect(isSupportedLocale('zhtw')).toBe(true)
+  })
+
+  it('parses ja/ru locale paths and strips the prefix', () => {
+    expect(getPathLocale('/ja/cart')).toBe('ja')
+    expect(getPathLocale('/ru/cart')).toBe('ru')
+    expect(stripLocalePrefix('/ja/cart')).toBe('/cart')
+    expect(stripLocalePrefix('/ru/cart')).toBe('/cart')
+    expect(isSupportedLocale('ja')).toBe(true)
+    expect(isSupportedLocale('ru')).toBe(true)
   })
 
   it('builds default locale paths from non-default base paths', () => {
