@@ -129,6 +129,27 @@
                 <li>{{ t('a8f9884.rule2') }}</li>
                 <li>{{ t('a8f9884.rule3') }}</li>
               </ol>
+              <div
+                class="mt-5 flex items-center justify-between gap-3 border-t border-[#f3f4f6] pt-4"
+                data-testid="signin-reminder"
+              >
+                <span class="text-[13px] text-[#191a1d]">{{ t('a8f9884.reminder') }}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  class="relative h-6 w-11 rounded-full transition-colors"
+                  :class="reminderEnabled ? 'bg-[#e8a317]' : 'bg-[#e5e7eb]'"
+                  :aria-checked="reminderEnabled"
+                  :disabled="reminderSaving || reminderUnavailable"
+                  data-testid="signin-reminder-switch"
+                  @click="onToggleReminder"
+                >
+                  <span
+                    class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform"
+                    :class="reminderEnabled ? 'translate-x-5' : 'translate-x-0'"
+                  />
+                </button>
+              </div>
             </aside>
           </div>
         </div>
@@ -206,6 +227,28 @@
               </span>
             </li>
           </ul>
+        </section>
+
+        <section
+          class="border border-[#e5e7eb] p-4 w-full flex items-center justify-between gap-3"
+          data-testid="signin-reminder-h5"
+        >
+          <span class="text-[14px] text-[#191a1d]">{{ t('a8f9884.reminder') }}</span>
+          <button
+            type="button"
+            role="switch"
+            class="relative h-6 w-11 rounded-full transition-colors"
+            :class="reminderEnabled ? 'bg-[#e8a317]' : 'bg-[#e5e7eb]'"
+            :aria-checked="reminderEnabled"
+            :disabled="reminderSaving || reminderUnavailable"
+            data-testid="signin-reminder-switch-h5"
+            @click="onToggleReminder"
+          >
+            <span
+              class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform"
+              :class="reminderEnabled ? 'translate-x-5' : 'translate-x-0'"
+            />
+          </button>
         </section>
       </div>
     </div>
@@ -290,8 +333,12 @@ const {
   activity,
   lastResult,
   canSign,
+  reminderEnabled,
+  reminderUnavailable,
+  reminderSaving,
   init,
   submitSignIn,
+  setReminderEnabled,
 } = useMemberSignIn()
 
 const monthTitle = computed(() => {
@@ -331,6 +378,23 @@ function tierStatusClass(status: SignInRewardTierStatus) {
   if (status === 'granted') return 'bg-[#e5e7eb] text-[#99a1af]'
   if (status === 'failed') return 'bg-[#fee2e2] text-[#b91c1c]'
   return 'bg-[#fff7e6] text-[#c9a227]'
+}
+
+async function onToggleReminder() {
+  const next = !reminderEnabled.value
+  try {
+    await setReminderEnabled(next)
+  } catch (e: any) {
+    if (e?.reminderUnavailable) {
+      toast.show(t('a8f9884.reminderUnavailable'))
+      return
+    }
+    if (e?.reminderDenied) {
+      toast.show(t('a8f9884.reminderDenied'))
+      return
+    }
+    toast.show(e?.message || t('a8f9884.signFailed'))
+  }
 }
 
 async function onSignIn() {

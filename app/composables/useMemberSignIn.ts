@@ -300,12 +300,83 @@ export function useMemberSignIn() {
     }
   }
 
+  const reminderEnabled = ref(false)
+  const reminderUnavailable = ref(false)
+  const reminderSaving = ref(false)
+
+  function detectNotificationSupport(): 'unsupported' | NotificationPermission {
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported'
+    return Notification.permission
+  }
+
+  async function loadReminder() {
+    try {
+      const res = await memberSignInApiClient.getReminder()
+      reminderEnabled.value = !!res?.data?.enabled
+      const perm = detectNotificationSupport()
+      reminderUnavailable.value = perm === 'unsupported' || perm === 'denied'
+      if (perm === 'denied') reminderEnabled.value = false
+    } catch {
+      reminderEnabled.value = false
+    }
+  }
+
+  async function setReminderEnabled(next: boolean) {
+    if (reminderSaving.value) return reminderEnabled.value
+    reminderSaving.value = true
+    try {
+      if (!next) {
+        if (!usingMock.value) {
+          await memberSignInApiClient.setReminder(false)
+        }
+        reminderEnabled.value = false
+        return false
+      }
+
+      const perm = detectNotificationSupport()
+      if (perm === 'unsupported') {
+        reminderUnavailable.value = true
+        reminderEnabled.value = false
+        const err = Object.assign(new Error('reminder unavailable'), {
+          reminderUnavailable: true,
+        })
+        throw err
+      }
+      let granted = perm === 'granted'
+      if (perm === 'default') {
+        const result = await Notification.requestPermission()
+        granted = result === 'granted'
+      }
+      if (!granted) {
+        reminderUnavailable.value = Notification.permission === 'denied'
+        reminderEnabled.value = false
+        if (!usingMock.value) {
+          try {
+            await memberSignInApiClient.setReminder(false)
+          } catch {
+            /* ignore */
+          }
+        }
+        const err = Object.assign(new Error('reminder denied'), { reminderDenied: true })
+        throw err
+      }
+
+      if (!usingMock.value) {
+        await memberSignInApiClient.setReminder(true)
+      }
+      reminderUnavailable.value = false
+      reminderEnabled.value = true
+      return true
+    } finally {
+      reminderSaving.value = false
+    }
+  }
+
   async function init() {
     loading.value = true
     errorMessage.value = ''
     try {
-      await loadWeek()
-      await loadActivity()
+      await Promise.all([loadWeek(), loadActivity(), loadReminder()])
     } catch (e: any) {
       errorMessage.value = e?.message || 'load failed'
       applyMockWeek(false)
@@ -370,9 +441,14 @@ export function useMemberSignIn() {
     errorMessage,
     usingMock,
     canSign,
+    reminderEnabled,
+    reminderUnavailable,
+    reminderSaving,
     init,
     loadWeek,
     loadActivity,
+    loadReminder,
+    setReminderEnabled,
     submitSignIn,
     applyMockWeek,
     buildMockWeekDays,
