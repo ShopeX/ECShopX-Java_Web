@@ -1,0 +1,386 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v1/h5app/wxapp/promotion/member-signin/calendar",
+    "name": "自然周日历与签到状态",
+    "status": "released",
+    "description": "ECX-10227 · 默认当前周 Mon～Sun；week_start 须为周一 yyyy-MM-dd",
+    "parameters": {
+      "path": [],
+      "query": [
+        {
+          "id": "vIKsAkz3TN",
+          "name": "week_start",
+          "required": false,
+          "enable": true,
+          "description": "周一日期 yyyy-MM-dd；缺省为当前自然周周一",
+          "example": "",
+          "type": "string",
+          "schema": {
+            "type": "string",
+            "format": "date",
+            "examples": [
+              "2026-09-14"
+            ]
+          },
+          "omitGeneratedExample": false
+        }
+      ],
+      "cookie": [],
+      "header": []
+    },
+    "requestBody": {
+      "type": "none",
+      "parameters": [],
+      "required": false,
+      "additionalContentTypes": [],
+      "oasExtensions": ""
+    },
+    "response200": {
+      "id": 138743519,
+      "name": "",
+      "code": 200,
+      "contentType": "json",
+      "jsonSchema": {
+        "$ref": "#/definitions/314255114"
+      },
+      "itemSchema": {},
+      "description": "成功",
+      "mediaType": "application/json",
+      "headers": [],
+      "oasExtensions": ""
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/h5app/wxapp/promotion/member-signin/sign",
+    "name": "会员签到提交",
+    "status": "released",
+    "description": "ECX-10228（10283～10285）· 幂等；重复签到 409（data.message 多语言文案「今日已签到」）。\n按 weekday 发日常积分；活动期内 progress+1 并同步阶梯发奖。\n仅当本次全部阶梯发奖成功时响应含 new_grants[]。\n",
+    "parameters": {
+      "path": [],
+      "query": [],
+      "cookie": [],
+      "header": []
+    },
+    "requestBody": {
+      "type": "none",
+      "parameters": [],
+      "required": false,
+      "additionalContentTypes": [],
+      "oasExtensions": ""
+    },
+    "response200": {
+      "id": 196119007,
+      "name": "",
+      "code": 200,
+      "contentType": "json",
+      "jsonSchema": {
+        "$ref": "#/definitions/314255119"
+      },
+      "itemSchema": {},
+      "description": "签到成功",
+      "mediaType": "application/json",
+      "headers": [],
+      "oasExtensions": ""
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/h5app/wxapp/promotion/member-signin/activity/progress",
+    "name": "当前活动进度与阶梯状态",
+    "status": "released",
+    "description": "ECX-10286 · 无进行中活动时 activity=null",
+    "parameters": {
+      "path": [],
+      "query": [],
+      "cookie": [],
+      "header": []
+    },
+    "requestBody": {
+      "type": "none",
+      "parameters": [],
+      "required": false,
+      "additionalContentTypes": [],
+      "oasExtensions": ""
+    },
+    "response200": {
+      "id": 116329447,
+      "name": "",
+      "code": 200,
+      "contentType": "json",
+      "jsonSchema": {
+        "$ref": "#/definitions/314255122"
+      },
+      "itemSchema": {},
+      "description": "成功",
+      "mediaType": "application/json",
+      "headers": [],
+      "oasExtensions": ""
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/h5app/wxapp/promotion/member-signin/records",
+    "name": "签到月记录",
+    "status": "released",
+    "description": "ECX-10287 · month 必填 yyyy-MM；返回整月 days[]（含未来日）与 day_status",
+    "parameters": {
+      "path": [],
+      "query": [
+        {
+          "id": "ZFvQm7QgG4",
+          "name": "month",
+          "required": true,
+          "enable": true,
+          "description": "",
+          "example": "",
+          "type": "string",
+          "schema": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "examples": [
+              "2026-09"
+            ]
+          },
+          "omitGeneratedExample": false
+        }
+      ],
+      "cookie": [],
+      "header": []
+    },
+    "requestBody": {
+      "type": "none",
+      "parameters": [],
+      "required": false,
+      "additionalContentTypes": [],
+      "oasExtensions": ""
+    },
+    "response200": {
+      "id": 193288097,
+      "name": "",
+      "code": 200,
+      "contentType": "json",
+      "jsonSchema": {
+        "$ref": "#/definitions/314255124"
+      },
+      "itemSchema": {},
+      "description": "成功",
+      "mediaType": "application/json",
+      "headers": [],
+      "oasExtensions": ""
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/h5app/wxapp/promotion/member-signin/rewards",
+    "name": "签到领奖记录（日常+阶梯）",
+    "status": "released",
+    "description": "ECX-10288 · 仅 granted；daily/tier 分条；tier 多奖合并 reward_items；分页",
+    "parameters": {
+      "path": [],
+      "query": [
+        {
+          "id": "gKMjoXhPdY",
+          "name": "activity_id",
+          "required": false,
+          "enable": true,
+          "description": "可选，按活动筛选（不含 daily 流水）",
+          "example": "",
+          "type": "integer",
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "omitGeneratedExample": false
+        },
+        {
+          "id": "8MlK8jgPJA",
+          "name": "page",
+          "required": false,
+          "enable": true,
+          "description": "",
+          "example": "",
+          "type": "integer",
+          "schema": {
+            "type": "integer",
+            "default": 1
+          },
+          "omitGeneratedExample": false
+        },
+        {
+          "id": "7BOAtoc6Kp",
+          "name": "page_size",
+          "required": false,
+          "enable": true,
+          "description": "",
+          "example": "",
+          "type": "integer",
+          "schema": {
+            "type": "integer",
+            "default": 20,
+            "maximum": 100
+          },
+          "omitGeneratedExample": false
+        }
+      ],
+      "cookie": [],
+      "header": []
+    },
+    "requestBody": {
+      "type": "none",
+      "parameters": [],
+      "required": false,
+      "additionalContentTypes": [],
+      "oasExtensions": ""
+    },
+    "response200": {
+      "id": 193672921,
+      "name": "",
+      "code": 200,
+      "contentType": "json",
+      "jsonSchema": {
+        "$ref": "#/definitions/314255126"
+      },
+      "itemSchema": {},
+      "description": "成功",
+      "mediaType": "application/json",
+      "headers": [],
+      "oasExtensions": ""
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/h5app/wxapp/promotion/member-signin/reminder",
+    "name": "漏签提醒状态",
+    "status": "released",
+    "description": "ECX-10240 · 返回 enabled 与 subscribe_accepted（0/1）",
+    "parameters": {
+      "path": [],
+      "query": [],
+      "cookie": [],
+      "header": []
+    },
+    "requestBody": {
+      "type": "none",
+      "parameters": [],
+      "required": false,
+      "additionalContentTypes": [],
+      "oasExtensions": ""
+    },
+    "response200": {
+      "id": 172909574,
+      "name": "",
+      "code": 200,
+      "contentType": "json",
+      "jsonSchema": {
+        "$ref": "#/definitions/314255128"
+      },
+      "itemSchema": {},
+      "description": "成功",
+      "mediaType": "application/json",
+      "headers": [],
+      "oasExtensions": ""
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/h5app/wxapp/promotion/member-signin/reminder",
+    "name": "漏签提醒开关",
+    "status": "released",
+    "description": "enabled=true 且未订阅 subscribe_accepted=0 时 422",
+    "parameters": {
+      "path": [],
+      "query": [],
+      "cookie": [],
+      "header": []
+    },
+    "requestBody": {
+      "type": "application/json",
+      "parameters": [],
+      "jsonSchema": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "x-apifox-orders": [
+          "enabled"
+        ]
+      },
+      "mediaType": "application/json",
+      "oasExtensions": "",
+      "required": true,
+      "additionalContentTypes": []
+    },
+    "response200": {
+      "id": 128143484,
+      "name": "",
+      "code": 200,
+      "contentType": "json",
+      "jsonSchema": {
+        "$ref": "#/definitions/314255128"
+      },
+      "itemSchema": {},
+      "description": "成功",
+      "mediaType": "application/json",
+      "headers": [],
+      "oasExtensions": ""
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/h5app/wxapp/promotion/member-signin/reminder/subscribe-callback",
+    "name": "订阅消息授权回写",
+    "status": "released",
+    "description": "ECX-10240 · wx.requestSubscribeMessage 成功后调用。\naccepted=true 时 subscribe_accepted=1；推送消耗后变 0 须重新授权。\n",
+    "parameters": {
+      "path": [],
+      "query": [],
+      "cookie": [],
+      "header": []
+    },
+    "requestBody": {
+      "type": "application/json",
+      "parameters": [],
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "template_id": {
+            "type": "string",
+            "description": "最近一次授权对应的模板 ID（§3.7 TPL-1 待填）"
+          }
+        },
+        "x-apifox-orders": [
+          "accepted",
+          "template_id"
+        ]
+      },
+      "mediaType": "application/json",
+      "oasExtensions": "",
+      "required": true,
+      "additionalContentTypes": []
+    },
+    "response200": {
+      "id": 140780296,
+      "name": "",
+      "code": 200,
+      "contentType": "json",
+      "jsonSchema": {
+        "$ref": "#/definitions/314255128"
+      },
+      "itemSchema": {},
+      "description": "成功",
+      "mediaType": "application/json",
+      "headers": [],
+      "oasExtensions": ""
+    }
+  }
+]

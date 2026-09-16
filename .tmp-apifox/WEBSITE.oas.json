@@ -1,0 +1,193 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "默认模块",
+    "description": "包含商品详情、加购、收藏、立即购买、地址管理、结算下单等主要流程的API接口文档",
+    "version": "1.0.0",
+    "x-download-time": "2026-09-16T07:01:55.596Z"
+  },
+  "paths": {
+    "/goods/items": {
+      "$ref": "/paths/_goods_items.json",
+      "get": {
+        "summary": "获取商品列表"
+      }
+    },
+    "/goods/items/{item_id}": {
+      "$ref": "/paths/_goods_items_%7Bitem_id%7D.json",
+      "get": {
+        "summary": "获取商品详情"
+      }
+    },
+    "/getCardList": {
+      "$ref": "/paths/_getCardList.json",
+      "get": {
+        "summary": "获取优惠券列表"
+      }
+    },
+    "/api/h5app/wxapp/login": {
+      "$ref": "/paths/_api_h5app_wxapp_login.json",
+      "post": {
+        "summary": "用户登录"
+      }
+    },
+    "/api/h5app/wxapp/member/image/code": {
+      "$ref": "/paths/_api_h5app_wxapp_member_image_code.json",
+      "get": {
+        "summary": "获取图片验证码"
+      }
+    },
+    "/api/h5app/wxapp/member/sms/code": {
+      "$ref": "/paths/_api_h5app_wxapp_member_sms_code.json",
+      "get": {
+        "summary": "发送手机验证码"
+      }
+    },
+    "/api/h5app/wxapp/member": {
+      "$ref": "/paths/_api_h5app_wxapp_member.json",
+      "get": {
+        "summary": "获取用户信息"
+      }
+    },
+    "/member/collect/item": {
+      "$ref": "/paths/_member_collect_item.json",
+      "get": {
+        "summary": "获取收藏列表"
+      },
+      "delete": {
+        "summary": "取消收藏商品"
+      }
+    },
+    "/member/collect/item/{item_id}": {
+      "$ref": "/paths/_member_collect_item_%7Bitem_id%7D.json",
+      "post": {
+        "summary": "收藏商品"
+      }
+    },
+    "/api/h5app/wxapp/cart/list": {
+      "$ref": "/paths/_api_h5app_wxapp_cart_list.json",
+      "get": {
+        "summary": "获取购物车列表"
+      }
+    },
+    "/api/h5app/wxapp/cartcount": {
+      "$ref": "/paths/_api_h5app_wxapp_cartcount.json",
+      "get": {
+        "summary": "获取购物车商品数量"
+      }
+    },
+    "/api/h5app/wxapp/cart": {
+      "$ref": "/paths/_api_h5app_wxapp_cart.json",
+      "post": {
+        "summary": "添加到购物车"
+      }
+    },
+    "/api/h5app/wxapp/cartupdate/num": {
+      "$ref": "/paths/_api_h5app_wxapp_cartupdate_num.json",
+      "put": {
+        "summary": "更新购物车"
+      }
+    },
+    "/api/h5app/wxapp/cartdel": {
+      "$ref": "/paths/_api_h5app_wxapp_cartdel.json",
+      "delete": {
+        "summary": "删除购物车商品"
+      }
+    },
+    "/api/h5app/wxapp/cartupdate/checkstatus": {
+      "$ref": "/paths/_api_h5app_wxapp_cartupdate_checkstatus.json",
+      "put": {
+        "summary": "更新购物车商品选中状态"
+      }
+    },
+    "/member/addresslist": {
+      "$ref": "/paths/_member_addresslist.json",
+      "get": {
+        "summary": "获取地址列表"
+      }
+    },
+    "/espier/address": {
+      "$ref": "/paths/_espier_address.json",
+      "get": {
+        "summary": "获取省市区列表"
+      }
+    },
+    "/member/address": {
+      "$ref": "/paths/_member_address.json",
+      "post": {
+        "summary": "新增收货地址"
+      }
+    },
+    "/member/address/{address_id}": {
+      "$ref": "/paths/_member_address_%7Baddress_id%7D.json",
+      "put": {
+        "summary": "更新收货地址"
+      },
+      "delete": {
+        "summary": "删除收货地址"
+      }
+    },
+    "/distributor/pickuplocation": {
+      "$ref": "/paths/_distributor_pickuplocation.json",
+      "get": {
+        "summary": "获取自提点列表"
+      }
+    },
+    "/getFreightFee": {
+      "$ref": "/paths/_getFreightFee.json",
+      "post": {
+        "summary": "计算订单金额"
+      }
+    },
+    "/user/newGetCardList": {
+      "$ref": "/paths/_user_newGetCardList.json",
+      "get": {
+        "summary": "获取可用优惠券列表"
+      }
+    },
+    "/order_new": {
+      "$ref": "/paths/_order_new.json",
+      "post": {
+        "summary": "创建订单（H5/APP）"
+      }
+    },
+    "/api/h5app/wxapp/order_new/5181717000120064": {
+      "$ref": "/paths/_api_h5app_wxapp_order_new_5181717000120064.json",
+      "get": {
+        "summary": "查询订单信息"
+      }
+    },
+    "/getPageConfig": {
+      "$ref": "/paths/_getPageConfig.json",
+      "get": {
+        "summary": "获取模板配置"
+      }
+    },
+    "/api/h5app/wxapp/trade/payment/list": {
+      "$ref": "/paths/_api_h5app_wxapp_trade_payment_list.json",
+      "get": {
+        "summary": "获取支付方式"
+      }
+    },
+    "/api/h5app/wxapp/payment": {
+      "$ref": "/paths/_api_h5app_wxapp_payment.json",
+      "post": {
+        "summary": "查询订单支付信息"
+      }
+    }
+  },
+  "webhooks": {},
+  "components": {
+    "schemas": {
+      "$ref": "/components/schemas/index.json"
+    },
+    "responses": {
+      "$ref": "/components/responses/index.json"
+    },
+    "securitySchemes": {
+      "$ref": "/components/securitySchemes/index.json"
+    }
+  },
+  "servers": [],
+  "security": []
+}
