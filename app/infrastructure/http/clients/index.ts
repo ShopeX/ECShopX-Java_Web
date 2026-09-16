@@ -44,3 +44,7 @@ export {
   RegistrationApiClient,
   registrationApiClient,
 } from './RegistrationApiClient'
+export {
+  MemberSignInApiClient,
+  memberSignInApiClient,
+} from './MemberSignInApiClient'
