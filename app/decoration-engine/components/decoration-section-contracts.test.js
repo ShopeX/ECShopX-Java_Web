@@ -97,6 +97,9 @@ test('DecorationFooterSection uses single-column mobile layout and desktop spans
 test('DecorationHeaderSection keeps the locale switcher from the default header', () => {
   const source = read('app/decoration-engine/components/sections/DecorationHeaderSection.vue')
 
+  assert.match(source, /fixed top-0 left-0 right-0 z-50/)
+  assert.match(source, /show_line_separator/)
+  assert.match(source, /--layout-header-height/)
   assert.match(source, /enable_language_selector/)
   assert.match(source, /LOCALE_DEFINITIONS/)
   assert.match(source, /useSwitchLocalePath/)
