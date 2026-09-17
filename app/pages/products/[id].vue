@@ -220,8 +220,11 @@
                   </div>
                 </div>
 
-                <!-- 分隔线（最后一个规格不显示） -->
-                <div v-if="specIndex < product.specs.length - 1" class="h-px w-full" />
+                <!-- 分隔线（单 SKU 或最后一个规格不显示） -->
+                <div
+                  v-if="!hideSpecDividers && specIndex < product.specs.length - 1"
+                  class="h-px w-full"
+                />
               </template>
             </div>
 
@@ -357,7 +360,7 @@ import { logger } from '~/utils/log'
 import { resolveItemDescription } from '~/utils/productDescription'
 import { mapPromotionTags } from '~/utils/promotionTags'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
-import { findMatchedSpecItem } from '~/utils/productSku'
+import { findMatchedSpecItem, isSingleSkuProduct } from '~/utils/productSku'
 import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendationItemIds'
 
 const route = useRoute()
@@ -431,6 +434,8 @@ const { addToCart: addToCartAction } = useCart()
 const favoriteIconName = computed(() => {
   return isFavorite.value ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'
 })
+
+const hideSpecDividers = computed(() => isSingleSkuProduct(rawProductData.value))
 
 // 计算可见的缩略图（最多5个）
 const visibleThumbnails = computed(() => {

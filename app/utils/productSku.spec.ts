@@ -3,6 +3,7 @@ import {
   buildSpecIdString,
   findMatchedSpecItem,
   isMultiSpecProduct,
+  isSingleSkuProduct,
   parseProductSpecs,
   resolveSkuItemId,
 } from './productSku'
@@ -43,6 +44,27 @@ describe('productSku', () => {
     ).toBe(true)
 
     expect(isMultiSpecProduct({ nospec: 1, item_id: 100 })).toBe(false)
+  })
+
+  it('detects single-sku products', () => {
+    expect(
+      isSingleSkuProduct({
+        nospec: 0,
+        spec_items: [{ custom_spec_id: '1-2-3', item_id: 9001 }],
+      })
+    ).toBe(true)
+
+    expect(
+      isSingleSkuProduct({
+        nospec: 0,
+        spec_items: [
+          { custom_spec_id: '1-2', item_id: 9001 },
+          { custom_spec_id: '1-3', item_id: 9002 },
+        ],
+      })
+    ).toBe(false)
+
+    expect(isSingleSkuProduct({ nospec: 1, item_id: 100 })).toBe(false)
   })
 
   it('parses array-shaped item_spec_desc', () => {

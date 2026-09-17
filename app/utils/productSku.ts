@@ -123,6 +123,12 @@ export function isMultiSpecProduct(data: ProductSkuData | null | undefined): boo
   return parseProductSpecs(data.item_spec_desc).length > 0
 }
 
+/** 商品仅有一个可售 SKU（多维度各一选项时仍视为单 SKU） */
+export function isSingleSkuProduct(data: ProductSkuData | null | undefined): boolean {
+  if (!data || Number(data.nospec) === 1) return false
+  return Array.isArray(data.spec_items) && data.spec_items.length === 1
+}
+
 export function resolveSkuItemId(
   data: ProductSkuData | null | undefined,
   specIdString: string
