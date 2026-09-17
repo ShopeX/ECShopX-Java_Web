@@ -1,6 +1,7 @@
 import type {
   IItemListParams,
   IItemDetailParams,
+  ItemEvaluationListParams,
   ItemRecommendationCheckoutAddParams,
   ItemRecommendationMatchParams,
 } from '~/types/api/item'
@@ -147,19 +148,29 @@ export class ItemApiClient {
   }
 
   /**
-   * 获取商品评价列表
+   * 获取商品评价列表（与小程序 api.item.evaluationList 同源）
    *
-   * @param itemId - 商品 ID
-   * @param page - 页码
-   * @param pageSize - 每页数量
-   * @returns 原始 API 响应
+   * @param params - 分页 + item_id，可选 rate_type / has_photo
+   * @returns 原始 API 响应（解包后通常为 { list, total_count }）
    */
-  async getItemReviews(itemId: string, page: string = '1', pageSize: string = '20'): Promise<any> {
-    return this.http(`/wxapp/goods/items/${itemId}/reviews`, {
+  async getItemEvaluationList(params: ItemEvaluationListParams): Promise<any> {
+    const { item_id, page, pageSize, rate_type, has_photo } = params
+    return this.http('/wxapp/goods/items/evaluationList', {
       method: 'GET',
-      query: { page, pageSize },
+      query: {
+        page,
+        pageSize,
+        item_id,
+        ...(rate_type ? { rate_type } : {}),
+        ...(has_photo !== undefined ? { has_photo: has_photo ? '1' : '0' } : {}),
+      },
       cache: 'default',
     })
+  }
+
+  /** @deprecated 请使用 getItemEvaluationList，/reviews 路径后端未注册 */
+  async getItemReviews(itemId: string, page: string = '1', pageSize: string = '20'): Promise<any> {
+    return this.getItemEvaluationList({ item_id: itemId, page, pageSize })
   }
 
   /**
