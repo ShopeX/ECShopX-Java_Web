@@ -36,13 +36,15 @@
       </div>
     </div>
 
-    <!-- 商品详情内容 -->
-    <div
-      v-else-if="rawProductData"
-      class="flex flex-col lg:flex-row items-start w-full bg-white lg:px-24"
-    >
-      <!-- Left Column: Thumbnail Navigation (PC Only) -->
-      <div class="hidden lg:flex flex-col gap-4 items-center px-8 py-0 shrink-0">
+    <!-- 商品详情内容：PC 左栏滚动（图+详情），右栏购买区 sticky；推荐区在 flex 行外全宽滚动 -->
+    <div v-else-if="rawProductData" class="w-full bg-white">
+      <div
+        class="flex w-full flex-col items-start lg:flex-row lg:items-start lg:px-24"
+      >
+        <!-- 左栏：缩略图 + 主图 + 商品详情 -->
+        <div class="flex w-full min-w-0 flex-1 flex-col lg:flex-row">
+          <!-- Left Column: Thumbnail Navigation (PC Only) -->
+          <div class="hidden lg:flex shrink-0 flex-col items-center gap-4 px-8 py-0">
         <!-- Up Arrow -->
         <button
           class="flex items-center justify-center shrink-0 transition-opacity"
@@ -79,8 +81,8 @@
         </button>
       </div>
 
-      <!-- Middle Column: Main Image Display -->
-      <div class="flex-1 flex flex-col min-w-0 overflow-hidden w-full">
+          <!-- Middle Column: Main Image (+ PC 商品详情) -->
+          <div class="relative flex min-w-0 w-full flex-1 flex-col">
         <!-- 当前选中的大图（带过渡动画） -->
         <div
           class="w-full aspect-square relative overflow-hidden bg-gray-100"
@@ -136,15 +138,26 @@
           </button>
           <div v-else class="w-8"></div>
         </div>
-      </div>
 
-      <!-- Right Column: Product Details -->
-      <div
-        class="flex-1 flex items-center justify-center bg-white lg:sticky lg:top-[88px] min-w-0 w-full"
-      >
+            <!-- PC：商品评价 / 商品详情 Tab（吸顶 + 锚点滚动） -->
+            <div class="hidden w-full lg:block">
+              <BCProductDetailTabs
+                instance-id="desktop"
+                variant="desktop"
+                :description="product.description"
+                :reviews="productReviews"
+                :reviews-total="productReviewsTotal"
+                :reviews-loading="productReviewsLoading"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏：购买信息（PC sticky，对齐购物袋/结算页） -->
         <div
-          class="flex w-full flex-col gap-8 px-4 py-6 lg:max-w-[504px] lg:px-16 lg:py-12"
+          class="flex w-full shrink-0 items-center justify-center bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+20px)] lg:w-[504px] lg:self-start lg:px-0"
         >
+          <div class="flex h-fit w-full flex-col gap-8 px-4 py-6 lg:max-w-[504px] lg:px-16 lg:py-12">
           <div class="flex w-full flex-col gap-2">
             <BCProductMarketingTags :tags="product.marketingTags" placement="inline" />
 
@@ -232,49 +245,33 @@
             </button>
           </div>
 
-        </div>
-      </div>
-    </div>
-
-    <!-- 商品描述 / 图文详情区 (PC & H5 响应式) -->
-    <div class="w-full bg-white px-4 lg:px-32 py-6 lg:py-12">
-      <div class="border-t border-white w-full">
-        <div class="flex flex-col">
-          <!-- Product Details Accordion -->
-          <div class="border-b border-[#e5e7eb]">
-            <button
-              class="w-full flex items-center justify-between py-4 text-sm lg:text-base font-normal lg:font-medium leading-5 lg:leading-6 text-[#364153]"
-              @click="toggleAccordion('details')"
-            >
-              <span>{{ $t('464b6330.b4f5db') }}</span>
-              <UIcon
-                name="i-heroicons-chevron-down"
-                class="w-4 h-4 lg:w-6 lg:h-6 transition-transform"
-                :class="openAccordion === 'details' ? 'rotate-180' : ''"
-              />
-            </button>
-            <div v-if="openAccordion === 'details'" class="pb-4 lg:pb-12">
-              <div
-                class="product-description text-sm lg:text-base leading-5 lg:leading-6 text-[#364153]"
-                v-html="product.description"
-              />
-            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- 推荐商品区域 -->
-    <BCProductRecommendations
-      v-if="recommendationsVisible"
+      <!-- H5：购买区后再展示商品评价 / 商品详情 -->
+      <div class="w-full px-4 py-6 lg:hidden">
+        <BCProductDetailTabs
+          instance-id="mobile"
+          variant="mobile"
+          :description="product.description"
+          :reviews="productReviews"
+          :reviews-total="productReviewsTotal"
+          :reviews-loading="productReviewsLoading"
+        />
+      </div>
+
+      <!-- 推荐商品区域：越过购买区后全页滚动 -->
+      <BCProductRecommendations
+        v-if="recommendationsVisible"
       :recommended-products="recommendedProducts"
       :show-recent-tab="false"
       :adding-product-id="recommendationAddingId"
       show-add-to-cart
-      @add-to-cart="handleRecommendationAdd"
-    />
+        @add-to-cart="handleRecommendationAdd"
+      />
 
-    <!-- 移动端底部操作栏 (sticky) -->
+      <!-- 移动端底部操作栏 (sticky) -->
     <div
       class="lg:hidden sticky bottom-0 left-0 right-0 bg-white border-t border-[#e5e7eb] px-4 py-4 flex items-center gap-6 z-50 shadow-lg"
     >
@@ -301,10 +298,12 @@
         </button>
       </div>
     </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import BCProductDetailTabs from '~/components/BCProductDetailTabs/BCProductDetailTabs.vue'
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
@@ -383,9 +382,15 @@ interface ISpec {
   spec_values: ISpecValue[]
 }
 
+const {
+  reviews: productReviews,
+  total: productReviewsTotal,
+  loading: productReviewsLoading,
+  loadReviews,
+} = useProductReviews(id)
+
 // 状态管理
 const quantity = ref(1)
-const openAccordion = ref<string | null>('details')
 const currentImageIndex = ref(0) // 当前显示的大图索引
 const thumbnailStartIndex = ref(0) // 缩略图开始显示的索引
 const imageTransitionName = ref<'slide-left' | 'slide-right'>('slide-right') // 图片切换动画方向
@@ -535,10 +540,6 @@ const toggleFavorite = async () => {
       redirectAfterLogin: true,
     }
   )
-}
-
-const toggleAccordion = (key: string) => {
-  openAccordion.value = openAccordion.value === key ? null : key
 }
 
 // 滚动缩略图列表并切换图片
@@ -880,7 +881,7 @@ const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
   useRecommendationAddToCart({ mode: 'cart' })
 
 onMounted(async () => {
-  await syncFavoriteStatus()
+  await Promise.all([syncFavoriteStatus(), loadReviews()])
 })
 
 // BBC 店铺信息（mock，后续对接 API）
