@@ -9,9 +9,9 @@ export class RecommendationMatchTransformer {
 
     return list.map((item: any) => {
       const price = Number(item.price ?? 0) / 100
-      const marketPriceRaw = item.market_price ?? item.marketPrice
-      const marketPrice =
-        marketPriceRaw != null && marketPriceRaw !== '' ? Number(marketPriceRaw) / 100 : undefined
+      const marketPrice = this.toYuan(item.market_price ?? item.marketPrice)
+      const memberPrice = this.toYuan(item.member_price ?? item.memberPrice)
+      const activityPrice = this.toYuan(item.activity_price ?? item.activityPrice)
 
       const matchedMainItemId = item.matched_main_item_id ?? item.matchedMainItemId
 
@@ -19,7 +19,9 @@ export class RecommendationMatchTransformer {
         id: String(item.item_id ?? item.goods_id ?? item.itemId ?? ''),
         name: String(item.item_name ?? item.itemName ?? ''),
         price,
-        ...(marketPrice != null && Number.isFinite(marketPrice) ? { marketPrice } : {}),
+        ...(marketPrice != null ? { marketPrice } : {}),
+        ...(memberPrice != null ? { memberPrice } : {}),
+        ...(activityPrice != null ? { activityPrice } : {}),
         ...(matchedMainItemId != null && matchedMainItemId !== ''
           ? { matchedMainItemId: String(matchedMainItemId) }
           : {}),
@@ -30,5 +32,12 @@ export class RecommendationMatchTransformer {
         marketingTags: mapPromotionTags(item),
       }
     })
+  }
+
+  private static toYuan(value: unknown): number | undefined {
+    if (value == null || value === '') return undefined
+
+    const num = Number(value) / 100
+    return Number.isFinite(num) ? num : undefined
   }
 }
