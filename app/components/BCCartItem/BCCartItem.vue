@@ -24,7 +24,11 @@
             class="bg-clip-padding border-0 border-transparent border-solid content-stretch flex flex-col gap-[4px] items-start relative w-full"
           >
             <div class="relative shrink-0 w-full mb-1">
-              <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
+              <BCProductMarketingTags
+                class="mb-2"
+                :tags="item.marketingTags"
+                placement="inline"
+              />
               <p
                 class="font-['Noto_Sans_SC'] font-medium leading-[20px] text-[16px] text-[#191a1d]"
               >
@@ -52,7 +56,7 @@
                 {{ t('9864a2ba.1bbfef') }} {{ t('9864a2ba.18c634') }}
               </p>
             </div>
-            <div class="relative shrink-0 mt-2">
+            <div class="relative shrink-0">
               <BCCartLinePrice
                 :sale-price-cents="item.salePriceCents"
                 :member-price-cents="item.memberPriceCents"

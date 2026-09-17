@@ -44,6 +44,7 @@
             :member-price-cents="props.product.memberPrice"
             size="sm"
             layout="inline"
+            variant="detail"
           />
         </div>
 
