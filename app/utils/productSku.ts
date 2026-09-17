@@ -148,6 +148,50 @@ export function resolveSkuItemId(
   return String(matchedSpecItem.item_id ?? '')
 }
 
+function resolveSpecItemStore(item: ProductSpecItem | null | undefined): number {
+  if (!item) return 0
+
+  const record = item as Record<string, unknown>
+  const store = item.store ?? record.stock ?? record.goods_store
+
+  return Number(store) || 0
+}
+
+function specItemContainsValue(item: ProductSpecItem, specValueId: number): boolean {
+  const customIds = String(item.custom_spec_id ?? '')
+    .split('-')
+    .filter(Boolean)
+
+  return customIds.includes(String(specValueId))
+}
+
+/**
+ * 判断规格值在 spec_items 中是否存在可售 SKU。
+ * 任一包含该规格值且 store > 0 的 SKU 即视为有货（不受其它维度当前选中项影响）。
+ */
+export function isSpecValueInStock(
+  data: ProductSkuData | null | undefined,
+  _specs: ProductSpec[],
+  _selectedSpecs: Record<string, number>,
+  _specName: string,
+  specValueId: number
+): boolean {
+  if (!data) return false
+
+  if (Number(data.nospec) === 1) {
+    return resolveSpecItemStore({ store: data.store }) > 0
+  }
+
+  const specItems = data.spec_items
+  if (!specItems?.length) {
+    return resolveSpecItemStore({ store: data.store }) > 0
+  }
+
+  return specItems.some(
+    (item) => specItemContainsValue(item, specValueId) && resolveSpecItemStore(item) > 0
+  )
+}
+
 export function resolveProductStock(
   data: ProductSkuData | null | undefined,
   specIdString: string
@@ -160,7 +204,11 @@ export function resolveProductStock(
 
   const matchedSpecItem = findMatchedSpecItem(data.spec_items, specIdString)
 
-  return Number(matchedSpecItem?.store ?? data.store) || 0
+  if (matchedSpecItem) {
+    return resolveSpecItemStore(matchedSpecItem)
+  }
+
+  return resolveSpecItemStore({ store: data.store })
 }
 
 export function resolveProductStartNum(data: ProductSkuData | null | undefined): number {
