@@ -67,6 +67,41 @@ describe('productSku', () => {
     ).toBe(false)
 
     expect(isSingleSkuProduct({ nospec: 1, item_id: 100 })).toBe(false)
+
+    expect(
+      isSingleSkuProduct({
+        nospec: 0,
+        item_spec_desc: {
+          色号: {
+            spec_name: '色号',
+            spec_values: [{ spec_value_id: 1, spec_value_name: '#128醒春红' }],
+          },
+          颜色: {
+            spec_name: '颜色',
+            spec_values: [{ spec_value_id: 2, spec_value_name: '黑色' }],
+          },
+        },
+      })
+    ).toBe(true)
+
+    expect(
+      isSingleSkuProduct({
+        nospec: 0,
+        item_spec_desc: {
+          颜色: {
+            spec_name: '颜色',
+            spec_values: [
+              { spec_value_id: 1, spec_value_name: '黑' },
+              { spec_value_id: 2, spec_value_name: '白' },
+            ],
+          },
+        },
+        spec_items: [
+          { custom_spec_id: '1', item_id: 9001 },
+          { custom_spec_id: '2', item_id: 9002 },
+        ],
+      })
+    ).toBe(false)
   })
 
   it('parses array-shaped item_spec_desc', () => {

@@ -6,7 +6,7 @@
       </h4>
 
       <div
-        v-if="spec.spec_values.some((value) => value.spec_image_url)"
+        v-if="spec.spec_values.some((value) => value.spec_image_url) || hideDividers"
         class="flex flex-wrap gap-2"
       >
         <button
@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { isSpecValueInStock } from '~/utils/productSku'
+import { isSingleSkuProduct, isSpecValueInStock } from '~/utils/productSku'
 import type { ProductSkuData, ProductSpec } from '~/utils/productSku'
 
 interface Props {
@@ -85,6 +85,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+const hideDividers = computed(() => isSingleSkuProduct(props.productData))
 
 function isSpecValueSelected(specName: string, specValueId: number) {
   return props.selectedSpecs[specName] === specValueId
