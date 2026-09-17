@@ -94,7 +94,7 @@
                 v-for="specValue in spec.spec_values"
                 :key="specValue.spec_value_id"
                 type="button"
-                class="overflow-hidden border border-solid transition-all"
+                class="relative overflow-hidden border border-solid transition-all"
                 :class="[
                   specValue.spec_image_url
                     ? 'size-20'
@@ -114,6 +114,12 @@
                 <span v-else>
                   {{ specValue.spec_custom_value_name || specValue.spec_value_name }}
                 </span>
+                <span
+                  v-if="isSpecValueOutOfStock(spec.spec_name, specValue.spec_value_id)"
+                  class="absolute right-0 top-0 bg-[#8f99aa] px-1 py-0.5 font-['Noto_Sans_SC'] text-[10px] font-normal leading-3 text-white"
+                >
+                  {{ t('c23b194b.outOfStock') }}
+                </span>
               </button>
             </div>
 
@@ -122,15 +128,21 @@
                 v-for="specValue in spec.spec_values"
                 :key="specValue.spec_value_id"
                 type="button"
-                class="box-border flex min-h-[38px] items-center justify-center px-4 py-2 font-['Inter'] text-sm font-normal leading-5 text-[#191a1d] transition-all"
+                class="relative box-border flex min-h-[38px] items-center justify-center px-4 py-2 font-['Inter'] text-sm font-normal leading-5 text-[#191a1d] transition-all"
                 :class="
                   isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                    ? 'relative z-[1] bg-[#e5e5e5] ring-1 ring-inset ring-[#0f0f10]'
+                    ? 'z-[1] bg-[#e5e5e5] ring-1 ring-inset ring-[#0f0f10]'
                     : 'border-b border-r border-[#e5e5e5] bg-white'
                 "
                 @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
               >
                 {{ specValue.spec_custom_value_name || specValue.spec_value_name }}
+                <span
+                  v-if="isSpecValueOutOfStock(spec.spec_name, specValue.spec_value_id)"
+                  class="absolute right-0 top-0 bg-[#8f99aa] px-1 py-0.5 font-['Noto_Sans_SC'] text-[10px] font-normal leading-3 text-white"
+                >
+                  {{ t('c23b194b.outOfStock') }}
+                </span>
               </button>
             </div>
           </div>
@@ -165,7 +177,7 @@
             name="i-heroicons-arrow-path"
             class="mr-2 h-4 w-4 animate-spin"
           />
-          {{ t('464b6330.fb4e7c') }}
+          {{ confirmButtonText }}
         </button>
       </div>
     </div>
@@ -183,6 +195,7 @@ import type { IMarketingTag } from '~/utils/promotionTags'
 import {
   buildSpecIdString,
   getInitialSelectedSpecs,
+  isSpecValueInStock,
   parseProductSpecs,
   resolvePriceCents,
   resolveProductStartNum,
@@ -285,6 +298,42 @@ const { hasMemberPrice, showMarketPrice, formatDisplayFromFen } = useProductPric
 })
 
 const canConfirm = computed(() => Boolean(resolvedItemId.value) && currentStock.value > 0)
+
+const allSpecsSelected = computed(() =>
+  specs.value.every((spec) => selectedSpecs.value[spec.spec_name] !== undefined)
+)
+
+const showNoStockHint = computed(() => {
+  if (!props.productData) return false
+
+  if (specs.value.length === 0) {
+    return currentStock.value <= 0
+  }
+
+  return allSpecsSelected.value && currentStock.value <= 0
+})
+
+const confirmButtonText = computed(() => {
+  if (props.confirmLoading) {
+    return t('464b6330.49ac5f')
+  }
+
+  if (showNoStockHint.value) {
+    return t('c23b194b.noStockAvailable')
+  }
+
+  return t('464b6330.fb4e7c')
+})
+
+function isSpecValueOutOfStock(specName: string, specValueId: number) {
+  return !isSpecValueInStock(
+    props.productData,
+    specs.value,
+    selectedSpecs.value,
+    specName,
+    specValueId
+  )
+}
 
 async function syncFavoriteStatus() {
   if (!productItemId.value || !isLoggedIn.value) {
@@ -395,7 +444,7 @@ function handleConfirm() {
     if (!resolvedItemId.value) {
       toast.show(t('c23b194b.addInvalid'))
     } else if (currentStock.value <= 0) {
-      toast.show(t('c23b194b.addFailed'))
+      toast.show(t('c23b194b.noStockAvailable'))
     }
     return
   }

@@ -185,7 +185,7 @@
                     <button
                       v-for="specValue in spec.spec_values"
                       :key="specValue.spec_value_id"
-                      class="h-20 w-20 overflow-hidden border transition-all"
+                      class="relative h-20 w-20 overflow-hidden border transition-all"
                       :class="
                         isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
                           ? 'border-[#191a1d]'
@@ -199,6 +199,12 @@
                         :alt="specValue.spec_value_name"
                         class="h-full w-full object-contain"
                       />
+                      <span
+                        v-if="isSpecValueOutOfStock(spec.spec_name, specValue.spec_value_id)"
+                        class="absolute right-0 top-0 bg-[#8f99aa] px-1 py-0.5 font-['Noto_Sans_SC'] text-[10px] font-normal leading-3 text-white"
+                      >
+                        {{ t('c23b194b.outOfStock') }}
+                      </span>
                     </button>
                   </div>
 
@@ -207,15 +213,21 @@
                     <button
                       v-for="specValue in spec.spec_values"
                       :key="specValue.spec_value_id"
-                      class="flex h-[38.4px] items-center justify-center border-b border-r border-[#e5e7eb] px-3 text-sm leading-5 tracking-[-0.1504px] text-[#191a1d] transition-all lg:px-4"
+                      class="relative flex h-[38.4px] items-center justify-center border-b border-r border-[#e5e7eb] px-3 text-sm leading-5 tracking-[-0.1504px] text-[#191a1d] transition-all lg:px-4"
                       :class="
                         isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                          ? 'relative z-[1] bg-[#e5e7eb] ring-1 ring-inset ring-[#0f0f10]'
+                          ? 'z-[1] bg-[#e5e7eb] ring-1 ring-inset ring-[#0f0f10]'
                           : ''
                       "
                       @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
                     >
                       {{ specValue.spec_custom_value_name || specValue.spec_value_name }}
+                      <span
+                        v-if="isSpecValueOutOfStock(spec.spec_name, specValue.spec_value_id)"
+                        class="absolute right-0 top-0 bg-[#8f99aa] px-1 py-0.5 font-['Noto_Sans_SC'] text-[10px] font-normal leading-3 text-white"
+                      >
+                        {{ t('c23b194b.outOfStock') }}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -257,19 +269,20 @@
           <!-- Action Buttons - PC端内嵌 -->
           <div class="hidden w-full flex-col gap-4 lg:flex lg:max-w-[376px]">
             <button
-              class="w-full px-0 py-4 text-sm font-medium leading-5 text-white bg-[#0f0f10] hover:bg-[#2a2a2a] transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              :disabled="isAddingToCart"
+              class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
+              :disabled="isAddingToCart || !canAddToCart"
               @click="addToCart"
             >
               <UIcon
                 v-if="isAddingToCart"
                 name="i-heroicons-arrow-path"
-                class="w-5 h-5 animate-spin"
+                class="h-5 w-5 animate-spin"
               />
-              {{ isAddingToCart ? $t('464b6330.49ac5f') : $t('464b6330.fb4e7c') }}
+              {{ addToCartButtonText }}
             </button>
             <button
-              class="w-full px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] bg-white border border-[#0f0f10] hover:bg-gray-50 transition-colors"
+              class="w-full border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="!canAddToCart"
               @click="buyNow"
             >
               {{ $t('464b6330.5fd2f9') }}
@@ -329,15 +342,16 @@
       <!-- 按钮组 -->
       <div class="flex-1 flex gap-4">
         <button
-          class="flex-1 px-0 py-4 text-sm font-medium leading-5 text-white bg-[#0f0f10] hover:bg-[#2a2a2a] active:bg-[#000] transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          :disabled="isAddingToCart"
+          class="flex flex-1 items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] active:bg-[#000] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
+          :disabled="isAddingToCart || !canAddToCart"
           @click="addToCart"
         >
-          <UIcon v-if="isAddingToCart" name="i-heroicons-arrow-path" class="w-5 h-5 animate-spin" />
-          {{ isAddingToCart ? $t('464b6330.49ac5f') : $t('464b6330.fb4e7c') }}
+          <UIcon v-if="isAddingToCart" name="i-heroicons-arrow-path" class="h-5 w-5 animate-spin" />
+          {{ addToCartButtonText }}
         </button>
         <button
-          class="flex-1 px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] bg-white border border-[#0f0f10] hover:bg-gray-50 active:bg-gray-100 transition-colors"
+          class="flex-1 border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 active:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="!canAddToCart"
           @click="buyNow"
         >
           {{ $t('464b6330.5fd2f9') }}
@@ -359,8 +373,16 @@ import type { IItem } from '~/types/api/item'
 import { logger } from '~/utils/log'
 import { resolveItemDescription } from '~/utils/productDescription'
 import { mapPromotionTags } from '~/utils/promotionTags'
+import { getBusinessMode } from '~/composables/useTemplate'
+import { useDistributorStore } from '~/stores/distributor'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
-import { findMatchedSpecItem, isSingleSkuProduct } from '~/utils/productSku'
+import {
+  findMatchedSpecItem,
+  isSingleSkuProduct,
+  isSpecValueInStock,
+  resolveProductStock,
+} from '~/utils/productSku'
+import type { ProductSkuData } from '~/utils/productSku'
 import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendationItemIds'
 
 const route = useRoute()
@@ -376,12 +398,26 @@ const toast = useToastMessage()
 // 使用 useProduct composable（符合架构规范：UI → Composable → API Client）
 const { loadProductWithSSR } = useProduct()
 
+const routeShopId = route.query.shopid as string | undefined
+
+if (getBusinessMode() === 'b2c') {
+  const distributorStore = useDistributorStore()
+  if (!distributorStore.isReady || distributorStore.distributorId === '0') {
+    await distributorStore.fetchDefaultDistributor()
+  }
+}
+
+const detailDistributorId = resolveDistributorId(routeShopId)
+
 // SSR 支持：通过 Composable 的 loadProductWithSSR 方法获取数据
 const {
   data: rawProductData,
   pending: detailLoading,
   error: fetchError,
-} = await loadProductWithSSR({ id })
+} = await loadProductWithSSR({
+  id,
+  distributor_id: detailDistributorId,
+})
 
 // 错误处理
 const detailError = computed(() => {
@@ -677,23 +713,50 @@ const realItemId = computed(() => {
   return matchedSpecItem ? String(matchedSpecItem.item_id) : String(data.item_id)
 })
 
-// 计算当前库存
-const currentStock = computed(() => {
-  if (!rawProductData.value) return 0
+// 计算当前库存（与 SKU 抽屉共用 resolveProductStock）
+const productSkuData = computed(() => rawProductData.value as ProductSkuData | undefined)
 
-  const data = rawProductData.value as any
+const currentStock = computed(() =>
+  resolveProductStock(productSkuData.value, currentSpecIdString.value)
+)
 
-  if (data.nospec === 1 || !data.spec_items || data.spec_items.length === 0) {
-    return data.store || 0
-  }
+const allSpecsSelected = computed(() =>
+  product.value.specs.every((spec) => selectedSpecs.value[spec.spec_name] !== undefined)
+)
 
-  const matchedSpecItem = findMatchedSpecItem(
-    data.spec_items,
-    currentSpecIdString.value
-  )
-
-  return matchedSpecItem ? matchedSpecItem.store : data.store || 0
+const canAddToCart = computed(() => {
+  if (!rawProductData.value) return false
+  if (product.value.specs.length > 0 && !allSpecsSelected.value) return false
+  return Boolean(realItemId.value) && currentStock.value > 0
 })
+
+const showNoStockHint = computed(() => {
+  if (!rawProductData.value) return false
+  if (product.value.specs.length === 0) {
+    return currentStock.value <= 0
+  }
+  return allSpecsSelected.value && currentStock.value <= 0
+})
+
+const addToCartButtonText = computed(() => {
+  if (isAddingToCart.value) {
+    return t('464b6330.49ac5f')
+  }
+  if (showNoStockHint.value) {
+    return t('c23b194b.noStockAvailable')
+  }
+  return t('464b6330.fb4e7c')
+})
+
+function isSpecValueOutOfStock(specName: string, specValueId: number) {
+  return !isSpecValueInStock(
+    productSkuData.value,
+    product.value.specs,
+    selectedSpecs.value,
+    specName,
+    specValueId
+  )
+}
 
 /** 商品级起订量（>0 才展示与启用下限，对齐 mobile info.startNum） */
 const productStartNum = computed(() => {
@@ -795,7 +858,7 @@ const { finalPriceCents: currentFinalPriceCents, formatDisplayFromFen } = usePro
 
 const addToCart = async () => {
   // 防止重复点击
-  if (isAddingToCart.value) return
+  if (isAddingToCart.value || !canAddToCart.value) return
 
   // 架构优化:通过 useCart composable 处理业务逻辑
   // UI层 → useCart (Composable) → cartApiClient (Infrastructure) → API
@@ -828,6 +891,8 @@ const addToCart = async () => {
 }
 
 const buyNow = async () => {
+  if (!canAddToCart.value) return
+
   // 架构优化：通过 useCart composable 处理业务逻辑
   await requireAuth(
     async () => {

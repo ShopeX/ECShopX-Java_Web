@@ -4,7 +4,9 @@ import {
   findMatchedSpecItem,
   isMultiSpecProduct,
   isSingleSkuProduct,
+  isSpecValueInStock,
   parseProductSpecs,
+  resolveProductStock,
   resolveSkuItemId,
 } from './productSku'
 
@@ -105,6 +107,56 @@ describe('productSku', () => {
     }
 
     expect(resolveSkuItemId(data, 'default')).toBe('')
+  })
+
+  it('detects in-stock spec values from any matching sku in spec_items', () => {
+    const specs = parseProductSpecs([
+      {
+        spec_name: '颜色',
+        spec_values: [
+          { spec_value_id: 100, spec_value_name: '红' },
+          { spec_value_id: 101, spec_value_name: '蓝' },
+        ],
+      },
+      {
+        spec_name: '尺码',
+        spec_values: [
+          { spec_value_id: 37, spec_value_name: 'M' },
+          { spec_value_id: 38, spec_value_name: 'L' },
+        ],
+      },
+    ])
+
+    const data = {
+      nospec: 0,
+      spec_items: [
+        { custom_spec_id: '100-37', item_id: 1, store: 0 },
+        { custom_spec_id: '100-38', item_id: 2, store: 0 },
+        { custom_spec_id: '101-37', item_id: 3, store: 0 },
+        { custom_spec_id: '101-38', item_id: 4, store: 5 },
+      ],
+    }
+
+    // 仅蓝+L 有货；不受其它维度当前选中项影响
+    expect(isSpecValueInStock(data, specs, { 尺码: 37 }, '颜色', 101)).toBe(true)
+    expect(isSpecValueInStock(data, specs, { 颜色: 100 }, '尺码', 38)).toBe(true)
+    expect(isSpecValueInStock(data, specs, { 颜色: 100 }, '颜色', 101)).toBe(true)
+    expect(isSpecValueInStock(data, specs, { 颜色: 100 }, '尺码', 37)).toBe(false)
+    expect(isSpecValueInStock(data, specs, { 颜色: 100 }, '颜色', 100)).toBe(false)
+  })
+
+  it('uses matched sku store even when product-level store is positive', () => {
+    const data = {
+      store: 99,
+      nospec: 0,
+      spec_items: [
+        { custom_spec_id: '100-37', item_id: 1, store: 0 },
+        { custom_spec_id: '101-38', item_id: 2, store: 5 },
+      ],
+    }
+
+    expect(resolveProductStock(data, '100-37')).toBe(0)
+    expect(resolveProductStock(data, '101-38')).toBe(5)
   })
 
   it('matches sku when spec value order differs from custom_spec_id', () => {
