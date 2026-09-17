@@ -143,109 +143,54 @@
         class="flex-1 flex items-center justify-center bg-white lg:sticky lg:top-[88px] min-w-0 w-full"
       >
         <div
-          class="w-full lg:max-w-[504px] flex flex-col gap-6 lg:gap-8 px-4 lg:px-16 py-6 lg:py-12"
+          class="flex w-full flex-col gap-8 px-4 py-6 lg:max-w-[504px] lg:px-16 lg:py-12"
         >
-          <!-- Title and Price -->
-          <div class="flex items-start justify-between w-full gap-4">
-          <div class="flex flex-col gap-2 flex-1 min-w-0">
-              <BCProductMarketingTags :tags="product.marketingTags" placement="inline" />
+          <div class="flex w-full flex-col gap-2">
+            <BCProductMarketingTags :tags="product.marketingTags" placement="inline" />
+
+            <div class="flex w-full items-start justify-between gap-4">
               <h1
-                class="text-xl lg:text-2xl font-normal text-[#191a1d] leading-[1.2] tracking-[-0.48px]"
+                class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-xl font-normal leading-[1.2] tracking-[-0.48px] text-[#191a1d] lg:text-2xl"
               >
                 {{ product.title }}
               </h1>
-              <BCProductPrice
-                :sale-price-cents="currentSalePriceCents"
-                :market-price-cents="currentMarketPriceCents"
-                :member-price-cents="currentMemberPriceCents"
-                size="lg"
-              />
+              <button
+                type="button"
+                class="flex size-6 shrink-0 items-center justify-center"
+                :aria-pressed="isFavorite"
+                :aria-label="t('79fdede9.ae336c')"
+                @click="toggleFavorite"
+              >
+                <UIcon
+                  :name="favoriteIconName"
+                  class="size-6"
+                  :class="isFavorite ? 'text-[#e11d48]' : 'text-[#191a1d]'"
+                />
+              </button>
             </div>
-            <button class="w-6 h-6 shrink-0" :aria-pressed="isFavorite" @click="toggleFavorite">
-              <UIcon
-                :name="favoriteIconName"
-                class="w-6 h-6"
-                :class="isFavorite ? 'text-[#e11d48]' : 'text-gray-900'"
-              />
-            </button>
+
+            <BCProductPrice
+              variant="detail"
+              :sale-price-cents="currentSalePriceCents"
+              :market-price-cents="currentMarketPriceCents"
+              :member-price-cents="currentMemberPriceCents"
+              size="lg"
+            />
           </div>
 
-          <!-- 规格与数量 -->
-          <div class="flex w-full flex-col lg:max-w-[376px]">
-            <div v-if="product.specs.length > 0" class="flex flex-col gap-4">
-              <template v-for="(spec, specIndex) in product.specs" :key="spec.spec_name">
-                <div class="flex flex-col gap-4 lg:gap-6">
-                  <h3 class="text-sm font-normal leading-5 text-[#4a5565]">{{ spec.spec_name }}</h3>
+          <div class="flex w-full flex-col gap-4">
+            <BCProductSpecSelector
+              :specs="product.specs"
+              :selected-specs="selectedSpecs"
+              :product-data="productSkuData"
+              @select="selectSpecValue"
+            />
 
-                  <!-- 如果有规格图片，显示图片样式选择器 -->
-                  <div
-                    v-if="spec.spec_values.some((v) => v.spec_image_url)"
-                    class="flex flex-wrap gap-2"
-                  >
-                    <button
-                      v-for="specValue in spec.spec_values"
-                      :key="specValue.spec_value_id"
-                      class="relative h-20 w-20 overflow-hidden border transition-all"
-                      :class="
-                        isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                          ? 'border-[#191a1d]'
-                          : 'border-transparent'
-                      "
-                      @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
-                    >
-                      <img
-                        v-if="specValue.spec_image_url"
-                        :src="specValue.spec_image_url"
-                        :alt="specValue.spec_value_name"
-                        class="h-full w-full object-contain"
-                      />
-                      <span
-                        v-if="isSpecValueOutOfStock(spec.spec_name, specValue.spec_value_id)"
-                        class="absolute right-0 top-0 bg-[#8f99aa] px-1 py-0.5 font-['Noto_Sans_SC'] text-[10px] font-normal leading-3 text-white"
-                      >
-                        {{ t('c23b194b.outOfStock') }}
-                      </span>
-                    </button>
-                  </div>
-
-                  <!-- 如果没有规格图片，显示文字选择器 -->
-                  <div v-else class="grid grid-cols-2 border-l border-t border-[#e5e7eb]">
-                    <button
-                      v-for="specValue in spec.spec_values"
-                      :key="specValue.spec_value_id"
-                      class="relative flex h-[38.4px] items-center justify-center border-b border-r border-[#e5e7eb] px-3 text-sm leading-5 tracking-[-0.1504px] text-[#191a1d] transition-all lg:px-4"
-                      :class="
-                        isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                          ? 'z-[1] bg-[#e5e7eb] ring-1 ring-inset ring-[#0f0f10]'
-                          : ''
-                      "
-                      @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
-                    >
-                      {{ specValue.spec_custom_value_name || specValue.spec_value_name }}
-                      <span
-                        v-if="isSpecValueOutOfStock(spec.spec_name, specValue.spec_value_id)"
-                        class="absolute right-0 top-0 bg-[#8f99aa] px-1 py-0.5 font-['Noto_Sans_SC'] text-[10px] font-normal leading-3 text-white"
-                      >
-                        {{ t('c23b194b.outOfStock') }}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- 分隔线（单 SKU 或最后一个规格不显示） -->
-                <div
-                  v-if="!hideSpecDividers && specIndex < product.specs.length - 1"
-                  class="h-px w-full"
-                />
-              </template>
-            </div>
-
-            <!-- 数量选择器：Figma 4003:5246；起订量逻辑对齐 mobile sp-sku-select -->
-            <div class="flex w-full items-center gap-6 self-stretch py-6">
+            <div class="flex w-full items-center gap-6 py-6">
               <p
                 class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
               >
-                <span class="leading-5">{{ t('ee3264ed.0bf60b') }}</span>
+                <span>{{ t('ee3264ed.0bf60b') }}</span>
                 <span
                   v-if="showStartNum"
                   class="text-xs font-normal leading-4 text-[#8f99aa]"
@@ -255,7 +200,6 @@
               </p>
               <QuantityStepper
                 class="shrink-0"
-                full-width
                 :quantity="quantity"
                 :min="quantityMin"
                 :max="quantityMax"
@@ -266,8 +210,7 @@
             </div>
           </div>
 
-          <!-- Action Buttons - PC端内嵌 -->
-          <div class="hidden w-full flex-col gap-4 lg:flex lg:max-w-[376px]">
+          <div class="hidden w-full flex-col gap-4 lg:flex">
             <button
               class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
               :disabled="isAddingToCart || !canAddToCart"
@@ -365,6 +308,7 @@
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
+import BCProductSpecSelector from '~/components/BCProductSpecSelector/BCProductSpecSelector.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
 import BCShopHeader from '~/components/BCShopHeader/BCShopHeader.vue'
 import QuantityStepper from '~/components/BCMiniCartItem/QuantityStepper.vue'
@@ -376,12 +320,7 @@ import { mapPromotionTags } from '~/utils/promotionTags'
 import { getBusinessMode } from '~/composables/useTemplate'
 import { useDistributorStore } from '~/stores/distributor'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
-import {
-  findMatchedSpecItem,
-  isSingleSkuProduct,
-  isSpecValueInStock,
-  resolveProductStock,
-} from '~/utils/productSku'
+import { findMatchedSpecItem, resolveProductStock } from '~/utils/productSku'
 import type { ProductSkuData } from '~/utils/productSku'
 import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendationItemIds'
 
@@ -471,8 +410,6 @@ const favoriteIconName = computed(() => {
   return isFavorite.value ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'
 })
 
-const hideSpecDividers = computed(() => isSingleSkuProduct(rawProductData.value))
-
 // 计算可见的缩略图（最多5个）
 const visibleThumbnails = computed(() => {
   const images = product.value.images
@@ -554,12 +491,6 @@ watch(
   { immediate: true }
 )
 
-// 检查某个规格值是否被选中
-const isSpecValueSelected = (specName: string, specValueId: number) => {
-  return selectedSpecs.value[specName] === specValueId
-}
-
-// 选择规格值
 const selectSpecValue = (specName: string, specValueId: number) => {
   selectedSpecs.value[specName] = specValueId
 }
@@ -747,16 +678,6 @@ const addToCartButtonText = computed(() => {
   }
   return t('464b6330.fb4e7c')
 })
-
-function isSpecValueOutOfStock(specName: string, specValueId: number) {
-  return !isSpecValueInStock(
-    productSkuData.value,
-    product.value.specs,
-    selectedSpecs.value,
-    specName,
-    specValueId
-  )
-}
 
 /** 商品级起订量（>0 才展示与启用下限，对齐 mobile info.startNum） */
 const productStartNum = computed(() => {
