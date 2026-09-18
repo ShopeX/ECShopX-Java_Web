@@ -20,6 +20,12 @@ export interface ICreateRateParams {
   rates: IRateItem[]
 }
 
+export interface IRateListParams {
+  item_id: string
+  page?: string
+  pageSize?: string
+}
+
 export class RateApiClient {
   private $api: any
 
@@ -61,6 +67,25 @@ export class RateApiClient {
     return this.http('/wxapp/order/rate/create', {
       method: 'POST',
       query,
+    })
+  }
+
+  /**
+   * 获取商品评价列表
+   * GET /wxapp/order/rate/list
+   *
+   * 与小程序 api.item.evaluationList 同源
+   */
+  async getRateList(params: IRateListParams): Promise<any> {
+    const { item_id, page, pageSize } = params
+    return this.http('/wxapp/order/rate/list', {
+      method: 'GET',
+      query: {
+        page,
+        pageSize,
+        item_id,
+      },
+      cache: 'default',
     })
   }
 }

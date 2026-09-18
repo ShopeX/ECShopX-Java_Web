@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { itemApiClient } from '~/infrastructure/http/clients/ItemApiClient'
+import { rateApiClient } from '~/infrastructure/http/clients/RateApiClient'
 import { logger } from '~/utils/log'
 
 export interface ProductReviewItem {
@@ -9,6 +9,27 @@ export interface ProductReviewItem {
   photos: string[]
   rateType: 'good' | 'neutral' | 'bad'
   createdTime: string
+}
+
+function parseRatePhotos(record: Record<string, unknown>): string[] {
+  if (Array.isArray(record.rate_photos)) {
+    return record.rate_photos.map((photo) => String(photo))
+  }
+
+  const ratePic = record.rate_pic
+  if (typeof ratePic === 'string' && ratePic.trim()) {
+    return ratePic.split(',').map((photo) => photo.trim()).filter(Boolean)
+  }
+
+  return []
+}
+
+function mapStarToRateType(star: unknown): ProductReviewItem['rateType'] {
+  const value = Number(star)
+  if (!Number.isFinite(value)) return 'good'
+  if (value <= 2) return 'bad'
+  if (value === 3) return 'neutral'
+  return 'good'
 }
 
 function normalizeReviewList(response: unknown): ProductReviewItem[] {
@@ -25,13 +46,12 @@ function normalizeReviewList(response: unknown): ProductReviewItem[] {
       const rateType = record.rate_type as ProductReviewItem['rateType']
       return {
         id: String(record.rate_id ?? record.id ?? `review-${index}`),
-        userName: String(record.user_name ?? ''),
-        content: String(record.rate_content ?? ''),
-        photos: Array.isArray(record.rate_photos)
-          ? record.rate_photos.map((photo) => String(photo))
-          : [],
-        rateType: rateType === 'neutral' || rateType === 'bad' ? rateType : 'good',
-        createdTime: String(record.created_time ?? ''),
+        userName: String(record.username ?? record.user_name ?? ''),
+        content: String(record.content ?? record.rate_content ?? ''),
+        photos: parseRatePhotos(record),
+        rateType:
+          rateType === 'neutral' || rateType === 'bad' ? rateType : mapStarToRateType(record.star),
+        createdTime: String(record.created_time ?? record.created ?? ''),
       }
     })
     .filter((item) => item.content || item.photos.length > 0)
@@ -73,7 +93,7 @@ export function useProductReviews(itemId: string) {
 
     loading.value = true
     try {
-      const response = await itemApiClient.getItemEvaluationList({
+      const response = await rateApiClient.getRateList({
         item_id: itemId,
         page,
         pageSize,
