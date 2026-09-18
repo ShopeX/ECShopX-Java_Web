@@ -52,6 +52,19 @@
                       {{ pointTotal }}
                     </span>
                   </div>
+                  <button
+                    type="button"
+                    class="flex flex-col items-center gap-1 text-[#4a5565] hover:text-[#191a1d]"
+                    data-testid="account-signin-entry"
+                    @click="goSignIn"
+                  >
+                    <span
+                      class="flex h-10 w-10 items-center justify-center rounded-full bg-[#fff7e6] text-[#e8a317] text-[18px]"
+                      aria-hidden="true"
+                      >✓</span
+                    >
+                    <span class="text-[12px] leading-4">{{ t('a8f9884.entry') }}</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -146,19 +159,34 @@
             <div
               class="border border-[#e5e7eb] rounded-none flex flex-col items-start px-[17px] py-[33px]"
             >
-              <div class="flex gap-4 items-center justify-center w-full">
-                <span
-                  class="font-['Noto_Sans_SC:Regular',sans-serif] text-[14px] leading-5 text-[#4a5565]"
-                  >{{ t('96a0d248.b97575') }}</span
+              <div class="flex gap-4 items-center justify-between w-full">
+                <div class="flex gap-4 items-center justify-center">
+                  <span
+                    class="font-['Noto_Sans_SC:Regular',sans-serif] text-[14px] leading-5 text-[#4a5565]"
+                    >{{ t('96a0d248.b97575') }}</span
+                  >
+                  <USkeleton v-if="loadingInfo" class="h-9 w-20" />
+                  <span
+                    v-else
+                    class="font-['Inter',sans-serif] font-medium text-[36px] leading-[36px] text-[#191a1d]"
+                    data-testid="point-total"
+                  >
+                    {{ pointTotal }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="flex flex-col items-center gap-1 text-[#4a5565]"
+                  data-testid="account-signin-entry-h5"
+                  @click="goSignIn"
                 >
-                <USkeleton v-if="loadingInfo" class="h-9 w-20" />
-                <span
-                  v-else
-                  class="font-['Inter',sans-serif] font-medium text-[36px] leading-[36px] text-[#191a1d]"
-                  data-testid="point-total"
-                >
-                  {{ pointTotal }}
-                </span>
+                  <span
+                    class="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff7e6] text-[#e8a317]"
+                    aria-hidden="true"
+                    >✓</span
+                  >
+                  <span class="text-[12px]">{{ t('a8f9884.entry') }}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -239,6 +267,7 @@ definePageMeta({
 })
 
 const router = useRouter()
+const localePath = useLocalePath()
 const { t } = useI18n()
 
 const {
@@ -259,6 +288,10 @@ const {
 function handlePageChange(page: number) {
   pageNo.value = page
   loadList(true)
+}
+
+function goSignIn() {
+  router.push(localePath('/account/sign-in'))
 }
 
 // 当前激活的菜单项
