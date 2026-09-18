@@ -7,6 +7,8 @@
  * - 返回原始 API 响应
  */
 
+import type { IRateListResponse } from '~/types/api/rate'
+
 export interface IRateItem {
   item_id: string
   content: string
@@ -76,7 +78,7 @@ export class RateApiClient {
    *
    * 与小程序 api.item.evaluationList 同源
    */
-  async getRateList(params: IRateListParams): Promise<any> {
+  async getRateList(params: IRateListParams): Promise<IRateListResponse> {
     const { item_id, page, pageSize } = params
     return this.http('/wxapp/order/rate/list', {
       method: 'GET',

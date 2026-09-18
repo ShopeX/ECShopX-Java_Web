@@ -144,6 +144,7 @@
               <BCProductDetailTabs
                 instance-id="desktop"
                 variant="desktop"
+                :item-id="id"
                 :description="product.description"
                 :reviews="productReviews"
                 :reviews-total="productReviewsTotal"
@@ -254,6 +255,7 @@
         <BCProductDetailTabs
           instance-id="mobile"
           variant="mobile"
+          :item-id="id"
           :description="product.description"
           :reviews="productReviews"
           :reviews-total="productReviewsTotal"
@@ -881,7 +883,7 @@ const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
   useRecommendationAddToCart({ mode: 'cart' })
 
 onMounted(async () => {
-  await Promise.all([syncFavoriteStatus(), loadReviews()])
+  await Promise.all([syncFavoriteStatus(), loadReviews('1', '2')])
 })
 
 // BBC 店铺信息（mock，后续对接 API）
