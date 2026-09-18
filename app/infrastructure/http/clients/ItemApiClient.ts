@@ -5,6 +5,7 @@ import type {
   ItemRecommendationCheckoutAddParams,
   ItemRecommendationMatchParams,
 } from '~/types/api/item'
+import { rateApiClient } from './RateApiClient'
 
 /**
  * 商品 HTTP 客户端
@@ -103,8 +104,8 @@ export class ItemApiClient {
       method: 'GET',
       ...(params.distributor_id != null &&
         params.distributor_id !== '' && {
-          query: { distributor_id: params.distributor_id },
-        }),
+        query: { distributor_id: params.distributor_id },
+      }),
       cache: 'default',
     })
   }
@@ -150,21 +151,13 @@ export class ItemApiClient {
   /**
    * 获取商品评价列表（与小程序 api.item.evaluationList 同源）
    *
-   * @param params - 分页 + item_id，可选 rate_type / has_photo
-   * @returns 原始 API 响应（解包后通常为 { list, total_count }）
+   * @deprecated 请使用 rateApiClient.getRateList
    */
   async getItemEvaluationList(params: ItemEvaluationListParams): Promise<any> {
-    const { item_id, page, pageSize, rate_type, has_photo } = params
-    return this.http('/wxapp/goods/items/evaluationList', {
-      method: 'GET',
-      query: {
-        page,
-        pageSize,
-        item_id,
-        ...(rate_type ? { rate_type } : {}),
-        ...(has_photo !== undefined ? { has_photo: has_photo ? '1' : '0' } : {}),
-      },
-      cache: 'default',
+    return rateApiClient.getRateList({
+      item_id: params.item_id,
+      page: params.page,
+      pageSize: params.pageSize,
     })
   }
 
