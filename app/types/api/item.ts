@@ -160,17 +160,8 @@ export interface ItemEvaluationListParams extends PaginationParams {
   has_photo?: boolean
 }
 
-// 商品评价列表响应
-export interface ItemEvaluationListResponse
-  extends PaginationResponse<{
-    rate_id: string
-    user_id: string
-    user_name: string
-    rate_content: string
-    rate_photos?: string[]
-    rate_type: 'good' | 'neutral' | 'bad'
-    created_time: string
-  }> { }
+/** @deprecated 请使用 ~/types/api/rate 中的 IRateListResponse */
+export type ItemEvaluationListResponse = import('./rate').IRateListResponse
 
 // 商品推荐请求参数
 export interface ItemRecommendParams extends PaginationParams {
