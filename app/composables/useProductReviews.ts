@@ -1,115 +1,143 @@
 import { ref } from 'vue'
 import { rateApiClient } from '~/infrastructure/http/clients/RateApiClient'
+import type { IRateListItem, IRateListResponse } from '~/types/api/rate'
 import { logger } from '~/utils/log'
 
 export interface ProductReviewItem {
   id: string
   userName: string
+  avatar: string
   content: string
   photos: string[]
+  star: number
   rateType: 'good' | 'neutral' | 'bad'
+  itemSpecDesc: string
   createdTime: string
 }
 
-function parseRatePhotos(record: Record<string, unknown>): string[] {
-  if (Array.isArray(record.rate_photos)) {
-    return record.rate_photos.map((photo) => String(photo))
-  }
-
-  const ratePic = record.rate_pic
+function parseRatePhotos(item: IRateListItem): string[] {
+  const ratePic = item.rate_pic
   if (typeof ratePic === 'string' && ratePic.trim()) {
     return ratePic.split(',').map((photo) => photo.trim()).filter(Boolean)
   }
-
   return []
 }
 
-function mapStarToRateType(star: unknown): ProductReviewItem['rateType'] {
-  const value = Number(star)
-  if (!Number.isFinite(value)) return 'good'
-  if (value <= 2) return 'bad'
-  if (value === 3) return 'neutral'
+function mapStarToRateType(star: number): ProductReviewItem['rateType'] {
+  if (!Number.isFinite(star)) return 'good'
+  if (star <= 2) return 'bad'
+  if (star === 3) return 'neutral'
   return 'good'
 }
 
-function normalizeReviewList(response: unknown): ProductReviewItem[] {
-  const payload = (response as { list?: unknown[]; data?: { list?: unknown[] } }) ?? {}
-  const list = Array.isArray(payload.list)
-    ? payload.list
-    : Array.isArray(payload.data?.list)
-      ? payload.data.list
-      : []
+function toProductReviewItem(item: IRateListItem, index: number): ProductReviewItem {
+  const star = Number(item.star ?? 0)
+  return {
+    id: String(item.rate_id ?? `review-${index}`),
+    userName: String(item.username ?? ''),
+    avatar: String(item.avatar ?? ''),
+    content: String(item.content ?? ''),
+    photos: parseRatePhotos(item),
+    star: Number.isFinite(star) ? star : 0,
+    rateType: mapStarToRateType(star),
+    itemSpecDesc: String(item.item_spec_desc ?? ''),
+    createdTime: String(item.created ?? ''),
+  }
+}
+
+function normalizeReviewList(response: IRateListResponse | { data?: IRateListResponse }): ProductReviewItem[] {
+  const payload = (response as IRateListResponse).list
+    ? (response as IRateListResponse)
+    : (response as { data?: IRateListResponse }).data
+
+  const list = Array.isArray(payload?.list) ? payload.list : []
 
   return list
-    .map((item, index) => {
-      const record = item as Record<string, unknown>
-      const rateType = record.rate_type as ProductReviewItem['rateType']
-      return {
-        id: String(record.rate_id ?? record.id ?? `review-${index}`),
-        userName: String(record.username ?? record.user_name ?? ''),
-        content: String(record.content ?? record.rate_content ?? ''),
-        photos: parseRatePhotos(record),
-        rateType:
-          rateType === 'neutral' || rateType === 'bad' ? rateType : mapStarToRateType(record.star),
-        createdTime: String(record.created_time ?? record.created ?? ''),
-      }
-    })
+    .map((item, index) => toProductReviewItem(item, index))
     .filter((item) => item.content || item.photos.length > 0)
 }
 
-function normalizeReviewTotal(response: unknown, listLength: number): number {
-  const payload = response as {
-    total_count?: number
-    total?: number
-    pager?: { total?: number }
-    data?: {
-      total_count?: number
-      total?: number
-      pager?: { total?: number }
-    }
+function normalizeReviewTotal(
+  response: IRateListResponse | { data?: IRateListResponse },
+  listLength: number
+): number {
+  const payload = (response as IRateListResponse).total_count != null
+    ? (response as IRateListResponse)
+    : (response as { data?: IRateListResponse }).data
+
+  const parsed = Number(payload?.total_count)
+  if (Number.isFinite(parsed) && parsed >= 0) {
+    return parsed
   }
 
-  const total =
-    payload.total_count ??
-    payload.data?.total_count ??
-    payload.total ??
-    payload.pager?.total ??
-    payload.data?.total ??
-    payload.data?.pager?.total
-
-  return typeof total === 'number' ? total : listLength
+  return listLength
 }
 
-export function useProductReviews(itemId: string) {
+interface LoadReviewsOptions {
+  append?: boolean
+}
+
+export function useProductReviews(itemId: MaybeRefOrGetter<string>) {
   const reviews = ref<ProductReviewItem[]>([])
   const total = ref(0)
   const loading = ref(false)
   const loaded = ref(false)
 
-  const loadReviews = async (page = '1', pageSize = '10') => {
-    if (!itemId || import.meta.server) {
+  const resolvedItemId = computed(() => toValue(itemId))
+
+  const hasMore = computed(() => reviews.value.length < total.value)
+
+  const loadReviews = async (
+    page = '1',
+    pageSize = '10',
+    options: LoadReviewsOptions = {}
+  ) => {
+    const currentItemId = resolvedItemId.value
+    if (!currentItemId || import.meta.server) {
       return
     }
 
     loading.value = true
     try {
       const response = await rateApiClient.getRateList({
-        item_id: itemId,
+        item_id: currentItemId,
         page,
         pageSize,
       })
       const list = normalizeReviewList(response)
-      reviews.value = list
-      total.value = normalizeReviewTotal(response, list.length)
+      const nextTotal = normalizeReviewTotal(response, list.length)
+
+      if (options.append) {
+        const existingIds = new Set(reviews.value.map((item) => item.id))
+        reviews.value = [
+          ...reviews.value,
+          ...list.filter((item) => !existingIds.has(item.id)),
+        ]
+      } else {
+        reviews.value = list
+      }
+
+      total.value = nextTotal
       loaded.value = true
     } catch (error) {
       logger.warn('[product-detail] load reviews failed', error)
-      reviews.value = []
-      total.value = 0
+      if (!options.append) {
+        reviews.value = []
+        total.value = 0
+      }
       loaded.value = true
     } finally {
       loading.value = false
     }
+  }
+
+  const loadMoreReviews = async (pageSize = '10') => {
+    if (loading.value || !hasMore.value) {
+      return
+    }
+
+    const nextPage = String(Math.ceil(reviews.value.length / Number(pageSize)) + 1)
+    await loadReviews(nextPage, pageSize, { append: true })
   }
 
   return {
@@ -117,6 +145,8 @@ export function useProductReviews(itemId: string) {
     total,
     loading,
     loaded,
+    hasMore,
     loadReviews,
+    loadMoreReviews,
   }
 }

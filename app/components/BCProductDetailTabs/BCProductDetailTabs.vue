@@ -43,49 +43,20 @@
         </div>
 
         <div v-else-if="displayedReviews.length" class="flex flex-col">
-          <article
+          <BCProductReviewItem
             v-for="review in displayedReviews"
             :key="review.id"
-            class="flex flex-col gap-3 border-b border-[#e5e5e5] py-5"
-          >
-            <div class="flex items-center gap-2">
-              <div
-                class="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e5e5e5]"
-              >
-                <UIcon name="i-heroicons-user" class="size-5 text-[#4a5565]" />
-              </div>
-              <p class="text-sm leading-5 text-[#364153]">
-                {{ review.userName || $t('464b6330.d9c4a6') }}
-              </p>
-            </div>
-
-            <p class="text-sm leading-5 text-[#364153]">
-              {{ review.content }}
-            </p>
-
-            <div v-if="review.photos.length" class="flex flex-wrap gap-3">
-              <div
-                v-for="(photo, photoIndex) in review.photos"
-                :key="`${review.id}-${photoIndex}`"
-                class="size-20 overflow-hidden"
-              >
-                <img
-                  :src="photo"
-                  :alt="$t('2d7e67bc.b5735e', { index: photoIndex + 1 })"
-                  class="size-full object-cover"
-                />
-              </div>
-            </div>
-          </article>
+            :review="review"
+          />
 
           <div
-            v-if="showAllReviewsButton"
+            v-if="showMoreReviewsButton"
             class="flex items-center justify-center py-5"
           >
             <button
               type="button"
               class="flex items-center gap-1 border border-[#e5e5e5] px-8 py-2.5 text-sm leading-5 text-[#4a5565] transition-colors hover:border-[#191a1d] hover:text-[#191a1d]"
-              @click="showAllReviews = true"
+              @click="reviewsModalOpen = true"
             >
               <span>{{ $t('464b6330.c5d8f2') }}</span>
               <UIcon name="i-heroicons-chevron-right" class="size-4" />
@@ -116,10 +87,17 @@
         />
       </section>
     </div>
+
+    <BCProductReviewsModal
+      v-model="reviewsModalOpen"
+      :item-id="itemId"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+import BCProductReviewItem from '~/components/BCProductReviewItem/BCProductReviewItem.vue'
+import BCProductReviewsModal from '~/components/BCProductReviewsModal/BCProductReviewsModal.vue'
 import type { ProductReviewItem } from '~/composables/useProductReviews'
 import {
   useProductDetailTabs,
@@ -127,6 +105,7 @@ import {
 } from '~/composables/useProductDetailTabs'
 
 interface Props {
+  itemId: string
   description: string
   reviews: ProductReviewItem[]
   reviewsTotal: number
@@ -139,7 +118,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   reviewsLoading: false,
   variant: 'desktop',
-  previewCount: 3,
+  previewCount: 2,
 })
 
 const { t } = useI18n()
@@ -149,17 +128,17 @@ const sectionIds = computed(() => ({
   details: `pdp-section-details-${props.instanceId}`,
 }))
 
-const showAllReviews = ref(false)
+const reviewsModalOpen = ref(false)
 
-const displayedReviews = computed(() => {
-  if (showAllReviews.value) {
-    return props.reviews
+const displayedReviews = computed(() => props.reviews.slice(0, props.previewCount))
+
+const showMoreReviewsButton = computed(() => {
+  if (props.reviewsTotal > props.previewCount) {
+    return true
   }
-  return props.reviews.slice(0, props.previewCount)
-})
 
-const showAllReviewsButton = computed(() => {
-  return !showAllReviews.value && props.reviewsTotal > props.previewCount
+  // 预览条数已满时也展示入口（兼容 total_count 未准确返回的场景）
+  return props.reviews.length >= props.previewCount && props.reviews.length > 0
 })
 
 const stickyTop = 'calc(var(--layout-header-height, 68px))'
