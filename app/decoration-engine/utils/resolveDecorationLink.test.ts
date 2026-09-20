@@ -69,6 +69,25 @@ test('resolveHref maps regactivity linkPage to registration page', () => {
   assert.equal(href, '/zh-CN/registration/56')
 })
 
+test('resolveHref maps admin memberSign page to account sign-in', () => {
+  assert.equal(
+    resolver.resolveHref({
+      linkType: 0,
+      linkPage: 'link',
+      id: 'memberSign',
+      title: '会员签到',
+    }),
+    '/zh-CN/account/sign-in'
+  )
+  assert.equal(
+    resolver.resolveHref({
+      linkType: 0,
+      linkPage: 'memberSign',
+    }),
+    '/zh-CN/account/sign-in'
+  )
+})
+
 test('resolveHref supports external links', () => {
   const href = resolver.resolveHref({
     linkType: 1,
