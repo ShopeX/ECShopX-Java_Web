@@ -172,14 +172,14 @@ function specItemContainsValue(item: ProductSpecItem, specValueId: number): bool
 }
 
 /**
- * 判断规格值在 spec_items 中是否存在可售 SKU。
- * 任一包含该规格值且 store > 0 的 SKU 即视为有货（不受其它维度当前选中项影响）。
+ * 判断规格值在当前选中组合下是否可售。
+ * 会结合其它维度已选规格，仅当存在包含「候选值 + 已选值」且 store > 0 的 SKU 时视为有货。
  */
 export function isSpecValueInStock(
   data: ProductSkuData | null | undefined,
-  _specs: ProductSpec[],
-  _selectedSpecs: Record<string, number>,
-  _specName: string,
+  specs: ProductSpec[],
+  selectedSpecs: Record<string, number>,
+  specName: string,
   specValueId: number
 ): boolean {
   if (!data) return false
@@ -193,9 +193,22 @@ export function isSpecValueInStock(
     return resolveSpecItemStore({ store: data.store }) > 0
   }
 
-  return specItems.some(
-    (item) => specItemContainsValue(item, specValueId) && resolveSpecItemStore(item) > 0
-  )
+  const requiredValueIds = [specValueId]
+
+  specs.forEach((spec) => {
+    if (spec.spec_name === specName) return
+
+    const selectedId = selectedSpecs[spec.spec_name]
+    if (selectedId !== undefined) {
+      requiredValueIds.push(selectedId)
+    }
+  })
+
+  return specItems.some((item) => {
+    if (resolveSpecItemStore(item) <= 0) return false
+
+    return requiredValueIds.every((valueId) => specItemContainsValue(item, valueId))
+  })
 }
 
 export function resolveProductStock(
