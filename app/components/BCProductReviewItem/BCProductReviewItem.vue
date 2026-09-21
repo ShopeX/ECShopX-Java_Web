@@ -17,7 +17,10 @@
         <p class="text-sm leading-5 text-[#364153]">
           {{ review.userName || $t('464b6330.d9c4a6') }}
         </p>
-        <div v-if="showMeta" class="mt-1 flex flex-wrap items-center gap-2 text-xs leading-4 text-[#8f99aa]">
+        <div
+          v-if="showMeta"
+          class="mt-1 flex flex-wrap items-center gap-2 text-xs leading-4 text-[#8f99aa]"
+        >
           <div v-if="review.star > 0" class="flex items-center gap-0.5">
             <UIcon
               v-for="starIndex in 5"
@@ -66,27 +69,19 @@
       </div>
     </div>
 
-    <div
-      v-if="expanded"
-      class="rounded bg-[#f7f7f7] px-4 py-3"
-    >
+    <div v-if="expanded" class="rounded bg-[#f7f7f7] px-4 py-3">
       <div v-if="repliesLoading" class="text-sm leading-5 text-[#8f99aa]">
         {{ $t('464b6330.26b5bd') }}
       </div>
       <div v-else-if="replies.length" class="flex flex-col gap-3">
-        <div
+        <p
           v-for="reply in replies"
           :key="reply.id"
-          class="text-sm leading-5"
+          class="text-sm leading-5 text-[#666666]"
         >
-          <span
-            class="font-medium"
-            :class="reply.isSeller ? 'text-[#e1251b]' : 'text-[#364153]'"
-          >
-            {{ formatReplyLabel(reply) }}
-          </span>
-          <span class="text-[#666666]">{{ reply.content }}</span>
-        </div>
+          <span class="text-[#8f99aa]">{{ formatReplyLabel(reply) }}</span>
+          <span>{{ reply.content }}</span>
+        </p>
       </div>
       <div v-else class="text-sm leading-5 text-[#8f99aa]">
         {{ $t('464b6330.f3a8c2') }}
@@ -113,10 +108,12 @@ const props = withDefaults(defineProps<Props>(), {
 
 const { t } = useI18n()
 
-const { replies, loading: repliesLoading, expanded, toggleReplies } = useProductReviewReplies(
-  props.review.id,
-  props.itemId || undefined
-)
+const {
+  replies,
+  loading: repliesLoading,
+  expanded,
+  toggleReplies,
+} = useProductReviewReplies(props.review.id, props.itemId || undefined)
 
 const formattedDate = computed(() => {
   const timestamp = Number(props.review.createdTime)
