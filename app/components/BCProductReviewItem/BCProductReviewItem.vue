@@ -74,11 +74,7 @@
         {{ $t('464b6330.26b5bd') }}
       </div>
       <div v-else-if="replies.length" class="flex flex-col gap-3">
-        <p
-          v-for="reply in replies"
-          :key="reply.id"
-          class="text-sm leading-5 text-[#666666]"
-        >
+        <p v-for="reply in replies" :key="reply.id" class="text-sm leading-5 text-[#666666]">
           <span class="text-[#8f99aa]">{{ formatReplyLabel(reply) }}</span>
           <span>{{ reply.content }}</span>
         </p>
