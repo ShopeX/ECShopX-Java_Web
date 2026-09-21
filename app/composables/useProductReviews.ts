@@ -13,6 +13,7 @@ export interface ProductReviewItem {
   rateType: 'good' | 'neutral' | 'bad'
   itemSpecDesc: string
   createdTime: string
+  replyCount: number
 }
 
 function parseRatePhotos(item: IRateListItem): string[] {
@@ -21,6 +22,20 @@ function parseRatePhotos(item: IRateListItem): string[] {
     return ratePic.split(',').map((photo) => photo.trim()).filter(Boolean)
   }
   return []
+}
+
+function parseReplyCount(item: IRateListItem): number {
+  const replyCount = Number(item.reply?.total_count ?? 0)
+  if (Number.isFinite(replyCount) && replyCount > 0) {
+    return replyCount
+  }
+
+  const isReply = item.is_reply
+  if (isReply === true || isReply === 1 || isReply === '1' || isReply === 'true') {
+    return 1
+  }
+
+  return 0
 }
 
 function mapStarToRateType(star: number): ProductReviewItem['rateType'] {
@@ -42,6 +57,7 @@ function toProductReviewItem(item: IRateListItem, index: number): ProductReviewI
     rateType: mapStarToRateType(star),
     itemSpecDesc: String(item.item_spec_desc ?? ''),
     createdTime: String(item.created ?? ''),
+    replyCount: parseReplyCount(item),
   }
 }
 

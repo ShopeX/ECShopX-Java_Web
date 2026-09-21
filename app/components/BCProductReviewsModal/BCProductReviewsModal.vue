@@ -40,6 +40,7 @@
                 v-for="review in reviews"
                 :key="review.id"
                 :review="review"
+                :item-id="itemId"
                 show-meta
               />
 

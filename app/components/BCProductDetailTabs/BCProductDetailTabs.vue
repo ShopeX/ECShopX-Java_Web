@@ -47,6 +47,7 @@
             v-for="review in displayedReviews"
             :key="review.id"
             :review="review"
+            :item-id="itemId"
           />
 
           <div

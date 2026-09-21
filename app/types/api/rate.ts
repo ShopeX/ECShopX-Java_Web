@@ -36,3 +36,31 @@ export interface IRateListResponse {
   list: IRateListItem[]
   total_count: number
 }
+
+/** 评价回复（GET /wxapp/order/replyRate/list） */
+export interface IReplyRateListItem {
+  reply_id: number | string
+  rate_id?: number | string
+  company_id?: number | string
+  user_id?: number | string
+  operator_id?: number | string
+  content?: string
+  content_len?: number
+  /** seller：卖家/管理员；buyer：买家 */
+  role?: string
+  username?: string
+  created?: number
+  unionid?: string
+}
+
+export interface IReplyRateListResponse {
+  list: IReplyRateListItem[]
+  total_count: number
+}
+
+export interface IReplyRateListParams {
+  rate_id: string
+  item_id?: string
+  page?: string
+  pageSize?: string
+}
