@@ -33,9 +33,24 @@
       </div>
     </div>
 
-    <p class="text-sm leading-5 text-[#364153]">
-      {{ review.content }}
-    </p>
+    <div class="flex items-start justify-between gap-4">
+      <p class="min-w-0 flex-1 text-sm leading-5 text-[#364153]">
+        {{ review.content }}
+      </p>
+      <button
+        v-if="review.replyCount > 0"
+        type="button"
+        class="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm leading-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
+        @click="toggleReplies"
+      >
+        <span>{{ $t('464b6330.b8e4f1') }} {{ review.replyCount }}</span>
+        <UIcon
+          name="i-heroicons-chevron-down"
+          class="size-4 transition-transform"
+          :class="expanded ? 'rotate-180' : ''"
+        />
+      </button>
+    </div>
 
     <div v-if="review.photos.length" class="flex flex-wrap gap-3">
       <div
@@ -50,20 +65,58 @@
         />
       </div>
     </div>
+
+    <div
+      v-if="expanded"
+      class="rounded bg-[#f7f7f7] px-4 py-3"
+    >
+      <div v-if="repliesLoading" class="text-sm leading-5 text-[#8f99aa]">
+        {{ $t('464b6330.26b5bd') }}
+      </div>
+      <div v-else-if="replies.length" class="flex flex-col gap-3">
+        <div
+          v-for="reply in replies"
+          :key="reply.id"
+          class="text-sm leading-5"
+        >
+          <span
+            class="font-medium"
+            :class="reply.isSeller ? 'text-[#e1251b]' : 'text-[#364153]'"
+          >
+            {{ formatReplyLabel(reply) }}
+          </span>
+          <span class="text-[#666666]">{{ reply.content }}</span>
+        </div>
+      </div>
+      <div v-else class="text-sm leading-5 text-[#8f99aa]">
+        {{ $t('464b6330.f3a8c2') }}
+      </div>
+    </div>
   </article>
 </template>
 
 <script setup lang="ts">
 import type { ProductReviewItem } from '~/composables/useProductReviews'
+import type { ProductReviewReplyItem } from '~/composables/useProductReviewReplies'
+import { useProductReviewReplies } from '~/composables/useProductReviewReplies'
 
 interface Props {
   review: ProductReviewItem
+  itemId?: string
   showMeta?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  itemId: '',
   showMeta: false,
 })
+
+const { t } = useI18n()
+
+const { replies, loading: repliesLoading, expanded, toggleReplies } = useProductReviewReplies(
+  props.review.id,
+  props.itemId || undefined
+)
 
 const formattedDate = computed(() => {
   const timestamp = Number(props.review.createdTime)
@@ -76,4 +129,13 @@ const formattedDate = computed(() => {
   const day = String(date.getDate()).padStart(2, '0')
   return `${month}-${day}`
 })
+
+function formatReplyLabel(reply: ProductReviewReplyItem): string {
+  if (reply.isSeller) {
+    return `${t('464b6330.a6d2e8')}：`
+  }
+
+  const name = reply.userName || t('464b6330.d9c4a6')
+  return `${name}：`
+}
 </script>
