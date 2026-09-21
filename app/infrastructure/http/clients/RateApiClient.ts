@@ -7,7 +7,11 @@
  * - 返回原始 API 响应
  */
 
-import type { IRateListResponse } from '~/types/api/rate'
+import type {
+  IRateListResponse,
+  IReplyRateListParams,
+  IReplyRateListResponse,
+} from '~/types/api/rate'
 
 export interface IRateItem {
   item_id: string
@@ -86,6 +90,24 @@ export class RateApiClient {
         page,
         pageSize,
         item_id,
+      },
+      cache: 'default',
+    })
+  }
+
+  /**
+   * 获取评价回复列表
+   * GET /wxapp/order/replyRate/list
+   */
+  async getReplyRateList(params: IReplyRateListParams): Promise<IReplyRateListResponse> {
+    const { rate_id, item_id, page, pageSize } = params
+    return this.http('/wxapp/order/replyRate/list', {
+      method: 'GET',
+      query: {
+        rate_id,
+        page,
+        pageSize,
+        ...(item_id ? { item_id } : {}),
       },
       cache: 'default',
     })
