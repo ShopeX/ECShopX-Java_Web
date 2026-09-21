@@ -51,7 +51,9 @@ test('sign-in page uses account shell and core modules', () => {
   assert.match(pageSource, /:disabled="!canSign"/)
   assert.match(pageSource, /v-if="activity"/)
   assert.match(pageSource, /data-testid="signin-success-modal"/)
-  assert.doesNotMatch(pageSource, /signin-reminder/)
+  assert.match(pageSource, /data-testid="signin-reminder"/)
+  assert.match(pageSource, /data-testid="signin-reminder-h5"/)
+  assert.match(pageSource, /setReminderEnabled/)
   assert.match(pageSource, /checkAuth\(\{ redirectToLogin: true \}\)/)
 })
 
@@ -95,4 +97,12 @@ test('api client uses Vshop member-signin paths', () => {
   assert.match(clientSource, /\$\{BASE\}\/activity\/progress/)
   assert.match(clientSource, /\$\{BASE\}\/records/)
   assert.match(clientSource, /\$\{BASE\}\/rewards/)
+  assert.match(clientSource, /\$\{BASE\}\/reminder/)
+})
+
+test('composable exposes reminder load and toggle', () => {
+  assert.match(composableSource, /loadReminder/)
+  assert.match(composableSource, /setReminderEnabled/)
+  assert.match(composableSource, /reminderEnabled/)
+  assert.match(composableSource, /Notification\.requestPermission/)
 })
