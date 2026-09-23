@@ -1,10 +1,10 @@
 <template>
-  <div class="bg-white min-h-screen pb-32 lg:pb-16 pt-4 lg:pt-8 px-4 lg:px-32">
+  <div class="bg-white min-h-screen pb-32 lg:pb-16 pt-4 lg:pt-8 px-4 lg:px-[120px]">
     <div
-      class="flex flex-col lg:flex-row gap-8 lg:gap-32 items-start justify-center max-w-[1400px] mx-auto"
+      class="flex flex-col lg:flex-row gap-8 lg:gap-20 items-start justify-center max-w-[1440px] mx-auto"
     >
       <!-- 左侧：配送信息、优惠券、积分、发票 -->
-      <div class="w-full lg:flex-1 flex flex-col gap-8 lg:gap-16 min-w-0">
+      <div class="w-full lg:flex-1 flex flex-col gap-8 lg:gap-2 min-w-0">
         <!-- 配送信息 -->
         <div class="bg-white flex flex-col gap-4 p-4 lg:p-6">
           <h3 class="text-base font-medium text-[#101828] leading-5">
@@ -226,6 +226,9 @@
           </template>
         </div>
 
+        <!-- 收货地址下边框 -->
+        <div class="mx-4 lg:mx-6 h-px bg-[rgba(0,0,0,0.1)]"></div>
+
         <!-- 优惠券 -->
         <div class="bg-white flex flex-col gap-4 p-4 lg:p-6">
           <div class="flex items-center justify-between">
@@ -248,6 +251,9 @@
             </button>
           </div>
         </div>
+
+        <!-- 优惠券下边框 -->
+        <div class="mx-4 lg:mx-6 h-px bg-[rgba(0,0,0,0.1)]"></div>
 
         <!-- 积分抵扣 -->
         <div class="bg-white flex flex-col gap-4 p-4 lg:p-6 mb-4 lg:mb-6 rounded-md">
@@ -371,7 +377,7 @@
 
       <!-- 右侧：订单摘要 (PC 显示，H5 隐藏) -->
       <div
-        class="hidden lg:flex lg:self-start lg:sticky lg:top-[calc(var(--layout-header-height,68px)+20px)] w-[320px] shrink-0 h-fit bg-white flex-col gap-8 p-6"
+        class="hidden lg:flex lg:self-start lg:sticky lg:top-[calc(var(--layout-header-height,68px)+20px)] w-[420px] shrink-0 h-fit bg-white flex-col gap-8 p-6"
       >
         <!-- 商品数量 -->
         <div class="flex items-center gap-2">
@@ -380,6 +386,9 @@
             $t('ee3264ed.26b6eb', { count: itemCount })
           }}</span>
         </div>
+
+        <!-- 商品模块上边框 -->
+        <div class="h-px bg-[rgba(0,0,0,0.1)]"></div>
 
         <!-- 商品列表 -->
         <div v-if="isCheckoutSummaryReady" class="flex flex-col gap-4">
@@ -393,9 +402,20 @@
             </div>
             <div class="flex-1 flex flex-col gap-1 min-w-0">
               <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
-              <h4 class="text-sm font-medium text-[#101828] leading-5 truncate">
-                {{ item.productName }}
-              </h4>
+              <div class="flex items-center gap-2 min-w-0">
+                <h4 class="flex-1 min-w-0 text-sm font-medium text-[#101828] leading-5 truncate">
+                  {{ item.productName }}
+                </h4>
+                <button
+                  v-if="item.isCheckoutRecommendation"
+                  type="button"
+                  class="shrink-0 text-xs leading-4 text-[#4a5565] underline hover:text-red-600 disabled:opacity-50"
+                  :disabled="removingRecommendationItemId === item.productId"
+                  @click="handleRemoveCheckoutRecommendation(item.productId)"
+                >
+                  {{ $t('9864a2ba.2f4aad') }}
+                </button>
+              </div>
               <div
                 v-if="item.specName"
                 class="flex flex-col gap-0.5 text-xs text-[#364153] leading-4"
@@ -430,6 +450,9 @@
             </div>
           </div>
         </div>
+
+        <!-- 商品模块下边框 -->
+        <div class="h-px bg-[rgba(0,0,0,0.1)]"></div>
 
         <!-- 价格明细 -->
         <div class="flex flex-col gap-4">
@@ -497,9 +520,20 @@
             </div>
             <div class="flex-1 flex flex-col gap-1 min-w-0">
               <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
-              <h4 class="text-sm font-medium text-[#101828] leading-5 truncate">
-                {{ item.productName }}
-              </h4>
+              <div class="flex items-center gap-2 min-w-0">
+                <h4 class="flex-1 min-w-0 text-sm font-medium text-[#101828] leading-5 truncate">
+                  {{ item.productName }}
+                </h4>
+                <button
+                  v-if="item.isCheckoutRecommendation"
+                  type="button"
+                  class="shrink-0 text-xs leading-4 text-[#4a5565] underline hover:text-red-600 disabled:opacity-50"
+                  :disabled="removingRecommendationItemId === item.productId"
+                  @click="handleRemoveCheckoutRecommendation(item.productId)"
+                >
+                  {{ $t('9864a2ba.2f4aad') }}
+                </button>
+              </div>
               <div
                 v-if="item.specName"
                 class="flex flex-col gap-0.5 text-xs text-[#364153] leading-4"
@@ -622,7 +656,6 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
 import { useCheckout } from '~/composables/useCheckout'
-import { useCart } from '~/composables/useCart'
 import { useRegion } from '~/composables/useRegion'
 import BCAddressModal from '~/components/BCAddressModal/BCAddressModal.vue'
 import BCCouponSelector from '~/components/BCCouponSelector/BCCouponSelector.vue'
@@ -634,10 +667,7 @@ import type { IAddressFormData } from '~/composables/useAddress'
 import { ECCheckbox } from '~/components/ECCheckbox'
 import { ECSelect } from '~/components/ECSelect'
 import { paymentApiClient } from '~/infrastructure/http/clients'
-import {
-  normalizeRecommendationItemIds,
-  resolveRecommendationMainItemId,
-} from '~/utils/normalizeRecommendationItemIds'
+import { normalizeRecommendationItemIds } from '~/utils/normalizeRecommendationItemIds'
 
 definePageMeta({
   layout: 'default',
@@ -663,7 +693,6 @@ onMounted(() => {
   })
 })
 
-const { cartUI, items } = useCart()
 const {
   loading,
   initialAddressesLoading,
@@ -696,6 +725,9 @@ const {
   toggleUseFullPoint,
   calculateOrderAmount,
   addRecommendationToCheckout,
+  removeRecommendationFromCheckout,
+  checkoutRecommendationMainItemIds,
+  removingRecommendationItemId,
   createOrder,
 } = useCheckout()
 
@@ -755,22 +787,19 @@ const selectedItems = computed(() => {
 
 const checkoutInitialized = ref(false)
 
-const checkoutMainItemIds = computed(() => {
-  const calcItems = checkoutItems.value
-  if (calcItems.length > 0) {
-    return normalizeRecommendationItemIds(calcItems.map(resolveRecommendationMainItemId))
-  }
-
-  return normalizeRecommendationItemIds(
-    items.value.filter((item) => item.selected).map(resolveRecommendationMainItemId)
-  )
-})
+const checkoutRecommendationExcludeItemIds = computed(() =>
+  normalizeRecommendationItemIds(checkoutItems.value.map((item) => item.productId))
+)
 
 const { products: recommendedProducts, visible: recommendationsVisible, reload: reloadRecommendations } =
   useProductRecommendations({
     scene: 'checkout',
-    mainItemIds: checkoutMainItemIds,
-    enabled: computed(() => checkoutInitialized.value && checkoutMainItemIds.value.length > 0),
+    mainItemIds: checkoutRecommendationMainItemIds,
+    excludeItemIds: checkoutRecommendationExcludeItemIds,
+    enabled: computed(
+      () =>
+        checkoutInitialized.value && checkoutRecommendationMainItemIds.value.length > 0
+    ),
   })
 
 const isCheckoutSummaryReady = computed(() => checkoutItems.value.length > 0)
@@ -849,6 +878,13 @@ function formatSpec(specString: string): string[] {
     .split(/[,，]/)
     .map((s) => s.trim().replace(/([:：])\s*/g, '$1 '))
     .filter(Boolean)
+}
+
+async function handleRemoveCheckoutRecommendation(productId: string) {
+  const success = await removeRecommendationFromCheckout(productId)
+  if (success) {
+    await reloadRecommendations()
+  }
 }
 
 // 运费显示文本（useCheckout 已在运费为 0 时返回翻译文案）
