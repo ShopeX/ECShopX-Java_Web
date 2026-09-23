@@ -181,34 +181,6 @@ export interface ItemRecommendationMatchParams {
   exclude_item_ids?: number[]
 }
 
-export interface ItemRecommendationCheckoutItem {
-  item_id: number
-  num: number
-  activity_type?: string
-}
-
-export interface ItemRecommendationCheckoutAddParams {
-  order_type: string
-  distributor_id: number
-  items: ItemRecommendationCheckoutItem[]
-  main_item_id: number
-  recommend_item_id: number
-  num?: number
-  client_request_id?: string
-  cart_type?: string
-  receipt_type?: string
-  not_use_coupon?: number
-  coupon_discount?: string
-  point_use?: number
-  receiver_name?: string
-  receiver_mobile?: string
-  receiver_state?: string
-  receiver_city?: string
-  receiver_district?: string
-  receiver_address?: string
-  pickup_location?: string
-}
-
 // 商品收藏相关类型
 export interface ItemFavParams {
   item_id: string

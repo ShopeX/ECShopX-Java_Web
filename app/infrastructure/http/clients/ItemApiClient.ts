@@ -2,7 +2,6 @@ import type {
   IItemListParams,
   IItemDetailParams,
   ItemEvaluationListParams,
-  ItemRecommendationCheckoutAddParams,
   ItemRecommendationMatchParams,
 } from '~/types/api/item'
 import { rateApiClient } from './RateApiClient'
@@ -214,18 +213,6 @@ export class ItemApiClient {
     })
   }
 
-  /**
-   * 结算页推荐商品加购并重算
-   */
-  async checkoutAddRecommendation(params: ItemRecommendationCheckoutAddParams): Promise<any> {
-    return this.http('/wxapp/goods/recommendations/checkout-add', {
-      method: 'POST',
-      body: params,
-      useJson: true,
-      skipErrorCodes: [400, 422],
-      cache: 'default',
-    })
-  }
 }
 
 /**
