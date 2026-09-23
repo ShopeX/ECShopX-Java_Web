@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-white">
     <!-- 页面标题 - 根据 Figma 设计 -->
     <div
-      class="content-stretch flex items-center px-[16px] lg:px-[128px] py-[16px] relative w-full"
+      class="content-stretch flex items-center px-[16px] lg:mx-auto lg:max-w-[1680px] lg:px-[120px] py-[16px] relative w-full"
     >
       <p class="font-['Noto_Sans_SC'] font-medium leading-[48px] text-[24px] text-[#191a1d]">
         {{ t('b4f35314.53754b') }}
@@ -11,7 +11,7 @@
 
     <!-- 购物车内容 -->
     <div
-      class="px-[16px] lg:px-[128px] pt-[32px] pb-0 lg:pb-[64px] bg-white flex flex-col min-h-[calc(100vh-80px)]"
+      class="px-[16px] lg:mx-auto lg:max-w-[1680px] lg:px-[120px] pt-[32px] pb-0 lg:pb-[64px] bg-white flex flex-col min-h-[calc(100vh-80px)]"
     >
       <!-- 加载状态：首次加载或正在加载 -->
       <div v-if="!initialized || loading" class="flex justify-center py-20">
@@ -49,7 +49,7 @@
       <!-- 购物车有商品 -->
       <div
         v-else
-        class="content-stretch flex flex-col lg:flex-row gap-[32px] lg:gap-[128px] items-start justify-center flex-1"
+        class="content-stretch flex flex-col lg:flex-row gap-[32px] lg:gap-[80px] items-start justify-center flex-1"
       >
         <!-- 左侧：商品列表容器 -->
         <div

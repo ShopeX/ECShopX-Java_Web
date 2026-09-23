@@ -39,7 +39,7 @@
     <!-- 商品详情内容：PC 左栏滚动（图+详情），右栏购买区 sticky；推荐区在 flex 行外全宽滚动 -->
     <div v-else-if="rawProductData" class="w-full bg-white">
       <div
-        class="flex w-full flex-col items-start lg:flex-row lg:items-start lg:px-24"
+        class="flex w-full flex-col items-start lg:mx-auto lg:max-w-[1680px] lg:flex-row lg:items-start lg:gap-[50px] lg:px-[120px]"
       >
         <!-- 左栏：缩略图 + 主图 + 商品详情 -->
         <div class="flex w-full min-w-0 flex-1 flex-col lg:flex-row">
@@ -156,9 +156,9 @@
 
         <!-- 右栏：购买信息（PC sticky，对齐购物袋/结算页） -->
         <div
-          class="flex w-full shrink-0 items-center justify-center bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+20px)] lg:w-[504px] lg:self-start lg:px-0"
+          class="flex w-full shrink-0 items-center justify-center bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+20px)] lg:w-[517px] lg:self-start lg:px-0"
         >
-          <div class="flex h-fit w-full flex-col gap-8 px-4 py-6 lg:max-w-[504px] lg:px-16 lg:py-12">
+          <div class="flex h-fit w-full flex-col gap-8 px-4 py-6 lg:max-w-[517px] lg:px-0 lg:py-12">
           <div class="flex w-full flex-col gap-2">
             <BCProductMarketingTags :tags="product.marketingTags" placement="inline" />
 
