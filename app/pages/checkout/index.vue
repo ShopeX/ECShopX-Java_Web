@@ -482,9 +482,19 @@
           <ECCheckbox v-model="agreeTerms" size="sm">
             <span class="text-xs text-[#4a5565] leading-4">
               {{ $t('ee3264ed.6a9b1b') }}
-              <NuxtLink :to="`${localePath('/protocol' as any)}?type=privacy`" class="underline" target="_blank">{{ $t('ee3264ed.cc953a') }}</NuxtLink>
+              <NuxtLink
+                :to="`${localePath('/protocol' as any)}?type=privacy`"
+                class="underline"
+                target="_blank"
+                >{{ $t('ee3264ed.cc953a') }}</NuxtLink
+              >
               {{ $t('ee3264ed.271965') }}
-              <NuxtLink :to="`${localePath('/protocol' as any)}?type=member_register`" class="underline" target="_blank">{{ $t('ee3264ed.970337') }}</NuxtLink>
+              <NuxtLink
+                :to="`${localePath('/protocol' as any)}?type=member_register`"
+                class="underline"
+                target="_blank"
+                >{{ $t('ee3264ed.970337') }}</NuxtLink
+              >
             </span>
           </ECCheckbox>
 
@@ -603,9 +613,19 @@
         <ECCheckbox v-model="agreeTerms" size="sm">
           <span class="text-xs text-[#4a5565] leading-4">
             {{ $t('ee3264ed.6a9b1b') }}
-            <NuxtLink :to="localePath('/protocol?type=privacy')" class="underline" target="_blank">{{ $t('ee3264ed.cc953a') }}</NuxtLink>
+            <NuxtLink
+              :to="localePath('/protocol?type=privacy')"
+              class="underline"
+              target="_blank"
+              >{{ $t('ee3264ed.cc953a') }}</NuxtLink
+            >
             {{ $t('ee3264ed.271965') }}
-            <NuxtLink :to="localePath('/protocol?type=member_register')" class="underline" target="_blank">{{ $t('ee3264ed.970337') }}</NuxtLink>
+            <NuxtLink
+              :to="localePath('/protocol?type=member_register')"
+              class="underline"
+              target="_blank"
+              >{{ $t('ee3264ed.970337') }}</NuxtLink
+            >
           </span>
         </ECCheckbox>
 
@@ -667,8 +687,6 @@ import type { IAddressFormData } from '~/composables/useAddress'
 import { ECCheckbox } from '~/components/ECCheckbox'
 import { ECSelect } from '~/components/ECSelect'
 import { paymentApiClient } from '~/infrastructure/http/clients'
-import { normalizeRecommendationItemIds } from '~/utils/normalizeRecommendationItemIds'
-
 definePageMeta({
   layout: 'default',
   keepalive: false,
@@ -733,9 +751,9 @@ const {
 
 const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
   useRecommendationAddToCart({
-  mode: 'checkout',
-  onCheckoutAdd: (product, payload) => addRecommendationToCheckout(product, payload),
-})
+    mode: 'checkout',
+    onCheckoutAdd: (product, payload) => addRecommendationToCheckout(product, payload),
+  })
 
 // 区域数据（用于门店查询的省/市选择）
 const { regionData, loadRegionData } = useRegion()
@@ -787,20 +805,17 @@ const selectedItems = computed(() => {
 
 const checkoutInitialized = ref(false)
 
-const checkoutRecommendationExcludeItemIds = computed(() =>
-  normalizeRecommendationItemIds(checkoutItems.value.map((item) => item.productId))
-)
-
-const { products: recommendedProducts, visible: recommendationsVisible, reload: reloadRecommendations } =
-  useProductRecommendations({
-    scene: 'checkout',
-    mainItemIds: checkoutRecommendationMainItemIds,
-    excludeItemIds: checkoutRecommendationExcludeItemIds,
-    enabled: computed(
-      () =>
-        checkoutInitialized.value && checkoutRecommendationMainItemIds.value.length > 0
-    ),
-  })
+const {
+  products: recommendedProducts,
+  visible: recommendationsVisible,
+  reload: reloadRecommendations,
+} = useProductRecommendations({
+  scene: 'checkout',
+  mainItemIds: checkoutRecommendationMainItemIds,
+  enabled: computed(
+    () => checkoutInitialized.value && checkoutRecommendationMainItemIds.value.length > 0
+  ),
+})
 
 const isCheckoutSummaryReady = computed(() => checkoutItems.value.length > 0)
 
