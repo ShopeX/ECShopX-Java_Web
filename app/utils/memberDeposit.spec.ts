@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatFenToYuan,
+  fenToYuanLabel,
   parseDepositEnabledFlag,
+  resolveDepositApplyStatusLabel,
   resolveDepositEnabled,
   resolveDepositStatusLabel,
   resolveMonthlySpentFen,
@@ -30,5 +32,15 @@ describe('memberDeposit helpers', () => {
     expect(resolveDepositStatusLabel('failed')).toBe('失败')
     expect(resolveDepositStatusLabel('success')).toBe('')
     expect(resolveDepositStatusLabel('')).toBe('')
+  })
+
+  it('maps deposit refund apply status labels', () => {
+    expect(resolveDepositApplyStatusLabel('pending')).toBe('退款审核中')
+    expect(resolveDepositApplyStatusLabel('refunding')).toBe('退款处理中')
+    expect(resolveDepositApplyStatusLabel('failed')).toBe('退款处理中')
+    expect(resolveDepositApplyStatusLabel('refunded')).toBe('已退')
+    expect(resolveDepositApplyStatusLabel('rejected')).toBe('退款已驳回')
+    expect(resolveDepositApplyStatusLabel('none')).toBe('')
+    expect(fenToYuanLabel(1234)).toBe('¥12.34')
   })
 })

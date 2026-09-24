@@ -390,24 +390,40 @@
       >
         <div class="flex flex-col items-center gap-4 max-w-[400px] w-full text-center">
           <p class="text-[24px] font-medium leading-[36px] text-[#191a1d]">
-            {{ $t('eab46cc2.8f5d9e') }}
+            {{
+              isRechargePayment ? '到账处理中' : $t('eab46cc2.8f5d9e')
+            }}
           </p>
           <span class="text-[16px] font-medium leading-5 text-[#191a1d]">
             {{ selectedMethodName }}
           </span>
           <p class="text-[14px] leading-5 text-[#4a5565]">
-            {{ $t('eab46cc2.e04fae') }}
+            {{
+              isRechargePayment
+                ? '支付完成后储值将自动到账，也可前往充值记录查看进度'
+                : $t('eab46cc2.e04fae')
+            }}
           </p>
           <p class="text-[14px] leading-5 text-[#4a5565]">
             {{ $t('eab46cc2.b7071d') }} {{ remainingTimeText }}
           </p>
-          <button
-            type="button"
-            class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
-            @click="reopenExternalPay"
-          >
-            {{ $t('eab46cc2.970b75') }}
-          </button>
+          <div class="flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
+              @click="reopenExternalPay"
+            >
+              {{ $t('eab46cc2.970b75') }}
+            </button>
+            <NuxtLink
+              v-if="isRechargePayment"
+              :to="resultSecondaryPath"
+              class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
+              data-testid="payment-crediting-records"
+            >
+              查看充值记录
+            </NuxtLink>
+          </div>
         </div>
       </section>
 
@@ -418,10 +434,16 @@
       >
         <div class="w-full max-w-[1440px] flex flex-col gap-4 p-0 lg:p-8 bg-white items-start">
           <p class="text-[24px] font-medium leading-[36px] lg:leading-[48px] text-[#191a1d]">
-            {{ $t('eab46cc2.unconfirmedTitle') }}
+            {{
+              isRechargePayment ? '支付结果确认中' : $t('eab46cc2.unconfirmedTitle')
+            }}
           </p>
           <p class="text-[14px] leading-5 text-[#4a5565]">
-            {{ $t('eab46cc2.unconfirmedDesc') }}
+            {{
+              isRechargePayment
+                ? '如已完成支付，可稍后在充值记录查看到账进度'
+                : $t('eab46cc2.unconfirmedDesc')
+            }}
           </p>
           <div class="flex flex-wrap gap-4">
             <button
@@ -457,10 +479,23 @@
         data-testid="payment-success"
       >
         <div class="w-full max-w-[1440px] flex flex-col gap-8 p-0 lg:p-8 bg-white items-start">
-          <p class="text-[24px] font-medium leading-[48px] text-[#191a1d]">
-            {{ $t('eab46cc2.eb5dc9') }} {{ orderAmountFormatted }}
-          </p>
-          <div class="flex gap-4">
+          <div class="flex flex-col gap-2">
+            <p class="text-[24px] font-medium leading-[48px] text-[#191a1d]">
+              {{
+                isRechargePayment
+                  ? `充值成功 ${orderAmountFormatted}`
+                  : `${$t('eab46cc2.eb5dc9')} ${orderAmountFormatted}`
+              }}
+            </p>
+            <p
+              v-if="isRechargePayment"
+              class="text-[14px] leading-5 text-[#4a5565]"
+              data-testid="payment-recharge-success-desc"
+            >
+              储值已到账，可前往余额页查看最新余额
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-4">
             <NuxtLink
               :to="resultPrimaryPath"
               class="inline-flex items-center justify-center bg-[#0f0f10] text-white px-8 py-4 text-[14px] font-medium leading-5"
@@ -469,6 +504,15 @@
               {{ resultPrimaryLabel }}
             </NuxtLink>
             <NuxtLink
+              v-if="isRechargePayment"
+              :to="resultSecondaryPath"
+              class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
+              data-testid="payment-success-secondary"
+            >
+              查看充值记录
+            </NuxtLink>
+            <NuxtLink
+              v-else
               :to="localePath('/')"
               class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
             >
@@ -907,7 +951,16 @@ async function submitOfflineTransfer() {
       order_id: orderId,
       pay_type: payType,
       pay_channel: payType,
-      return_url: typeof window !== 'undefined' ? `${window.location.origin}${localePath(`/payment?orderId=${orderId}` as any)}` : '',
+      return_url:
+        typeof window !== 'undefined'
+          ? `${window.location.origin}${localePath({
+              path: '/payment',
+              query: {
+                orderId,
+                ...(isRechargePayment.value ? { from: 'recharge' } : {}),
+              },
+            } as any)}`
+          : '',
     })
 
     const voucherUrls: string[] = []

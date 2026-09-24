@@ -49,7 +49,8 @@ describe('member deposit feature (ECX-9887)', () => {
     expect(balancePageSource).toContain('data-testid="recharge-submit"')
     expect(balancePageSource).toContain('data-testid="deposit-note"')
     expect(balancePageSource).toContain('暂未配置充值协议')
-    expect(balancePageSource).toContain('from=recharge')
+    expect(balancePageSource).toContain("from: 'recharge'")
+    expect(balancePageSource).toContain('totalFee')
     expect(balancePageSource).toContain('recharge_rule_id')
     expect(balancePageSource).toContain('我的余额')
     expect(balancePageSource).toContain('会员储值暂未开放')
@@ -78,9 +79,11 @@ describe('member deposit feature (ECX-9887)', () => {
 
   it('adds consumption and recharge record pages', () => {
     expect(consumptionPageSource).toContain('account-deposit-consumption-page')
-    expect(consumptionPageSource).toContain('outcome')
+    expect(consumptionPageSource).toContain('getConsumeOrders')
+    expect(consumptionPageSource).toContain('/account/orders/')
     expect(rechargeRecordsPageSource).toContain('account-deposit-recharge-records-page')
     expect(rechargeRecordsPageSource).toContain('income')
+    expect(rechargeRecordsPageSource).toContain(':enable-refund="true"')
     expect(rechargeRecordsPageSource).toContain('/account/balance')
   })
 
@@ -89,6 +92,11 @@ describe('member deposit feature (ECX-9887)', () => {
     expect(paymentPageSource).toContain('/account/balance')
     expect(paymentPageSource).toContain('/account/deposit/recharge-records')
     expect(paymentPageSource).toContain('data-testid="payment-success-primary"')
+    expect(paymentPageSource).toContain('充值成功')
+    expect(paymentPageSource).toContain('到账处理中')
+    expect(paymentPageSource).toContain('支付结果确认中')
+    expect(paymentPageSource).toContain('data-testid="payment-success-secondary"')
+    expect(paymentPageSource).toContain('data-testid="payment-crediting-records"')
   })
 
   it('supports deposit list and recharge rule id APIs without admin settings', () => {
@@ -96,7 +104,16 @@ describe('member deposit feature (ECX-9887)', () => {
     expect(clientSource).toContain('getRechargeAgreement')
     expect(clientSource).toContain('rechargeNew')
     expect(clientSource).toContain('getDepositList')
+    expect(clientSource).toContain('getConsumeOrders')
+    expect(clientSource).toContain('createRefundApply')
+    expect(clientSource).toContain('cancelRefundApply')
+    expect(clientSource).toContain('getPayEligibility')
     expect(clientSource).toContain('recharge_rule_id')
     expect(clientSource).not.toContain('getDepositSettings')
+  })
+
+  it('loads recharge payment methods with deposit_recharge order_type', () => {
+    expect(balancePageSource).toContain("order_type: 'deposit_recharge'")
+    expect(balancePageSource).toContain('recharge_rule_id')
   })
 })

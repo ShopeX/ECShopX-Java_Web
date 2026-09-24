@@ -47,8 +47,9 @@ const POLL_TIMEOUT_MS = 60 * 1000
 const COUNTDOWN_DEFAULT_MS = POLL_TIMEOUT_MS
 
 function getReturnUrl(): string {
-  if (import.meta.client && typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin
+  if (import.meta.client && typeof window !== 'undefined' && window.location?.href) {
+    // 保留当前 query（如 from=recharge），第三方回跳后仍走充值结果态（F-035）
+    return window.location.href.split('#')[0]
   }
   return ''
 }
@@ -323,6 +324,8 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   const depositBalanceFen = ref<number | null>(null)
   /** F-023：当前店铺不支持储值支付时的提示 */
   const showDepositUnsupportedTip = ref(false)
+  /** 防止 Strict Mode / 路由抖动导致 bootstrap 并发重复请求 */
+  let bootstrapSeq = 0
 
   const hasOrderId = computed(() => !!orderIdValue.value)
   const isDepositSelected = computed(() => isDepositPayType(selectedPayType.value))
@@ -343,6 +346,10 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
 
   /** 订单金额展示（元）；支付接口字段 total_fee 单位固定为分 */
   const orderAmountDisplay = computed(() => {
+    // 储值充值：优先用路由 totalFee（与下单页选定/复用后的应付金额一致）
+    const queryFee = readRechargeQueryFee()
+    if (queryFee != null) return (queryFee / 100).toFixed(2)
+
     const fee =
       orderInfo.value?.total_fee ??
       orderInfo.value?.total_amount ??
@@ -352,6 +359,21 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     const num = Number(fee)
     return (num / 100).toFixed(2)
   })
+
+  function readRechargeQueryFee(): number | null {
+    if (!import.meta.client) return null
+    const route = useRoute()
+    const from = String(route.query.from ?? '')
+      .trim()
+      .toLowerCase()
+    const orderId = String(orderIdValue.value ?? '')
+    const isRecharge = from === 'recharge' || orderId.toUpperCase().startsWith('CZ')
+    if (!isRecharge) return null
+    const feeRaw = route.query.totalFee ?? route.query.total_fee
+    const fee = Number(Array.isArray(feeRaw) ? feeRaw[0] : feeRaw)
+    if (!Number.isFinite(fee) || fee <= 0) return null
+    return Math.round(fee)
+  }
 
   const currencySetting = useState<IFrontendCommonSetting>('frontend-currency-setting', () => ({}))
   watch(
@@ -408,26 +430,19 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   }
 
   /**
-   * F-023：接口不返回 tip 文案时，用平台店（distributor_id=0）对照判断是否因店铺范围不可用。
-   * 储值总开关关闭时两边都不会有 deposit，不展示提示。
+   * F-023 / pay-eligibility：结算前判定当前门店是否可用储值支付。
+   * eligible=false 时隐藏 deposit，并展示不可用提示。
    */
-  async function resolveDepositUnsupportedTip(
-    platform: PaymentClientPlatform,
-    distributorId: string,
-    currentHasDeposit: boolean
-  ) {
-    if (currentHasDeposit) return false
-    if (!distributorId || distributorId === '0') return false
+  async function applyDepositPayEligibility(distributorId: string) {
     try {
-      const res = await paymentApiClient.getPaymentMethodList({
-        platform,
-        distributor_id: '0',
-      })
-      return normalizePaymentList(res).some((item) =>
-        isDepositPayType(item.pay_type_code ?? item.code)
-      )
+      const res = await depositApiClient.getPayEligibility(distributorId)
+      const data = ((res as any)?.data ?? res ?? {}) as Record<string, any>
+      return {
+        eligible: Boolean(data.eligible),
+        message: String(data.message ?? '').trim(),
+      }
     } catch {
-      return false
+      return null
     }
   }
 
@@ -439,9 +454,11 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     try {
       const runtime = getPaymentClientRuntime()
       const distributorId = extractOrderDistributorId(orderInfo.value)
+      const isRechargeOrder = String(orderIdValue.value).toUpperCase().startsWith('CZ')
       const res = await paymentApiClient.getPaymentMethodList({
         platform: runtime.platform,
         distributor_id: distributorId,
+        ...(isRechargeOrder ? { order_type: 'deposit_recharge' } : {}),
       })
       // HTTP 插件在 onResponse 中已解包一层 data，故 res 可能直接为数组；兼容 res.data 为数组的原始结构
       const items = normalizePaymentList(res)
@@ -450,6 +467,21 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
         code: x.pay_type_code,
         name: x.pay_type_name,
       }))
+
+      if (!isRechargeOrder) {
+        const hadDeposit = paymentMethods.value.some((item) =>
+          isDepositPayType(item.code ?? item.pay_type_code)
+        )
+        const eligibility = await applyDepositPayEligibility(distributorId)
+        if (eligibility && !eligibility.eligible) {
+          paymentMethods.value = paymentMethods.value.filter(
+            (item) => !isDepositPayType(item.code ?? item.pay_type_code)
+          )
+          // 列表曾含 deposit 且门店不可用 → 展示店铺范围提示（开关关闭时列表本身无 deposit）
+          showDepositUnsupportedTip.value = hadDeposit && distributorId !== '0'
+        }
+      }
+
       if (paymentMethods.value.length > 0 && !selectedPayType.value) {
         const first = paymentMethods.value[0]
         if (first) selectedPayType.value = first.pay_type_code
@@ -462,11 +494,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
         showDepositUnsupportedTip.value = false
       } else {
         depositBalanceFen.value = null
-        showDepositUnsupportedTip.value = await resolveDepositUnsupportedTip(
-          runtime.platform,
-          distributorId,
-          false
-        )
       }
     } catch (e: any) {
       error.value = e?.message ?? t('9233eff9.f7af5c')
@@ -480,6 +507,15 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     if (!id) return
     loadingOrder.value = true
     error.value = null
+    // 先清空，避免换单号后短暂/失败时仍展示上一笔金额
+    orderInfo.value = null
+
+    // 储值 CZ 单不应走 order_new（会失败或返回无关数据）；有 totalFee 时本地组装即可
+    if (seedRechargeOrderInfo(id)) {
+      loadingOrder.value = false
+      return
+    }
+
     const payType = (selectedPayType.value || paymentMethods.value[0]?.pay_type_code) ?? ''
     try {
       const res = await paymentApiClient.getOrderInfo(id, { pay_type: payType })
@@ -491,11 +527,39 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     }
   }
 
+  function seedRechargeOrderInfo(orderId: string): boolean {
+    const fee = readRechargeQueryFee()
+    if (fee == null) return false
+    orderInfo.value = {
+      order_id: orderId,
+      total_fee: String(fee),
+      total_amount: String(fee),
+      payStatus: 'pending',
+    }
+    return true
+  }
+
   function stopPolling() {
     if (pollTimer.value) {
       clearInterval(pollTimer.value)
       pollTimer.value = null
     }
+  }
+
+  function resetPaymentUiState() {
+    orderInfo.value = null
+    paymentMethods.value = []
+    selectedPayType.value = ''
+    paymentCode.value = ''
+    paymentCodeImage.value = ''
+    payResult.value = 'idle'
+    error.value = null
+    countdownEndAt.value = 0
+    isExternalWaiting.value = false
+    externalPayUrl.value = ''
+    depositBalanceFen.value = null
+    showDepositUnsupportedTip.value = false
+    stopPolling()
   }
 
   function markPaymentUnconfirmed() {
@@ -516,7 +580,16 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
         payResult.value = 'success'
         isExternalWaiting.value = false
         stopPolling()
-        return true
+    // 支付成功后清掉本地未支付充值缓存，避免下次误复用金额
+    if (import.meta.client && String(id).toUpperCase().startsWith('CZ')) {
+      try {
+        sessionStorage.removeItem('deposit_recharge_pending')
+      } catch {
+        // ignore
+      }
+    }
+    void loadDepositBalance()
+    return true
       }
     } catch {
       // 单次轮询失败不改变状态，继续轮询
@@ -575,6 +648,7 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
           // 余额支付：POST /payment 成功即视为扣款完成（对齐 H5 depositPay）
           await checkPaymentResult()
           payResult.value = 'success'
+          void loadDepositBalance()
           return
         }
         case 'qrcode':
@@ -683,7 +757,9 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   }
 
   async function bootstrapPayment() {
+    const seq = ++bootstrapSeq
     await loadOrderInfo()
+    if (seq !== bootstrapSeq) return
     await loadPaymentMethods()
   }
 
@@ -693,22 +769,28 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     }
   })
 
-  watch(orderIdValue, (id) => {
-    if (!import.meta.client) return
+  // 同 path 仅改 query（含同 orderId 复用 + totalFee/_t）时也要重载
+  const paymentRouteKey = computed(() => {
+    if (!import.meta.client) return orderIdValue.value || ''
+    const route = useRoute()
+    return [
+      orderIdValue.value || '',
+      route.query.totalFee ?? route.query.total_fee ?? '',
+      route.query.from ?? '',
+      route.query._t ?? '',
+    ].join('|')
+  })
 
-    if (id) {
+  watch(paymentRouteKey, (key, prevKey) => {
+    if (!import.meta.client) return
+    // 初次挂载由 onMounted 拉数，避免重复请求
+    if (prevKey === undefined) return
+    if (key === prevKey) return
+
+    resetPaymentUiState()
+    if (orderIdValue.value) {
+      seedRechargeOrderInfo(orderIdValue.value)
       bootstrapPayment()
-    } else {
-      paymentMethods.value = []
-      orderInfo.value = null
-      depositBalanceFen.value = null
-      showDepositUnsupportedTip.value = false
-      paymentCode.value = ''
-      paymentCodeImage.value = ''
-      payResult.value = 'idle'
-      countdownEndAt.value = 0
-      isExternalWaiting.value = false
-      stopPolling()
     }
   })
 

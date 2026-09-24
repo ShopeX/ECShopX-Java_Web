@@ -479,7 +479,7 @@ const canSubmit = computed(
     !blocked.value &&
     hasAgreement.value &&
     agreed.value &&
-    !!selectedOption.value &&
+    !!selectedOption.value?.ruleId &&
     !!selectedPayment.value &&
     rechargeOptions.value.length > 0 &&
     paymentMethods.value.length > 0
@@ -509,23 +509,15 @@ function getPaymentPlatform() {
   return 'pc'
 }
 
-function isDepositPayType(code: unknown) {
-  return (
-    String(code ?? '')
-      .trim()
-      .toLowerCase()
-      .replace(/[\s_-]+/g, '') === 'deposit'
-  )
-}
-
 async function loadPaymentMethods() {
   try {
     const response = await paymentApiClient.getPaymentMethodList({
       platform: getPaymentPlatform(),
+      order_type: 'deposit_recharge',
+      distributor_id: 0,
     })
     const list = Array.isArray(response) ? response : ((response as any)?.data ?? [])
     const mapped = (Array.isArray(list) ? list : [])
-      .filter((item: any) => !isDepositPayType(item.pay_type_code ?? item.code))
       .map((item: any) => {
         const code = String(item.pay_type_code ?? item.code ?? '')
         return {
@@ -613,25 +605,74 @@ async function handleRecharge() {
     showNotice('请选择充值金额和支付方式')
     return
   }
+  if (!selectedOption.value.ruleId) {
+    showNotice('请选择有效充值面额')
+    return
+  }
   if (submitting.value) return
 
   submitting.value = true
   notice.value = ''
   try {
     const amount = selectedOption.value.amount
-    const body: Record<string, any> = {
-      total_fee: Math.round(amount * 100),
+    const selectedFee = Math.round(amount * 100)
+    const body = {
+      total_fee: selectedFee,
       detail: `会员充值${amount}元`,
       pay_type: selectedPayment.value,
+      recharge_rule_id: selectedOption.value.ruleId,
+      distributor_id: 0,
     }
-    if (selectedOption.value.ruleId) {
-      body.recharge_rule_id = selectedOption.value.ruleId
-    }
-    const response = await depositApiClient.rechargeNew(body as any)
-    const payload = response?.data ?? response
-    const orderId = (payload as any)?.order_id ?? (payload as any)?.orderId
+    const response = await depositApiClient.rechargeNew(body)
+    const payload = (response?.data ?? response ?? {}) as Record<string, any>
+    const orderId = String(payload.order_id ?? payload.orderId ?? '')
     if (!orderId) throw new Error('missing recharge order id')
-    await router.push(localePath(`/payment?orderId=${orderId}&from=recharge` as any))
+
+    // 后端对未过期 NOTPAY 单幂等复用原 order_id；展示/支付金额必须以原单为准
+    const pendingKey = 'deposit_recharge_pending'
+    let cached: { orderId?: string; totalFee?: number } = {}
+    try {
+      cached = JSON.parse(sessionStorage.getItem(pendingKey) || '{}')
+    } catch {
+      cached = {}
+    }
+
+    let totalFee = selectedFee
+    const reused =
+      Boolean(payload.reused_pending_order) ||
+      (cached.orderId === orderId && Number(cached.totalFee) > 0)
+
+    if (reused) {
+      if (cached.orderId === orderId && Number(cached.totalFee) > 0) {
+        totalFee = Number(cached.totalFee)
+      }
+      // 不再请求 order_new 查 CZ 单：该接口不适用于储值流水，金额以本地缓存为准
+      if (totalFee !== selectedFee) {
+        showNotice(
+          `您有一笔未支付充值（¥${(totalFee / 100).toFixed(2)}），请先完成支付后再更换面额`
+        )
+      } else {
+        showNotice('您有一笔未支付充值，将继续支付该笔订单')
+      }
+    } else {
+      sessionStorage.setItem(
+        pendingKey,
+        JSON.stringify({ orderId, totalFee: selectedFee, ruleId: selectedOption.value.ruleId })
+      )
+    }
+
+    await router.push(
+      localePath({
+        path: '/payment',
+        query: {
+          orderId,
+          from: 'recharge',
+          totalFee: String(totalFee),
+          // 同 orderId 复用时强制刷新支付页（避免 Nuxt 复用实例不重载）
+          _t: String(Date.now()),
+        },
+      } as any)
+    )
   } catch {
     showNotice('充值订单创建失败，请稍后重试')
   } finally {

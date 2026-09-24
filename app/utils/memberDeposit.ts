@@ -80,3 +80,22 @@ export function resolveDepositStatusLabel(status: unknown): string {
   }
   return ''
 }
+
+/** 充值记录退款申请状态文案（F-043） */
+export function resolveDepositApplyStatusLabel(applyStatus: unknown): string {
+  const normalized = String(applyStatus ?? '')
+    .trim()
+    .toLowerCase()
+  if (!normalized || normalized === 'none' || normalized === 'cancelled') return ''
+  if (normalized === 'pending') return '退款审核中'
+  if (normalized === 'refunding' || normalized === 'failed') return '退款处理中'
+  if (normalized === 'refunded') return '已退'
+  if (normalized === 'rejected') return '退款已驳回'
+  return ''
+}
+
+export function fenToYuanLabel(fen: unknown, prefix = '¥'): string {
+  const value = Number(fen)
+  if (!Number.isFinite(value)) return `${prefix}0.00`
+  return `${prefix}${formatFenToYuan(Math.abs(value))}`
+}

@@ -7,6 +7,7 @@
     empty-text="暂无充值记录"
     root-test-id="account-deposit-recharge-records-page"
     :show-income-tag="true"
+    :enable-refund="true"
   />
 </template>
 
