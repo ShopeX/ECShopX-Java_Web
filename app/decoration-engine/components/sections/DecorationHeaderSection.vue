@@ -1,10 +1,12 @@
 <template>
-  <header
-    class="bg-[var(--section-background)] text-[var(--section-foreground)]"
-    :class="sectionClasses"
-    :style="sectionStyle"
-    data-section-type="header"
-  >
+  <div class="w-full">
+    <header
+      ref="headerRef"
+      class="bg-[var(--section-background)] text-[var(--section-foreground)]"
+      :class="sectionClasses"
+      :style="sectionStyle"
+      data-section-type="header"
+    >
     <div :class="innerClasses">
       <div class="col-start-1 row-start-1 flex items-center gap-3 lg:gap-6">
         <a v-if="isLogoLeft && isExternalLogoLink" :href="logoLink" class="flex items-center">
@@ -110,10 +112,17 @@
         </div>
       </div>
     </div>
-  </header>
+    </header>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none w-full shrink-0"
+      :style="{ height: `${headerHeight}px` }"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
+import { useResizeObserver } from '@vueuse/core'
 import HeaderUserEntry from '~/components/BCHeaderBar/HeaderUserEntry.vue'
 import {
   resolveSectionColorScheme,
@@ -167,8 +176,17 @@ const isFullWidth = computed(() => settings.value.full_width === true)
 const showLanguageSelector = computed(
   () => settings.value.enable_language_selector !== false
 )
+const showLineSeparator = computed(() => settings.value.show_line_separator !== false)
+const isDarkHeaderScheme = computed(() => {
+  const scheme = String(settings.value.color_scheme || 'scheme-1')
+  return scheme === 'scheme-3' || scheme === 'scheme-4'
+})
+const headerRef = ref<HTMLElement | null>(null)
+const headerHeight = ref(68)
 const sectionClasses = computed(() => [
-  'w-full',
+  'fixed top-0 left-0 right-0 z-50 w-full',
+  showLineSeparator.value &&
+    (isDarkHeaderScheme.value ? 'border-b border-white/10' : 'border-b border-[#e5e7eb]'),
   resolveSectionPaddingClass(settings.value.padding_top || 'xs', 'top'),
   resolveSectionPaddingClass(settings.value.padding_bottom || 'xs', 'bottom'),
 ])
@@ -223,14 +241,31 @@ function handleWindowFocus() {
   refreshAvailableLocales(true)
 }
 
+function syncLayoutHeaderHeight() {
+  if (!import.meta.client || !headerRef.value) return
+
+  const height = Math.ceil(headerRef.value.getBoundingClientRect().height)
+  headerHeight.value = height
+  document.documentElement.style.setProperty('--layout-header-height', `${height}px`)
+}
+
+useResizeObserver(headerRef, () => {
+  syncLayoutHeaderHeight()
+})
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
   window.addEventListener('focus', handleWindowFocus)
   refreshAvailableLocales()
+  syncLayoutHeaderHeight()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
   window.removeEventListener('focus', handleWindowFocus)
+
+  if (import.meta.client) {
+    document.documentElement.style.removeProperty('--layout-header-height')
+  }
 })
 </script>

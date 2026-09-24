@@ -9,12 +9,18 @@
 
 import type { CancelOrderPayload } from '~/utils/orderCancel'
 
+export interface ICalculateOrderRecommendItem {
+  item_id: number
+  num: number
+}
+
 export interface ICalculateOrderRequest {
   distributor_id: string
   shop_id?: string
   cart_type: 'normal' | 'fastbuy'
   order_type?: string
   receipt_type: 'express' | 'ziti' | 'merchant'
+  recommend_item_id?: ICalculateOrderRecommendItem[]
   receiver_state?: string
   receiver_city?: string
   receiver_district?: string
@@ -51,6 +57,11 @@ export interface ICreateOrderRequest {
   receipt_type: 'logistics' | 'express' | 'ziti' | 'merchant'
   /** 支付方式：wxpay-微信支付，alipay-支付宝，deposit-余额，point-积分（必填） */
   pay_type: 'wxpay' | 'alipay' | 'deposit' | 'point' | 'wxpayjs' | 'alipayjs'
+  /**
+   * 结算页推荐加购商品
+   * 与 getFreightFee 同格式，提交前会 JSON 序列化为字符串
+   */
+  recommend_item_id?: ICalculateOrderRecommendItem[]
   /** 收货人姓名（快递配送时必填） */
   receiver_name?: string
   /** 收货人手机号（快递配送时必填） */
@@ -135,6 +146,28 @@ export interface IGetOrderLogisticsParams {
   orderType?: string
 }
 
+function buildOrderRequestBody<T extends { recommend_item_id?: ICalculateOrderRecommendItem[] }>(
+  params: T
+): Record<string, string | number> {
+  const { recommend_item_id, ...rest } = params
+  const body: Record<string, string | number> = {}
+
+  Object.entries(rest).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      body[key] = value as string | number
+    }
+  })
+
+  // 推荐加购商品需序列化为 JSON 字符串：通用 http 层对数组会退化成 "[object Object]"
+  if (recommend_item_id?.length) {
+    body.recommend_item_id = JSON.stringify(
+      recommend_item_id.map(({ item_id, num }) => ({ item_id, num }))
+    )
+  }
+
+  return body
+}
+
 export class OrderApiClient {
   private $api: any
 
@@ -162,7 +195,7 @@ export class OrderApiClient {
   async calculateOrder(params: ICalculateOrderRequest, options?: any): Promise<any> {
     return this.http('/wxapp/getFreightFee', {
       method: 'POST',
-      body: params,
+      body: buildOrderRequestBody(params),
       ...options,
     } as any)
   }
@@ -176,7 +209,7 @@ export class OrderApiClient {
   async createOrder(params: ICreateOrderRequest, options?: any): Promise<ICreateOrderResponse> {
     return this.http('/wxapp/order_new', {
       method: 'POST',
-      body: params,
+      body: buildOrderRequestBody(params),
       ...options,
     } as any)
   }

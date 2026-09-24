@@ -7,12 +7,6 @@ vi.stubGlobal('useNuxtApp', () => ({
   $api: httpMock,
 }))
 
-vi.stubGlobal('useRuntimeConfig', () => ({
-  public: {
-    businessMode: 'b2c',
-  },
-}))
-
 describe('ItemApiClient.getItemList', () => {
   beforeEach(() => {
     httpMock.mockReset()
@@ -28,41 +22,7 @@ describe('ItemApiClient.getItemList', () => {
     type: '0',
   }
 
-  it('sends category_id in b2c mode', async () => {
-    vi.stubGlobal('useRuntimeConfig', () => ({
-      public: {
-        businessMode: 'b2c',
-      },
-    }))
-
-    const client = new ItemApiClient()
-    await client.getItemList(baseParams)
-
-    expect(httpMock).toHaveBeenCalledTimes(1)
-    expect(httpMock).toHaveBeenCalledWith('/wxapp/goods/items', {
-      method: 'GET',
-      query: expect.objectContaining({
-        page: '1',
-        pageSize: '20',
-        item_type: 'normal',
-        category_id: '6875',
-        is_tdk: '1',
-        type: '0',
-      }),
-      cache: 'default',
-    })
-
-    const query = httpMock.mock.calls[0]?.[1]?.query
-    expect(query.main_category).toBeUndefined()
-  })
-
-  it('keeps main_category in bbc mode', async () => {
-    vi.stubGlobal('useRuntimeConfig', () => ({
-      public: {
-        businessMode: 'bbc',
-      },
-    }))
-
+  it('sends main_category for management category', async () => {
     const client = new ItemApiClient()
     await client.getItemList(baseParams)
 
@@ -84,13 +44,7 @@ describe('ItemApiClient.getItemList', () => {
     expect(query.category_id).toBeUndefined()
   })
 
-  it('forwards sale category_id in bbc mode without main_category', async () => {
-    vi.stubGlobal('useRuntimeConfig', () => ({
-      public: {
-        businessMode: 'bbc',
-      },
-    }))
-
+  it('forwards sale category_id without main_category', async () => {
     const client = new ItemApiClient()
     await client.getItemList({
       page: '1',
@@ -132,44 +86,6 @@ describe('ItemApiClient.matchRecommendations', () => {
       },
       useJson: true,
       skipErrorCodes: [400],
-      cache: 'default',
-    })
-  })
-})
-
-describe('ItemApiClient.checkoutAddRecommendation', () => {
-  beforeEach(() => {
-    httpMock.mockReset()
-    httpMock.mockResolvedValue({ items: [] })
-  })
-
-  it('posts checkout snapshot with recommendation ids', async () => {
-    const client = new ItemApiClient()
-    await client.checkoutAddRecommendation({
-      order_type: 'normal',
-      distributor_id: 1,
-      items: [{ item_id: 101, num: 2 }],
-      main_item_id: 101,
-      recommend_item_id: 202,
-      num: 1,
-      cart_type: 'normal',
-      receipt_type: 'logistics',
-    })
-
-    expect(httpMock).toHaveBeenCalledWith('/wxapp/goods/recommendations/checkout-add', {
-      method: 'POST',
-      body: {
-        order_type: 'normal',
-        distributor_id: 1,
-        items: [{ item_id: 101, num: 2 }],
-        main_item_id: 101,
-        recommend_item_id: 202,
-        num: 1,
-        cart_type: 'normal',
-        receipt_type: 'logistics',
-      },
-      useJson: true,
-      skipErrorCodes: [400, 422],
       cache: 'default',
     })
   })

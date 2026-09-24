@@ -32,7 +32,8 @@ const authSource = readFileSync(
   'utf8'
 )
 
-test('account index exposes fixed sign-in entry to /account/sign-in', () => {
+test('account index keeps sign-in entry commented for temporary hide', () => {
+  assert.match(indexSource, /临时隐藏签到入口/)
   assert.match(indexSource, /data-testid="account-signin-entry"/)
   assert.match(indexSource, /data-testid="account-signin-entry-h5"/)
   assert.match(indexSource, /goSignIn/)
