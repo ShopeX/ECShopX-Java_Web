@@ -52,6 +52,7 @@
                       {{ pointTotal }}
                     </span>
                   </div>
+                  <!-- 临时隐藏签到入口，后续放开
                   <button
                     type="button"
                     class="flex flex-col items-center gap-1 text-[#4a5565] hover:text-[#191a1d]"
@@ -65,6 +66,7 @@
                     >
                     <span class="text-[12px] leading-4">{{ t('a8f9884.entry') }}</span>
                   </button>
+                  -->
                 </div>
               </div>
             </div>
@@ -174,6 +176,7 @@
                     {{ pointTotal }}
                   </span>
                 </div>
+                <!-- 临时隐藏签到入口，后续放开
                 <button
                   type="button"
                   class="flex flex-col items-center gap-1 text-[#4a5565]"
@@ -187,6 +190,7 @@
                   >
                   <span class="text-[12px]">{{ t('a8f9884.entry') }}</span>
                 </button>
+                -->
               </div>
             </div>
           </div>
@@ -256,7 +260,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+// import { useRouter } from 'vue-router'
 import AccountMenu from './components/AccountMenu.vue'
 import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import { useMemberPoint } from '~/composables/useMemberPoint'
@@ -266,8 +270,8 @@ definePageMeta({
   layout: 'default',
 })
 
-const router = useRouter()
-const localePath = useLocalePath()
+// const router = useRouter()
+// const localePath = useLocalePath()
 const { t } = useI18n()
 
 const {
@@ -290,9 +294,10 @@ function handlePageChange(page: number) {
   loadList(true)
 }
 
-function goSignIn() {
-  router.push(localePath('/account/sign-in'))
-}
+// 临时隐藏签到入口，后续放开
+// function goSignIn() {
+//   router.push(localePath('/account/sign-in'))
+// }
 
 // 当前激活的菜单项
 const activeMenu = ref('profile')
