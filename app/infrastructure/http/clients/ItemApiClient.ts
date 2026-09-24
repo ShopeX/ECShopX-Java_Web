@@ -48,26 +48,20 @@ export class ItemApiClient {
   /**
    * 获取商品列表
    *
-   * 分类筛选（同一接口，按导航 link_type 传不同参数）：
-   * - 管理分类 `category`      → `main_category`
-   * - 销售分类 `sale_category` → `category_id`（不传 main_category）
-   *
-   * b2c 模式下会将 `main_category` 映射为请求里的 `category_id`。
+   * 分类筛选（与 vshop 一致，同一接口按参数区分）：
+   * - 管理分类 → `main_category`
+   * - 销售分类 → `category_id`（不传 main_category）
    *
    * @param params - 商品列表查询参数
    * @returns 原始 API 响应
    */
   async getItemList(params: IItemListParams): Promise<any> {
-    const businessMode = useRuntimeConfig().public.businessMode || 'b2c'
     const apiParams = {
       page: params.page,
       pageSize: params.pageSize,
       item_type: params.item_type,
       ...(params.main_category != null &&
-        params.main_category !== '' &&
-        (businessMode === 'b2c'
-          ? { category_id: params.main_category }
-          : { main_category: params.main_category })),
+        params.main_category !== '' && { main_category: params.main_category }),
       is_tdk: params.is_tdk,
       type: params.type,
       // company_id 由 HTTP 插件自动添加，无需手动传递
