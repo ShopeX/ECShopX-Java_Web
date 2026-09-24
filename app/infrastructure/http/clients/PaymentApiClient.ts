@@ -21,6 +21,8 @@ export interface IGetPaymentListParams {
   platform?: string
   /** BBC 店铺范围判断依赖，缺省按 0（平台/自营） */
   distributor_id?: string | number
+  /** 储值充值页传 deposit_recharge，服务端排除 offline_pay / deposit / point */
+  order_type?: string
 }
 
 /** 获取支付方式 - 200 响应 */
@@ -149,6 +151,9 @@ export class PaymentApiClient {
     }
     if (params?.distributor_id != null && params.distributor_id !== '') {
       query.distributor_id = String(params.distributor_id)
+    }
+    if (params?.order_type) {
+      query.order_type = String(params.order_type)
     }
     return this.http('/wxapp/trade/payment/list', {
       method: 'GET',
