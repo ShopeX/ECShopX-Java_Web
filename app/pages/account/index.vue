@@ -15,13 +15,14 @@
 
           <section class="flex items-center justify-between py-8">
             <div class="flex min-w-0 items-center gap-3">
-              <img
-                :src="avatarUrl"
-                :alt="username"
-                class="h-14 w-14 shrink-0 rounded-full border border-[#e5e5e5] object-cover"
+              <!-- ECX-10380：暂时用 IconPark Classroom 作为默认头像 -->
+              <span
+                class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#e5e5e5] bg-[#f3f4f7]"
                 data-testid="account-avatar"
-                @error="onAvatarError"
-              />
+                aria-hidden="true"
+              >
+                <UIcon name="i-icon-park-outline:classroom" class="h-9 w-9 text-[#6B7280]" />
+              </span>
               <div class="flex min-w-0 flex-col items-start justify-center gap-2">
                 <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">
                   {{ username }}
@@ -94,13 +95,14 @@
 
         <section class="flex items-center justify-between py-6">
           <div class="flex min-w-0 items-center gap-3">
-            <img
-              :src="avatarUrl"
-              :alt="username"
-              class="h-14 w-14 shrink-0 rounded-full border border-[#e5e5e5] object-cover"
+            <!-- ECX-10380：暂时用 IconPark Classroom 作为默认头像 -->
+            <span
+              class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#e5e5e5] bg-[#f3f4f7]"
               data-testid="account-avatar-h5"
-              @error="onAvatarError"
-            />
+              aria-hidden="true"
+            >
+              <UIcon name="i-icon-park-outline:classroom" class="h-9 w-9 text-[#6B7280]" />
+            </span>
             <div class="flex min-w-0 flex-col items-start justify-center gap-2">
               <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">{{
                 username
@@ -187,21 +189,13 @@ const { availableList, fetchCoupons } = useUserCoupons()
 const { pointTotal, loadPointInfo } = useMemberPoint()
 
 const username = computed(() => userInfo.value?.username || userInfo.value?.mobile || 'nini')
-/** ECX-10380：默认头像资源缺失会导致空白；暂时固定默认图，待会员头像链路稳定后再恢复 API 头像 */
-const DEFAULT_AVATAR = '/images/default-avatar.svg'
-const avatarBroken = ref(false)
-const avatarUrl = computed(() => {
-  if (avatarBroken.value) return DEFAULT_AVATAR
-  // 暂时始终使用默认头像（放开时改回：userInfo.value?.avatar?.trim() || DEFAULT_AVATAR）
-  return DEFAULT_AVATAR
-})
 const memberLabel = computed(() => (userInfo.value?.isPlusVip ? 'VIP会员' : '会员'))
 const couponCount = computed(() => availableList.value.length)
 const balance = computed(() => formatFenToYuan(balanceFen.value))
 
-function onAvatarError() {
-  avatarBroken.value = true
-}
+// ECX-10380：暂时固定 IconPark Classroom；恢复 API 头像时改回 img + userInfo.avatar
+// const DEFAULT_AVATAR = '/images/default-avatar.svg'
+// const avatarUrl = computed(() => userInfo.value?.avatar?.trim() || DEFAULT_AVATAR)
 
 async function loadAccountSummary() {
   await Promise.allSettled([fetchCoupons(), loadPointInfo(), loadDepositEntry()])
