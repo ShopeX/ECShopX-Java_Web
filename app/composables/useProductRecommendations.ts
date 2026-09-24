@@ -13,9 +13,9 @@ import { resolveDistributorIdNumber } from '~/utils/resolveDistributorId'
 
 export interface UseProductRecommendationsOptions {
   scene: ItemRecommendationScene
-  mainItemIds: MaybeRefOrGetter<Array<string | number>>
+  mainItemIds: MaybeRefOrGetter<ReadonlyArray<string | number>>
   distributorId?: MaybeRefOrGetter<string | number>
-  excludeItemIds?: MaybeRefOrGetter<Array<string | number>>
+  excludeItemIds?: MaybeRefOrGetter<ReadonlyArray<string | number>>
   enabled?: MaybeRefOrGetter<boolean>
 }
 

@@ -1,9 +1,10 @@
 import type {
   IItemListParams,
   IItemDetailParams,
-  ItemRecommendationCheckoutAddParams,
+  ItemEvaluationListParams,
   ItemRecommendationMatchParams,
 } from '~/types/api/item'
+import { rateApiClient } from './RateApiClient'
 
 /**
  * 商品 HTTP 客户端
@@ -96,8 +97,8 @@ export class ItemApiClient {
       method: 'GET',
       ...(params.distributor_id != null &&
         params.distributor_id !== '' && {
-          query: { distributor_id: params.distributor_id },
-        }),
+        query: { distributor_id: params.distributor_id },
+      }),
       cache: 'default',
     })
   }
@@ -141,19 +142,21 @@ export class ItemApiClient {
   }
 
   /**
-   * 获取商品评价列表
+   * 获取商品评价列表（与小程序 api.item.evaluationList 同源）
    *
-   * @param itemId - 商品 ID
-   * @param page - 页码
-   * @param pageSize - 每页数量
-   * @returns 原始 API 响应
+   * @deprecated 请使用 rateApiClient.getRateList
    */
-  async getItemReviews(itemId: string, page: string = '1', pageSize: string = '20'): Promise<any> {
-    return this.http(`/wxapp/goods/items/${itemId}/reviews`, {
-      method: 'GET',
-      query: { page, pageSize },
-      cache: 'default',
+  async getItemEvaluationList(params: ItemEvaluationListParams): Promise<any> {
+    return rateApiClient.getRateList({
+      item_id: params.item_id,
+      page: params.page,
+      pageSize: params.pageSize,
     })
+  }
+
+  /** @deprecated 请使用 getItemEvaluationList，/reviews 路径后端未注册 */
+  async getItemReviews(itemId: string, page: string = '1', pageSize: string = '20'): Promise<any> {
+    return this.getItemEvaluationList({ item_id: itemId, page, pageSize })
   }
 
   /**
@@ -204,18 +207,6 @@ export class ItemApiClient {
     })
   }
 
-  /**
-   * 结算页推荐商品加购并重算
-   */
-  async checkoutAddRecommendation(params: ItemRecommendationCheckoutAddParams): Promise<any> {
-    return this.http('/wxapp/goods/recommendations/checkout-add', {
-      method: 'POST',
-      body: params,
-      useJson: true,
-      skipErrorCodes: [400, 422],
-      cache: 'default',
-    })
-  }
 }
 
 /**

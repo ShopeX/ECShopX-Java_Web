@@ -36,13 +36,15 @@
       </div>
     </div>
 
-    <!-- 商品详情内容 -->
-    <div
-      v-else-if="rawProductData"
-      class="flex flex-col lg:flex-row items-start w-full bg-white lg:px-24"
-    >
-      <!-- Left Column: Thumbnail Navigation (PC Only) -->
-      <div class="hidden lg:flex flex-col gap-4 items-center px-8 py-0 shrink-0">
+    <!-- 商品详情内容：PC 左栏滚动（图+详情），右栏购买区 sticky；推荐区在 flex 行外全宽滚动 -->
+    <div v-else-if="rawProductData" class="w-full bg-white">
+      <div
+        class="flex w-full flex-col items-start lg:mx-auto lg:max-w-[1680px] lg:flex-row lg:items-start lg:gap-[50px] lg:px-[120px]"
+      >
+        <!-- 左栏：缩略图 + 主图 + 商品详情 -->
+        <div class="flex w-full min-w-0 flex-1 flex-col lg:flex-row">
+          <!-- Left Column: Thumbnail Navigation (PC Only) -->
+          <div class="hidden lg:flex shrink-0 flex-col items-center gap-4 px-8 py-0">
         <!-- Up Arrow -->
         <button
           class="flex items-center justify-center shrink-0 transition-opacity"
@@ -79,8 +81,8 @@
         </button>
       </div>
 
-      <!-- Middle Column: Main Image Display -->
-      <div class="flex-1 flex flex-col min-w-0 overflow-hidden w-full">
+          <!-- Middle Column: Main Image (+ PC 商品详情) -->
+          <div class="relative flex min-w-0 w-full flex-1 flex-col">
         <!-- 当前选中的大图（带过渡动画） -->
         <div
           class="w-full aspect-square relative overflow-hidden bg-gray-100"
@@ -136,101 +138,73 @@
           </button>
           <div v-else class="w-8"></div>
         </div>
-      </div>
 
-      <!-- Right Column: Product Details -->
-      <div
-        class="flex-1 flex items-center justify-center bg-white lg:sticky lg:top-[88px] min-w-0 w-full"
-      >
+            <!-- PC：商品评价 / 商品详情 Tab（吸顶 + 锚点滚动） -->
+            <div class="hidden w-full lg:block">
+              <BCProductDetailTabs
+                instance-id="desktop"
+                variant="desktop"
+                :item-id="id"
+                :description="product.description"
+                :reviews="productReviews"
+                :reviews-total="productReviewsTotal"
+                :reviews-loading="productReviewsLoading"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 右栏：购买信息（PC sticky，对齐购物袋/结算页） -->
         <div
-          class="w-full lg:max-w-[504px] flex flex-col gap-6 lg:gap-8 px-4 lg:px-16 py-6 lg:py-12"
+          class="flex w-full shrink-0 items-center justify-center bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+20px)] lg:w-[517px] lg:self-start lg:px-0"
         >
-          <!-- Title and Price -->
-          <div class="flex items-start justify-between w-full gap-4">
-          <div class="flex flex-col gap-2 flex-1 min-w-0">
-              <BCProductMarketingTags :tags="product.marketingTags" placement="inline" />
+          <div class="flex h-fit w-full flex-col gap-8 px-4 py-6 lg:max-w-[517px] lg:px-0 lg:py-12">
+          <div class="flex w-full flex-col gap-2">
+            <BCProductMarketingTags :tags="product.marketingTags" placement="inline" />
+
+            <div class="flex w-full items-start justify-between gap-4">
               <h1
-                class="text-xl lg:text-2xl font-normal text-[#191a1d] leading-[1.2] tracking-[-0.48px]"
+                class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-xl font-normal leading-[1.2] tracking-[-0.48px] text-[#191a1d] lg:text-2xl"
               >
                 {{ product.title }}
               </h1>
-              <BCProductPrice
-                :sale-price-cents="currentSalePriceCents"
-                :market-price-cents="currentMarketPriceCents"
-                :member-price-cents="currentMemberPriceCents"
-                size="lg"
-              />
+              <button
+                type="button"
+                class="flex size-6 shrink-0 items-center justify-center"
+                :aria-pressed="isFavorite"
+                :aria-label="t('79fdede9.ae336c')"
+                @click="toggleFavorite"
+              >
+                <UIcon
+                  :name="favoriteIconName"
+                  class="size-6"
+                  :class="isFavorite ? 'text-[#e11d48]' : 'text-[#191a1d]'"
+                />
+              </button>
             </div>
-            <button class="w-6 h-6 shrink-0" :aria-pressed="isFavorite" @click="toggleFavorite">
-              <UIcon
-                :name="favoriteIconName"
-                class="w-6 h-6"
-                :class="isFavorite ? 'text-[#e11d48]' : 'text-gray-900'"
-              />
-            </button>
+
+            <BCProductPrice
+              variant="detail"
+              :sale-price-cents="currentSalePriceCents"
+              :market-price-cents="currentMarketPriceCents"
+              :member-price-cents="currentMemberPriceCents"
+              size="lg"
+            />
           </div>
 
-          <!-- 规格与数量 -->
-          <div class="flex w-full flex-col lg:max-w-[376px]">
-            <div v-if="product.specs.length > 0" class="flex flex-col gap-4">
-              <template v-for="(spec, specIndex) in product.specs" :key="spec.spec_name">
-                <div class="flex flex-col gap-4 lg:gap-6">
-                  <h3 class="text-sm font-normal leading-5 text-[#4a5565]">{{ spec.spec_name }}</h3>
+          <div class="flex w-full flex-col gap-4">
+            <BCProductSpecSelector
+              :specs="product.specs"
+              :selected-specs="selectedSpecs"
+              :product-data="productSkuData"
+              @select="selectSpecValue"
+            />
 
-                  <!-- 如果有规格图片，显示图片样式选择器 -->
-                  <div
-                    v-if="spec.spec_values.some((v) => v.spec_image_url)"
-                    class="flex flex-wrap gap-2"
-                  >
-                    <button
-                      v-for="specValue in spec.spec_values"
-                      :key="specValue.spec_value_id"
-                      class="h-20 w-20 overflow-hidden border transition-all"
-                      :class="
-                        isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                          ? 'border-[#191a1d]'
-                          : 'border-transparent'
-                      "
-                      @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
-                    >
-                      <img
-                        v-if="specValue.spec_image_url"
-                        :src="specValue.spec_image_url"
-                        :alt="specValue.spec_value_name"
-                        class="h-full w-full object-contain"
-                      />
-                    </button>
-                  </div>
-
-                  <!-- 如果没有规格图片，显示文字选择器 -->
-                  <div v-else class="grid grid-cols-2 border-l border-t border-[#e5e7eb]">
-                    <button
-                      v-for="specValue in spec.spec_values"
-                      :key="specValue.spec_value_id"
-                      class="flex h-[38.4px] items-center justify-center border-b border-r border-[#e5e7eb] px-3 text-sm leading-5 tracking-[-0.1504px] text-[#191a1d] transition-all lg:px-4"
-                      :class="
-                        isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                          ? 'relative z-[1] bg-[#e5e7eb] ring-1 ring-inset ring-[#0f0f10]'
-                          : ''
-                      "
-                      @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
-                    >
-                      {{ specValue.spec_custom_value_name || specValue.spec_value_name }}
-                    </button>
-                  </div>
-                </div>
-
-                <!-- 分隔线（最后一个规格不显示） -->
-                <div v-if="specIndex < product.specs.length - 1" class="h-px w-full" />
-              </template>
-            </div>
-
-            <!-- 数量选择器：Figma 4003:5246；起订量逻辑对齐 mobile sp-sku-select -->
-            <div class="flex w-full items-center gap-6 self-stretch py-6">
+            <div class="flex w-full items-center gap-6 py-6">
               <p
                 class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
               >
-                <span class="leading-5">{{ t('ee3264ed.0bf60b') }}</span>
+                <span>{{ t('ee3264ed.0bf60b') }}</span>
                 <span
                   v-if="showStartNum"
                   class="text-xs font-normal leading-4 text-[#8f99aa]"
@@ -240,7 +214,6 @@
               </p>
               <QuantityStepper
                 class="shrink-0"
-                full-width
                 :quantity="quantity"
                 :min="quantityMin"
                 :max="quantityMax"
@@ -251,71 +224,56 @@
             </div>
           </div>
 
-          <!-- Action Buttons - PC端内嵌 -->
-          <div class="hidden w-full flex-col gap-4 lg:flex lg:max-w-[376px]">
+          <div class="hidden w-full flex-col gap-4 lg:flex">
             <button
-              class="w-full px-0 py-4 text-sm font-medium leading-5 text-white bg-[#0f0f10] hover:bg-[#2a2a2a] transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              :disabled="isAddingToCart"
+              class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
+              :disabled="isAddingToCart || !canAddToCart"
               @click="addToCart"
             >
               <UIcon
                 v-if="isAddingToCart"
                 name="i-heroicons-arrow-path"
-                class="w-5 h-5 animate-spin"
+                class="h-5 w-5 animate-spin"
               />
-              {{ isAddingToCart ? $t('464b6330.49ac5f') : $t('464b6330.fb4e7c') }}
+              {{ addToCartButtonText }}
             </button>
             <button
-              class="w-full px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] bg-white border border-[#0f0f10] hover:bg-gray-50 transition-colors"
+              class="w-full border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="!canAddToCart"
               @click="buyNow"
             >
               {{ $t('464b6330.5fd2f9') }}
             </button>
           </div>
 
-        </div>
-      </div>
-    </div>
-
-    <!-- 商品描述 / 图文详情区 (PC & H5 响应式) -->
-    <div class="w-full bg-white px-4 lg:px-32 py-6 lg:py-12">
-      <div class="border-t border-white w-full">
-        <div class="flex flex-col">
-          <!-- Product Details Accordion -->
-          <div class="border-b border-[#e5e7eb]">
-            <button
-              class="w-full flex items-center justify-between py-4 text-sm lg:text-base font-normal lg:font-medium leading-5 lg:leading-6 text-[#364153]"
-              @click="toggleAccordion('details')"
-            >
-              <span>{{ $t('464b6330.b4f5db') }}</span>
-              <UIcon
-                name="i-heroicons-chevron-down"
-                class="w-4 h-4 lg:w-6 lg:h-6 transition-transform"
-                :class="openAccordion === 'details' ? 'rotate-180' : ''"
-              />
-            </button>
-            <div v-if="openAccordion === 'details'" class="pb-4 lg:pb-12">
-              <div
-                class="product-description text-sm lg:text-base leading-5 lg:leading-6 text-[#364153]"
-                v-html="product.description"
-              />
-            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- 推荐商品区域 -->
-    <BCProductRecommendations
-      v-if="recommendationsVisible"
+      <!-- H5：购买区后再展示商品评价 / 商品详情 -->
+      <div class="w-full px-4 py-6 lg:hidden">
+        <BCProductDetailTabs
+          instance-id="mobile"
+          variant="mobile"
+          :item-id="id"
+          :description="product.description"
+          :reviews="productReviews"
+          :reviews-total="productReviewsTotal"
+          :reviews-loading="productReviewsLoading"
+        />
+      </div>
+
+      <!-- 推荐商品区域：越过购买区后全页滚动 -->
+      <BCProductRecommendations
+        v-if="recommendationsVisible"
       :recommended-products="recommendedProducts"
       :show-recent-tab="false"
       :adding-product-id="recommendationAddingId"
       show-add-to-cart
-      @add-to-cart="handleRecommendationAdd"
-    />
+        @add-to-cart="handleRecommendationAdd"
+      />
 
-    <!-- 移动端底部操作栏 (sticky) -->
+      <!-- 移动端底部操作栏 (sticky) -->
     <div
       class="lg:hidden sticky bottom-0 left-0 right-0 bg-white border-t border-[#e5e7eb] px-4 py-4 flex items-center gap-6 z-50 shadow-lg"
     >
@@ -326,28 +284,32 @@
       <!-- 按钮组 -->
       <div class="flex-1 flex gap-4">
         <button
-          class="flex-1 px-0 py-4 text-sm font-medium leading-5 text-white bg-[#0f0f10] hover:bg-[#2a2a2a] active:bg-[#000] transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          :disabled="isAddingToCart"
+          class="flex flex-1 items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] active:bg-[#000] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
+          :disabled="isAddingToCart || !canAddToCart"
           @click="addToCart"
         >
-          <UIcon v-if="isAddingToCart" name="i-heroicons-arrow-path" class="w-5 h-5 animate-spin" />
-          {{ isAddingToCart ? $t('464b6330.49ac5f') : $t('464b6330.fb4e7c') }}
+          <UIcon v-if="isAddingToCart" name="i-heroicons-arrow-path" class="h-5 w-5 animate-spin" />
+          {{ addToCartButtonText }}
         </button>
         <button
-          class="flex-1 px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] bg-white border border-[#0f0f10] hover:bg-gray-50 active:bg-gray-100 transition-colors"
+          class="flex-1 border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 active:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="!canAddToCart"
           @click="buyNow"
         >
           {{ $t('464b6330.5fd2f9') }}
         </button>
       </div>
     </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import BCProductDetailTabs from '~/components/BCProductDetailTabs/BCProductDetailTabs.vue'
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
+import BCProductSpecSelector from '~/components/BCProductSpecSelector/BCProductSpecSelector.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
 import BCShopHeader from '~/components/BCShopHeader/BCShopHeader.vue'
 import QuantityStepper from '~/components/BCMiniCartItem/QuantityStepper.vue'
@@ -356,8 +318,11 @@ import type { IItem } from '~/types/api/item'
 import { logger } from '~/utils/log'
 import { resolveItemDescription } from '~/utils/productDescription'
 import { mapPromotionTags } from '~/utils/promotionTags'
+import { getBusinessMode } from '~/composables/useTemplate'
+import { useDistributorStore } from '~/stores/distributor'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
-import { findMatchedSpecItem } from '~/utils/productSku'
+import { findMatchedSpecItem, resolveProductStock } from '~/utils/productSku'
+import type { ProductSkuData } from '~/utils/productSku'
 import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendationItemIds'
 
 const route = useRoute()
@@ -373,12 +338,26 @@ const toast = useToastMessage()
 // 使用 useProduct composable（符合架构规范：UI → Composable → API Client）
 const { loadProductWithSSR } = useProduct()
 
+const routeShopId = route.query.shopid as string | undefined
+
+if (getBusinessMode() === 'b2c') {
+  const distributorStore = useDistributorStore()
+  if (!distributorStore.isReady || distributorStore.distributorId === '0') {
+    await distributorStore.fetchDefaultDistributor()
+  }
+}
+
+const detailDistributorId = resolveDistributorId(routeShopId)
+
 // SSR 支持：通过 Composable 的 loadProductWithSSR 方法获取数据
 const {
   data: rawProductData,
   pending: detailLoading,
   error: fetchError,
-} = await loadProductWithSSR({ id })
+} = await loadProductWithSSR({
+  id,
+  distributor_id: detailDistributorId,
+})
 
 // 错误处理
 const detailError = computed(() => {
@@ -405,9 +384,15 @@ interface ISpec {
   spec_values: ISpecValue[]
 }
 
+const {
+  reviews: productReviews,
+  total: productReviewsTotal,
+  loading: productReviewsLoading,
+  loadReviews,
+} = useProductReviews(id)
+
 // 状态管理
 const quantity = ref(1)
-const openAccordion = ref<string | null>('details')
 const currentImageIndex = ref(0) // 当前显示的大图索引
 const thumbnailStartIndex = ref(0) // 缩略图开始显示的索引
 const imageTransitionName = ref<'slide-left' | 'slide-right'>('slide-right') // 图片切换动画方向
@@ -513,12 +498,6 @@ watch(
   { immediate: true }
 )
 
-// 检查某个规格值是否被选中
-const isSpecValueSelected = (specName: string, specValueId: number) => {
-  return selectedSpecs.value[specName] === specValueId
-}
-
-// 选择规格值
 const selectSpecValue = (specName: string, specValueId: number) => {
   selectedSpecs.value[specName] = specValueId
 }
@@ -563,10 +542,6 @@ const toggleFavorite = async () => {
       redirectAfterLogin: true,
     }
   )
-}
-
-const toggleAccordion = (key: string) => {
-  openAccordion.value = openAccordion.value === key ? null : key
 }
 
 // 滚动缩略图列表并切换图片
@@ -672,22 +647,39 @@ const realItemId = computed(() => {
   return matchedSpecItem ? String(matchedSpecItem.item_id) : String(data.item_id)
 })
 
-// 计算当前库存
-const currentStock = computed(() => {
-  if (!rawProductData.value) return 0
+// 计算当前库存（与 SKU 抽屉共用 resolveProductStock）
+const productSkuData = computed(() => rawProductData.value as ProductSkuData | undefined)
 
-  const data = rawProductData.value as any
+const currentStock = computed(() =>
+  resolveProductStock(productSkuData.value, currentSpecIdString.value)
+)
 
-  if (data.nospec === 1 || !data.spec_items || data.spec_items.length === 0) {
-    return data.store || 0
+const allSpecsSelected = computed(() =>
+  product.value.specs.every((spec) => selectedSpecs.value[spec.spec_name] !== undefined)
+)
+
+const canAddToCart = computed(() => {
+  if (!rawProductData.value) return false
+  if (product.value.specs.length > 0 && !allSpecsSelected.value) return false
+  return Boolean(realItemId.value) && currentStock.value > 0
+})
+
+const showNoStockHint = computed(() => {
+  if (!rawProductData.value) return false
+  if (product.value.specs.length === 0) {
+    return currentStock.value <= 0
   }
+  return allSpecsSelected.value && currentStock.value <= 0
+})
 
-  const matchedSpecItem = findMatchedSpecItem(
-    data.spec_items,
-    currentSpecIdString.value
-  )
-
-  return matchedSpecItem ? matchedSpecItem.store : data.store || 0
+const addToCartButtonText = computed(() => {
+  if (isAddingToCart.value) {
+    return t('464b6330.49ac5f')
+  }
+  if (showNoStockHint.value) {
+    return t('c23b194b.noStockAvailable')
+  }
+  return t('464b6330.fb4e7c')
 })
 
 /** 商品级起订量（>0 才展示与启用下限，对齐 mobile info.startNum） */
@@ -790,7 +782,7 @@ const { finalPriceCents: currentFinalPriceCents, formatDisplayFromFen } = usePro
 
 const addToCart = async () => {
   // 防止重复点击
-  if (isAddingToCart.value) return
+  if (isAddingToCart.value || !canAddToCart.value) return
 
   // 架构优化:通过 useCart composable 处理业务逻辑
   // UI层 → useCart (Composable) → cartApiClient (Infrastructure) → API
@@ -823,6 +815,8 @@ const addToCart = async () => {
 }
 
 const buyNow = async () => {
+  if (!canAddToCart.value) return
+
   // 架构优化：通过 useCart composable 处理业务逻辑
   await requireAuth(
     async () => {
@@ -889,7 +883,7 @@ const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
   useRecommendationAddToCart({ mode: 'cart' })
 
 onMounted(async () => {
-  await syncFavoriteStatus()
+  await Promise.all([syncFavoriteStatus(), loadReviews('1', '2')])
 })
 
 // BBC 店铺信息（mock，后续对接 API）

@@ -30,6 +30,8 @@ export interface ICheckoutItem {
   subtotalDisplay: string
   activityType?: string
   marketingTags?: IMarketingTag[]
+  /** 结算页通过推荐加购的商品 */
+  isCheckoutRecommendation?: boolean
 }
 
 export interface IOrderCalculateModel {
@@ -166,6 +168,13 @@ export class OrderTransformer {
   /**
    * 转换结算商品项
    */
+  static isCheckoutRecommendationApiItem(apiItem: any): boolean {
+    if (!apiItem || typeof apiItem !== 'object') return false
+
+    // getFreightFee 仅推荐商品行返回 is_recommend
+    return apiItem.is_recommend === true || apiItem.is_recommend === 1
+  }
+
   static toCheckoutItemModel(apiItem: any): ICheckoutItem {
     const price = Number(apiItem.price || 0) / 100 // 分转元
     const quantity = OrderTransformer.resolveItemQuantity(apiItem)
@@ -190,6 +199,7 @@ export class OrderTransformer {
       subtotalDisplay: MoneyValueObject.of(subtotal).display,
       activityType: apiItem.activity_type ? String(apiItem.activity_type) : undefined,
       marketingTags: mapPromotionTags(apiItem),
+      isCheckoutRecommendation: OrderTransformer.isCheckoutRecommendationApiItem(apiItem),
     }
   }
 
