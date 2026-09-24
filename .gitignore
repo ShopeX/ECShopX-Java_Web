@@ -18,6 +18,15 @@ logs
 .fleet
 .idea
 
+# Local IDE / editor settings (may contain API keys)
+.vscode/settings.json
+.vscode/*.code-workspace
+
+# Local AI tool / skills scratch (do not publish)
+.claude/
+.f2e-ai/
+.tmp-ecx-prd/
+
 # Local env files
 .env
 .env.*
