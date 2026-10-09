@@ -11,21 +11,26 @@
         </aside>
 
         <main class="min-w-0 flex-1" data-testid="account-profile-summary">
-          <h1 class="mb-8 text-[16px] font-medium leading-6 text-[#191a1d]">个人中心</h1>
+          <h1 class="mb-8 text-[16px] font-medium leading-6 text-[#101828]">个人中心</h1>
 
           <section class="flex items-center justify-between py-8">
             <div class="flex min-w-0 items-center gap-3">
-              <img
-                :src="avatarUrl"
-                :alt="username"
-                class="h-14 w-14 shrink-0 rounded-full border border-[#e5e5e5] object-cover"
-                data-testid="account-avatar"
-                @error="onAvatarError"
-              />
+              <AccountDefaultAvatar class="h-14 w-14 shrink-0" data-testid="account-avatar" />
               <div class="flex min-w-0 flex-col items-start justify-center gap-2">
-                <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">
-                  {{ username }}
-                </span>
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">
+                    {{ username }}
+                  </span>
+                  <button
+                    type="button"
+                    class="flex shrink-0 items-center gap-1 text-[14px] font-normal leading-5 text-[#4a5565] underline transition-colors hover:text-[#191a1d]"
+                    data-testid="account-profile-link"
+                    @click="showProfileNotice"
+                  >
+                    个人信息
+                    <UIcon name="i-heroicons-pencil-square" class="h-4 w-4" />
+                  </button>
+                </div>
                 <span
                   class="shrink-0 bg-[#f3f4f7] px-1 py-0.5 text-[12px] font-normal leading-4 text-[#4a5565]"
                   data-testid="account-vip-badge"
@@ -36,17 +41,19 @@
             </div>
             <button
               type="button"
-              class="flex shrink-0 items-center gap-1 text-[14px] font-normal leading-5 text-[#4a5565] underline transition-colors hover:text-[#191a1d]"
-              data-testid="account-profile-link"
-              @click="showProfileNotice"
+              class="flex shrink-0 flex-col items-center justify-center gap-1 px-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
+              data-testid="account-signin-entry"
+              @click="goSignIn"
             >
-              个人信息
-              <UIcon name="i-heroicons-pencil-square" class="h-4 w-4" />
+              <SignInCalendarIcon class="h-[38px] w-[38px]" />
+              <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
+                {{ t('a8f9884.entry') }}
+              </span>
             </button>
           </section>
 
           <section
-            class="mt-6 grid border border-[#e5e7eb]"
+            class="mt-6 grid border border-[#e5e5e5]"
             :class="depositEnabled ? 'grid-cols-3' : 'grid-cols-2'"
             aria-label="会员资产摘要"
             data-testid="account-asset-card"
@@ -90,21 +97,25 @@
     <div class="flex min-h-screen flex-col md:hidden">
       <AccountH5FilterBar title="个人中心" :active-key="activeMenu" />
       <main class="flex flex-1 flex-col px-4 py-4" data-testid="account-profile-summary-mobile">
-        <h1 class="mb-6 text-[16px] font-medium leading-6 text-[#191a1d]">个人中心</h1>
+        <h1 class="mb-6 text-[16px] font-medium leading-6 text-[#101828]">个人中心</h1>
 
-        <section class="flex items-center justify-between py-6">
+        <section class="flex items-center justify-between py-8">
           <div class="flex min-w-0 items-center gap-3">
-            <img
-              :src="avatarUrl"
-              :alt="username"
-              class="h-14 w-14 shrink-0 rounded-full border border-[#e5e5e5] object-cover"
-              data-testid="account-avatar-h5"
-              @error="onAvatarError"
-            />
+            <AccountDefaultAvatar class="h-14 w-14 shrink-0" data-testid="account-avatar-h5" />
             <div class="flex min-w-0 flex-col items-start justify-center gap-2">
-              <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">{{
-                username
-              }}</span>
+              <div class="flex min-w-0 items-center gap-2">
+                <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">{{
+                  username
+                }}</span>
+                <button
+                  type="button"
+                  class="flex shrink-0 items-center justify-center text-[#4a5565]"
+                  aria-label="个人信息"
+                  @click="showProfileNotice"
+                >
+                  <UIcon name="i-heroicons-pencil-square" class="h-4 w-4" />
+                </button>
+              </div>
               <span
                 class="w-fit bg-[#f3f4f7] px-1 py-0.5 text-[12px] font-normal leading-4 text-[#4a5565]"
               >
@@ -114,43 +125,51 @@
           </div>
           <button
             type="button"
-            class="flex shrink-0 items-center gap-1 text-[14px] font-normal leading-5 text-[#4a5565] underline"
-            @click="showProfileNotice"
+            class="flex shrink-0 flex-col items-center justify-center gap-1 px-[10px] text-[#4a5565]"
+            data-testid="account-signin-entry-h5"
+            @click="goSignIn"
           >
-            个人信息
-            <UIcon name="i-heroicons-pencil-square" class="h-4 w-4" />
+            <SignInCalendarIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
+            <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
+              {{ t('a8f9884.entry') }}
+            </span>
           </button>
         </section>
 
         <section
-          class="mt-5 grid border border-[#e5e7eb]"
+          class="mt-4 grid border border-[#e5e5e5]"
           :class="depositEnabled ? 'grid-cols-3' : 'grid-cols-2'"
           aria-label="会员资产摘要"
         >
           <NuxtLink
             :to="localePath('/account/coupons')"
-            class="flex min-h-[104px] flex-col items-center justify-center border-r border-[#e5e7eb]"
+            class="flex flex-col items-center justify-center py-[21px]"
           >
-            <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ couponCount }}</span>
-            <span class="mt-1 text-[12px] leading-4 text-[#4a5565]">优惠券</span>
+            <span class="text-[20px] font-medium leading-[25px] tracking-[-0.45px] text-[#191a1d]">
+              {{ couponCount }}
+            </span>
+            <span class="mt-2 text-[12px] leading-4 tracking-[0.5px] text-[#4a5565]">优惠券</span>
           </NuxtLink>
           <NuxtLink
             :to="localePath('/account/points')"
-            class="flex min-h-[104px] flex-col items-center justify-center"
-            :class="depositEnabled ? 'border-r border-[#e5e7eb]' : ''"
+            class="flex flex-col items-center justify-center py-[21px]"
             data-testid="account-stat-point-mobile"
           >
-            <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ pointTotal }}</span>
-            <span class="mt-1 text-[12px] leading-4 text-[#4a5565]">积分</span>
+            <span class="text-[20px] font-medium leading-[25px] tracking-[-0.45px] text-[#191a1d]">
+              {{ pointTotal }}
+            </span>
+            <span class="mt-2 text-[12px] leading-4 tracking-[0.5px] text-[#4a5565]">积分</span>
           </NuxtLink>
           <NuxtLink
             v-if="depositEnabled"
             :to="localePath('/account/balance')"
-            class="flex min-h-[104px] flex-col items-center justify-center"
+            class="flex flex-col items-center justify-center py-[21px]"
             data-testid="account-stat-balance-mobile"
           >
-            <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ balance }}</span>
-            <span class="mt-1 text-[12px] leading-4 text-[#4a5565]">余额(元)</span>
+            <span class="text-[20px] font-medium leading-[25px] tracking-[-0.45px] text-[#191a1d]">
+              {{ balance }}
+            </span>
+            <span class="mt-2 text-[12px] leading-4 tracking-[0.5px] text-[#4a5565]">余额(元)</span>
           </NuxtLink>
         </section>
 
@@ -166,17 +185,18 @@
 import { computed, onMounted, ref } from 'vue'
 import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
+import AccountDefaultAvatar from './components/AccountDefaultAvatar.vue'
+import SignInCalendarIcon from './components/SignInCalendarIcon.vue'
 import { useAuth } from '~/composables/useAuth'
 import { loadDepositAvailability } from '~/composables/useMemberDeposit'
-import {
-  formatFenToYuan,
-  resolveDepositFen,
-} from '~/utils/memberDeposit'
+import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
 import { useMemberPoint } from '~/composables/useMemberPoint'
 import { useUserCoupons } from '~/composables/useUserCoupons'
 
 definePageMeta({ layout: 'default' })
 
+const router = useRouter()
+const { t } = useI18n()
 const { userInfo } = useAuth()
 const localePath = useLocalePath()
 const activeMenu = ref('profile')
@@ -186,22 +206,12 @@ const notice = ref('')
 const { availableList, fetchCoupons } = useUserCoupons()
 const { pointTotal, loadPointInfo } = useMemberPoint()
 
-const username = computed(() => userInfo.value?.username || userInfo.value?.mobile || 'nini')
-/** ECX-10380：默认头像资源缺失会导致空白；暂时固定默认图，待会员头像链路稳定后再恢复 API 头像 */
-const DEFAULT_AVATAR = '/images/default-avatar.svg'
-const avatarBroken = ref(false)
-const avatarUrl = computed(() => {
-  if (avatarBroken.value) return DEFAULT_AVATAR
-  // 暂时始终使用默认头像（放开时改回：userInfo.value?.avatar?.trim() || DEFAULT_AVATAR）
-  return DEFAULT_AVATAR
-})
+const username = computed(() => userInfo.value?.username || userInfo.value?.mobile || '暂无')
 const memberLabel = computed(() => (userInfo.value?.isPlusVip ? 'VIP会员' : '会员'))
 const couponCount = computed(() => availableList.value.length)
 const balance = computed(() => formatFenToYuan(balanceFen.value))
 
-function onAvatarError() {
-  avatarBroken.value = true
-}
+// 默认头像为设计稿占位（#EBEBEB + 白色线稿）；恢复 API 头像时改回 img + userInfo.avatar
 
 async function loadAccountSummary() {
   await Promise.allSettled([fetchCoupons(), loadPointInfo(), loadDepositEntry()])
@@ -211,6 +221,10 @@ async function loadDepositEntry() {
   const { enabled, info } = await loadDepositAvailability()
   depositEnabled.value = enabled
   balanceFen.value = info ? resolveDepositFen(info) : 0
+}
+
+function goSignIn() {
+  router.push(localePath('/account/sign-in'))
 }
 
 function showProfileNotice() {

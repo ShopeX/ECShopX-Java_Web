@@ -23,29 +23,14 @@
           </div>
 
           <section
-            class="mb-6 flex items-center justify-between border border-[#e5e7eb] px-6 py-5"
+            class="mb-6 border border-[#e5e7eb] px-6 py-5"
             data-testid="points-summary-card"
           >
-            <div>
-              <p class="text-[12px] leading-4 text-[#4a5565]">当前可用积分</p>
-              <p class="mt-2 text-[28px] font-medium leading-9 text-[#191a1d]">
-                {{ loadingInfo ? '--' : pointTotal }}
-              </p>
-              <p v-if="errorInfo" class="mt-2 text-[12px] text-[#d0112f]">{{ errorInfo }}</p>
-            </div>
-            <button
-              type="button"
-              class="flex flex-col items-center gap-1 text-[#4a5565] hover:text-[#191a1d]"
-              data-testid="account-signin-entry"
-              @click="goSignIn"
-            >
-              <span
-                class="flex h-10 w-10 items-center justify-center rounded-full bg-[#fff7e6] text-[18px] text-[#e8a317]"
-                aria-hidden="true"
-                >✓</span
-              >
-              <span class="text-[12px] leading-4">{{ t('a8f9884.entry') }}</span>
-            </button>
+            <p class="text-[12px] leading-4 text-[#4a5565]">当前可用积分</p>
+            <p class="mt-2 text-[28px] font-medium leading-9 text-[#191a1d]">
+              {{ loadingInfo ? '--' : pointTotal }}
+            </p>
+            <p v-if="errorInfo" class="mt-2 text-[12px] text-[#d0112f]">{{ errorInfo }}</p>
           </section>
 
           <div class="mb-4 flex items-center gap-4 border-b border-[#e5e7eb]">
@@ -224,14 +209,8 @@ import { useMemberPoint } from '~/composables/useMemberPoint'
 
 definePageMeta({ layout: 'default' })
 
-const router = useRouter()
 const localePath = useLocalePath()
-const { t } = useI18n()
 const activeMenu = ref('profile')
-
-function goSignIn() {
-  router.push(localePath('/account/sign-in'))
-}
 
 const tabs = [
   { key: 'all', label: '全部', value: undefined as undefined },

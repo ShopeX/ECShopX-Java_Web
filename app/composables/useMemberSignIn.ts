@@ -150,15 +150,18 @@ function unwrapWeek(res: any): {
   weekStart: string
   weekEnd: string
   todaySigned: boolean
+  ruleDesc: string
   days: ISignInWeekDay[]
 } {
   const raw = res?.data ?? res ?? {}
   const signedToday = !!(raw.signed_today ?? raw.today_signed)
   const daysRaw = Array.isArray(raw.days) ? raw.days : []
+  const ruleDesc = typeof raw.rule_desc === 'string' ? raw.rule_desc.trim() : ''
   return {
     weekStart: raw.week_start || '',
     weekEnd: raw.week_end || '',
     todaySigned: signedToday,
+    ruleDesc,
     days: normalizeWeekDays(daysRaw, signedToday),
   }
 }
@@ -252,6 +255,8 @@ export function useMemberSignIn() {
   const signing = ref(false)
   const weekDays = ref<ISignInWeekDay[]>([])
   const todaySigned = ref(false)
+  /** 日历接口返回的会员签到说明 HTML */
+  const ruleDesc = ref('')
   const activity = ref<ISignInActivityProgress | null>(null)
   const lastResult = ref<ISignInSubmitResult | null>(null)
   const errorMessage = ref('')
@@ -280,6 +285,7 @@ export function useMemberSignIn() {
       usingMock.value = false
       weekDays.value = week.days
       todaySigned.value = week.todaySigned
+      ruleDesc.value = week.ruleDesc
     } catch {
       applyMockWeek(false)
     }
@@ -436,6 +442,7 @@ export function useMemberSignIn() {
     signing,
     weekDays,
     todaySigned,
+    ruleDesc,
     activity,
     lastResult,
     errorMessage,

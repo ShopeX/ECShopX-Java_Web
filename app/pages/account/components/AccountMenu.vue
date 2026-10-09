@@ -23,7 +23,8 @@
           @click="handleMenuClick(item.key, item.path)"
         >
           <span
-            class="font-['Noto_Sans_SC:Regular',sans-serif] font-normal leading-5 relative shrink-0 text-[14px] text-[#364153] whitespace-nowrap"
+            class="font-['Noto_Sans_SC:Regular',sans-serif] leading-5 relative shrink-0 text-[14px] text-[#364153] whitespace-nowrap"
+            :class="item.key === resolvedActiveMenu ? 'font-medium' : 'font-normal'"
             >{{ item.label }}</span
           >
           <UIcon name="i-heroicons-chevron-right" class="h-4 w-4 text-[#364153]" />

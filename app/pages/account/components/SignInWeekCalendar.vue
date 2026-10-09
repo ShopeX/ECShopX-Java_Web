@@ -1,35 +1,38 @@
 <template>
   <div class="w-full" data-testid="signin-week-calendar">
-    <div class="grid grid-cols-7 gap-1 sm:gap-2 w-full">
+    <div class="flex w-full items-stretch justify-center gap-1 md:gap-[10px]">
       <div
         v-for="day in days"
         :key="day.date"
-        class="flex flex-col items-center gap-1 min-h-[72px]"
+        class="flex min-w-0 flex-1 flex-col items-center gap-[6px] md:gap-[10px]"
         :data-status="day.status"
         :data-testid="`signin-day-${day.date}`"
       >
-        <span class="text-[12px] leading-4 text-[#4a5565]">{{ weekdayLabel(day.weekday) }}</span>
-        <span class="text-[12px] leading-4 text-[#99a1af]">{{ dayNum(day.date) }}</span>
+        <span class="text-[12px] leading-none text-[#999]">{{ weekdayLabel(day.weekday) }}</span>
+
         <div
-          class="flex h-10 w-10 items-center justify-center rounded-full"
-          :class="dayCircleClass(day)"
+          class="flex min-h-[52px] w-full flex-1 flex-col items-center justify-center gap-[3px] px-[3px] py-2 md:min-h-[60px] md:gap-[5px] md:py-[10px]"
+          :class="dayCardClass(day)"
         >
-          <span v-if="isSigned(day)" class="text-[16px] text-white">✓</span>
-          <span v-else-if="day.status === 'missed'" class="text-[10px] text-[#99a1af]">{{
-            t('a8f9884.missed')
-          }}</span>
-          <span v-else class="text-[12px] text-[#c9a227]">★</span>
+          <span class="flex h-5 shrink-0 items-center justify-center">
+            <SignInIcon
+              :name="dayIcon(day)"
+              :class="
+                day.status === 'missed' ? 'size-[21px]' : isSigned(day) ? 'size-5' : 'size-[18px]'
+              "
+            />
+          </span>
+          <!-- 无积分时也占位一行，保证未签到 / 已签到卡片同高 -->
+          <span
+            class="inline-flex h-[10px] min-h-[10px] items-center justify-center text-[10px] leading-none md:h-3 md:min-h-3 md:text-[12px]"
+            :class="dayCaptionClass(day)"
+          >
+            {{ dayCaption(day) || '\u00A0' }}
+          </span>
         </div>
-        <span v-if="day.activity_seq" class="text-[11px] leading-4 text-[#c9a227]">{{
-          ti('a8f9884.nth', [day.activity_seq])
-        }}</span>
-        <span
-          v-else-if="dayCaption(day)"
-          class="text-[11px] leading-4 text-[#c9a227]"
-          >{{ dayCaption(day) }}</span
-        >
-        <span v-if="isToday(day)" class="text-[11px] leading-4 text-[#191a1d]">{{
-          t('a8f9884.today')
+
+        <span class="text-[10px] leading-none md:text-[12px]" :class="dayDateClass(day)">{{
+          dayDateLabel(day)
         }}</span>
       </div>
     </div>
@@ -38,6 +41,7 @@
 
 <script setup lang="ts">
 import type { ISignInWeekDay } from '~/infrastructure/http/clients/MemberSignInApiClient'
+import SignInIcon from './SignInIcon.vue'
 
 defineOptions({ name: 'SignInWeekCalendar' })
 
@@ -62,7 +66,7 @@ function weekdayLabel(weekday: number) {
     'a8f9884.sat',
     'a8f9884.sun',
   ]
-  return t(keys[weekday] || 'a8f9884.mon')
+  return ti('a8f9884.weekday', [t(keys[weekday] || 'a8f9884.mon')])
 }
 
 function dayNum(date: string) {
@@ -78,16 +82,38 @@ function isToday(day: ISignInWeekDay) {
   return day.status === 'today_signed' || day.status === 'today_unsigned'
 }
 
+/** 已签到显示实心圆勾，漏签显示空心圆，其余显示礼盒 */
+function dayIcon(day: ISignInWeekDay) {
+  if (isSigned(day)) return 'check' as const
+  if (day.status === 'missed') return 'missed' as const
+  return 'boxes' as const
+}
+
+/** 漏签固定文案，其余展示当日奖励（+N） */
 function dayCaption(day: ISignInWeekDay) {
+  if (day.status === 'missed') return t('a8f9884.missed')
   if (day.display) return day.display
   if (Number(day.daily_point) > 0) return `+${day.daily_point}`
   return ''
 }
 
-function dayCircleClass(day: ISignInWeekDay) {
-  if (isSigned(day)) return 'bg-[#e8a317]'
-  if (day.status === 'missed') return 'bg-[#f3f4f6]'
-  if (day.status === 'today_unsigned') return 'bg-[#fff7e6] border-2 border-[#e8a317]'
-  return 'bg-[#fff7e6] border border-[#f0d78c]'
+function dayDateLabel(day: ISignInWeekDay) {
+  if (isToday(day)) return t('a8f9884.today')
+  return ti('a8f9884.dayN', [dayNum(day.date)])
+}
+
+function dayCardClass(day: ISignInWeekDay) {
+  // 已签到是实底无边框（设计稿），补一个透明边框让各日卡高度一致
+  return isSigned(day) ? 'border border-transparent bg-[#f2f2f2]' : 'border border-[#e0e0e0]'
+}
+
+function dayCaptionClass(day: ISignInWeekDay) {
+  if (isSigned(day)) return 'font-medium text-[rgba(0,0,0,0.9)]'
+  if (day.status === 'missed') return 'text-[#999]'
+  return 'font-medium text-[#999]'
+}
+
+function dayDateClass(day: ISignInWeekDay) {
+  return isToday(day) ? 'font-medium text-[#303133]' : 'text-[#a8abb2]'
 }
 </script>
