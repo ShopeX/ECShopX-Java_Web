@@ -50,7 +50,17 @@ describe('member deposit feature (ECX-9887)', () => {
     expect(balancePageSource).toContain('data-testid="recharge-agreement"')
     expect(balancePageSource).toContain('data-testid="recharge-submit"')
     expect(balancePageSource).toContain('data-testid="deposit-note"')
+    expect(balancePageSource).toContain('resolveDepositDescription')
+    expect(balancePageSource).toContain('resolveDepositAgreement')
+    expect(balancePageSource).toContain('depositDescription')
+    expect(balancePageSource).toContain('data-testid="deposit-note-content"')
+    expect(balancePageSource).toMatch(
+      /v-if="depositDescription"[\s\S]*v-html="depositDescription"/
+    )
+    expect(balancePageSource).not.toContain('v-if="agreement"\n                class="whitespace-pre-wrap')
     expect(balancePageSource).toContain('暂未配置充值协议')
+    expect(clientSource).toContain('description_content')
+    expect(clientSource).toContain('protocol_content')
     expect(balancePageSource).toContain("from: 'recharge'")
     expect(balancePageSource).toContain('totalFee')
     expect(balancePageSource).toContain('recharge_rule_id')

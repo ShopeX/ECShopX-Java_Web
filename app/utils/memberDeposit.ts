@@ -50,6 +50,32 @@ export function resolveMonthlySpentFen(payload: Record<string, any>): number | n
   return Number.isFinite(value) ? value : null
 }
 
+/** 会员储值说明：取 description_content，禁止误用协议 content */
+export function resolveDepositDescription(payload: Record<string, any>): string {
+  const candidates = [payload.description_content, payload.descriptionContent]
+  for (const candidate of candidates) {
+    if (candidate == null) continue
+    const text = String(candidate).trim()
+    if (text) return text
+  }
+  return ''
+}
+
+/** 会员充值协议：protocol_content 优先，兼容 content */
+export function resolveDepositAgreement(payload: Record<string, any>): string {
+  const candidates = [
+    payload.protocol_content,
+    payload.protocolContent,
+    payload.content,
+  ]
+  for (const candidate of candidates) {
+    if (candidate == null) continue
+    const text = String(candidate).trim()
+    if (text) return text
+  }
+  return ''
+}
+
 export function formatFenToYuan(fen: number | null | undefined, fallback = '0.00'): string {
   if (fen == null || !Number.isFinite(fen)) return fallback
   return (fen / 100).toFixed(2)

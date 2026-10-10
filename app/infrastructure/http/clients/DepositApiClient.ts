@@ -194,8 +194,21 @@ export class DepositApiClient {
     })
   }
 
-  /** 获取会员充值协议 */
-  async getRechargeAgreement(): Promise<{ data?: { content?: string }; content?: string }> {
+  /**
+   * 获取充值协议与会员储值说明
+   * data.content / data.protocol_content = 协议；data.description_content = 说明
+   */
+  async getRechargeAgreement(): Promise<{
+    data?: {
+      company_id?: string
+      content?: string
+      protocol_content?: string
+      description_content?: string
+    }
+    content?: string
+    protocol_content?: string
+    description_content?: string
+  }> {
     return this.http('/wxapp/deposit/recharge/agreement', {
       method: 'GET',
     })
