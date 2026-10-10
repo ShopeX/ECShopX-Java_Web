@@ -15,12 +15,14 @@
 
           <section class="flex items-center justify-between py-8">
             <div class="flex min-w-0 items-center gap-3">
+              <!-- ECX-10380：圆形灰底 + 白色 Classroom 线稿 -->
               <span
                 class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EBEBEB]"
+                data-testid="account-avatar"
+                aria-hidden="true"
               >
                 <UIcon name="i-icon-park-outline:classroom" class="h-9 w-9 text-[#ffffff]" />
               </span>
-              <!-- <AccountDefaultAvatar class="h-9 w-9 shrink-0" data-testid="account-avatar" /> -->
               <div class="flex min-w-0 flex-col items-start justify-center gap-2">
                 <div class="flex min-w-0 items-center gap-2">
                   <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">
@@ -108,6 +110,8 @@
           <div class="flex min-w-0 items-center gap-3">
             <span
               class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EBEBEB]"
+              data-testid="account-avatar-h5"
+              aria-hidden="true"
             >
               <UIcon name="i-icon-park-outline:classroom" class="h-9 w-9 text-[#ffffff]" />
             </span>
@@ -194,7 +198,6 @@
 import { computed, onMounted, ref } from 'vue'
 import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
-import AccountDefaultAvatar from './components/AccountDefaultAvatar.vue'
 import SignInCalendarIcon from './components/SignInCalendarIcon.vue'
 import { useAuth } from '~/composables/useAuth'
 import { loadDepositAvailability } from '~/composables/useMemberDeposit'
@@ -220,7 +223,9 @@ const memberLabel = computed(() => (userInfo.value?.isPlusVip ? 'VIP会员' : '�
 const couponCount = computed(() => availableList.value.length)
 const balance = computed(() => formatFenToYuan(balanceFen.value))
 
-// 默认头像为设计稿占位（#EBEBEB + 白色线稿）；恢复 API 头像时改回 img + userInfo.avatar
+// ECX-10380：圆形灰底 + 白色 Classroom 线稿；恢复 API 头像时改回 img + userInfo.avatar
+// const DEFAULT_AVATAR = '/images/default-avatar.svg'
+// const avatarUrl = computed(() => userInfo.value?.avatar?.trim() || DEFAULT_AVATAR)
 
 async function loadAccountSummary() {
   await Promise.allSettled([fetchCoupons(), loadPointInfo(), loadDepositEntry()])
