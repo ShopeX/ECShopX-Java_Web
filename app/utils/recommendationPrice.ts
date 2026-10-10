@@ -4,19 +4,22 @@ export interface RecommendationPriceInput {
   marketPrice?: number
   memberPrice?: number
   activityPrice?: number
+  /** 通用设置 item_page.market_price；默认 true 保持历史行为 */
+  allowMarketPrice?: boolean
 }
 
 /**
  * 推荐商品双价展示（对齐商品列表 / 购物车成交价优先级）
  *
  * - 成交价：activity_price > member_price > price
- * - 原价：有活动/会员优惠时用销售价，否则用市场价（高于成交价时）
+ * - 原价：有活动/会员优惠时用销售价，否则用市场价（高于成交价时，且受原价开关约束）
  */
 export function resolveRecommendationPriceDisplay(input: RecommendationPriceInput) {
   const salePrice = input.price
   const activityPrice = input.activityPrice
   const memberPrice = input.memberPrice
   const marketPrice = input.marketPrice
+  const allowMarketPrice = input.allowMarketPrice !== false
 
   let displayPrice = salePrice
 
@@ -30,7 +33,11 @@ export function resolveRecommendationPriceDisplay(input: RecommendationPriceInpu
 
   if (displayPrice < salePrice) {
     originalPrice = salePrice
-  } else if (marketPrice != null && marketPrice > displayPrice) {
+  } else if (
+    allowMarketPrice &&
+    marketPrice != null &&
+    marketPrice > displayPrice
+  ) {
     originalPrice = marketPrice
   }
 

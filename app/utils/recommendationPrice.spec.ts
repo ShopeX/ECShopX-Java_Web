@@ -54,4 +54,18 @@ describe('resolveRecommendationPriceDisplay', () => {
       showOriginalPrice: false,
     })
   })
+
+  it('hides market-based original when allowMarketPrice is false', () => {
+    const result = resolveRecommendationPriceDisplay({
+      price: 1999,
+      marketPrice: 3600,
+      allowMarketPrice: false,
+    })
+
+    expect(result).toEqual({
+      displayPrice: 1999,
+      originalPrice: null,
+      showOriginalPrice: false,
+    })
+  })
 })
