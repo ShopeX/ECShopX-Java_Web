@@ -41,6 +41,8 @@ describe('member deposit feature (ECX-9887)', () => {
     expect(balancePageSource).toContain('px-[128px] py-[32px]')
     expect(balancePageSource).not.toContain('max-w-[1440px]')
     expect(balancePageSource).toContain('data-testid="balance-summary-card"')
+    expect(balancePageSource).toContain('linear-gradient(to right, #4ba1ff, #1b82f3)')
+    expect(balancePageSource).toContain('text-[#3296fa]')
     expect(balancePageSource).toContain('data-testid="recharge-records"')
     expect(balancePageSource).toContain('data-testid="consumption-records"')
     expect(balancePageSource).toContain('data-testid="recharge-option"')

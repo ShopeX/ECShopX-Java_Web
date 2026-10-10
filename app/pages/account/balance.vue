@@ -51,13 +51,12 @@
               >
                 <div class="flex items-center justify-between">
                   <div class="flex flex-col gap-1">
-                    <span class="text-[13px] font-medium text-white/80">账户可用余额 (元)</span>
+                    <span class="text-[13px] font-medium text-[#d4eaff]">账户可用余额 (元)</span>
                     <span class="text-[36px] leading-none text-white">{{ formattedBalance }}</span>
                   </div>
                   <NuxtLink
                     :to="localePath('/account/deposit/recharge-records')"
-                    class="flex h-[33px] items-center justify-center rounded-full bg-white px-6 text-[15px]"
-                    :style="{ color: 'var(--ui-color-primary-500)' }"
+                    class="flex h-[33px] items-center justify-center rounded-full bg-white px-6 text-[15px] text-[#3296fa]"
                     data-testid="recharge-records"
                   >
                     充值记录
@@ -75,8 +74,7 @@
                   </div>
                   <NuxtLink
                     :to="localePath('/account/deposit/consumption')"
-                    class="flex items-center gap-0.5 text-[12px]"
-                    :style="{ color: 'var(--ui-color-primary-500)' }"
+                    class="flex items-center gap-0.5 text-[12px] text-[#3296fa]"
                     data-testid="consumption-records"
                   >
                     消费记录
@@ -266,13 +264,12 @@
           <section class="flex flex-col gap-4 p-4" :style="balanceCardStyle">
             <div class="flex items-center justify-between">
               <div class="flex flex-col gap-1">
-                <span class="text-[13px] text-white/80">账户可用余额 (元)</span>
+                <span class="text-[13px] text-[#d4eaff]">账户可用余额 (元)</span>
                 <span class="text-[36px] leading-none text-white">{{ formattedBalance }}</span>
               </div>
               <NuxtLink
                 :to="localePath('/account/deposit/recharge-records')"
-                class="rounded-full bg-white px-5 py-2 text-[15px]"
-                :style="{ color: 'var(--ui-color-primary-500)' }"
+                class="rounded-full bg-white px-5 py-2 text-[15px] text-[#3296fa]"
               >
                 充值记录
               </NuxtLink>
@@ -284,8 +281,7 @@
               </span>
               <NuxtLink
                 :to="localePath('/account/deposit/consumption')"
-                class="text-[12px]"
-                :style="{ color: 'var(--ui-color-primary-500)' }"
+                class="text-[12px] text-[#3296fa]"
               >
                 消费记录 &gt;
               </NuxtLink>
@@ -440,11 +436,10 @@ interface PaymentOption {
 const router = useRouter()
 const localePath = useLocalePath()
 
-/** 走 Nuxt UI 当前 primary（app.config + main.css 的 --ui-color-primary-*） */
+/** Figma 163:1336 储值余额卡：蓝渐变 + 轻阴影 */
 const balanceCardStyle = {
-  background:
-    'linear-gradient(to right, var(--ui-color-primary-400), var(--ui-color-primary-600))',
-  boxShadow: '0px 8px 8px color-mix(in srgb, var(--ui-color-primary-500) 20%, transparent)',
+  background: 'linear-gradient(to right, #4ba1ff, #1b82f3)',
+  boxShadow: '0px 8px 8px rgba(30, 131, 240, 0.13)',
 }
 const { userInfo } = useAuth()
 const activeMenu = ref('profile')
