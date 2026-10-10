@@ -3,7 +3,9 @@ import {
   formatFenToYuan,
   fenToYuanLabel,
   parseDepositEnabledFlag,
+  resolveDepositAgreement,
   resolveDepositApplyStatusLabel,
+  resolveDepositDescription,
   resolveDepositEnabled,
   resolveDepositStatusLabel,
   resolveMonthlySpentFen,
@@ -24,6 +26,19 @@ describe('memberDeposit helpers', () => {
     expect(formatFenToYuan(null, '--')).toBe('--')
     expect(resolveMonthlySpentFen({ month_consume: 15800 })).toBe(15800)
     expect(resolveMonthlySpentFen({})).toBeNull()
+  })
+
+  it('resolves agreement and description from recharge/agreement payload fields', () => {
+    const payload = {
+      content: '<p>甲方协议</p>',
+      protocol_content: '<p>储值协议</p>',
+      description_content: '<p>储值说明</p>',
+    }
+    expect(resolveDepositAgreement(payload)).toBe('<p>储值协议</p>')
+    expect(resolveDepositDescription(payload)).toBe('<p>储值说明</p>')
+    expect(resolveDepositAgreement({ content: '<p>兼容 content</p>' })).toBe('<p>兼容 content</p>')
+    expect(resolveDepositDescription({ content: '这是协议' })).toBe('')
+    expect(resolveDepositDescription({})).toBe('')
   })
 
   it('maps deposit list status labels', () => {

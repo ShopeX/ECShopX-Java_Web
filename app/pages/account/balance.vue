@@ -232,13 +232,15 @@
                 会员储值说明：
               </h2>
               <div
-                v-if="agreement"
+                v-if="depositDescription"
                 class="whitespace-pre-wrap text-[11px] leading-[1.4] text-[#626875]"
-                v-html="agreement"
+                data-testid="deposit-note-content"
+                v-html="depositDescription"
               />
               <div
                 v-else
                 class="flex flex-col gap-2 text-[11px] leading-[1.4] text-[#626875]"
+                data-testid="deposit-note-fallback"
               >
                 <p>1、以上信息是用户 {{ maskedMobile }} 截止至 {{ queryTime }} 的查询结果。</p>
                 <p>2、储值金额将在支付成功后实时到账，可用于后续订单支付。</p>
@@ -371,11 +373,16 @@
           <section class="border border-[#eaebee] p-4" data-testid="deposit-note-mobile">
             <h2 class="mb-3 text-[13px] font-bold text-[#1a1d20]">会员储值说明：</h2>
             <div
-              v-if="agreement"
+              v-if="depositDescription"
               class="whitespace-pre-wrap text-[11px] leading-[1.4] text-[#626875]"
-              v-html="agreement"
+              data-testid="deposit-note-content-mobile"
+              v-html="depositDescription"
             />
-            <div v-else class="flex flex-col gap-2 text-[11px] leading-[1.4] text-[#626875]">
+            <div
+              v-else
+              class="flex flex-col gap-2 text-[11px] leading-[1.4] text-[#626875]"
+              data-testid="deposit-note-fallback-mobile"
+            >
               <p>1、以上信息是用户 {{ maskedMobile }} 截止至 {{ queryTime }} 的查询结果。</p>
               <p>2、储值金额将在支付成功后实时到账，可用于后续订单支付。</p>
               <p>3、如遇充值或到账问题，请联系商城客服协助处理。</p>
@@ -408,6 +415,8 @@ import {
   formatFenToYuan,
   formatQueryTimestamp,
   maskMobile,
+  resolveDepositAgreement,
+  resolveDepositDescription,
   resolveDepositFen,
   resolveMonthlySpentFen,
 } from '~/utils/memberDeposit'
@@ -453,6 +462,7 @@ const selectedId = ref('')
 const selectedPayment = ref('')
 const agreed = ref(false)
 const agreement = ref('')
+const depositDescription = ref('')
 const submitting = ref(false)
 const notice = ref('')
 const showAgreement = ref(false)
@@ -534,6 +544,7 @@ async function loadPaymentMethods() {
 
 async function loadPage() {
   loadError.value = false
+  depositDescription.value = ''
   const { enabled, info } = await loadDepositAvailability()
   if (!enabled) {
     blocked.value = true
@@ -565,11 +576,14 @@ async function loadPage() {
     }
   }
 
+  // ECX-10471：同一接口拆字段——说明用 description_content，协议用 protocol_content/content
   if (agreementResult.status === 'fulfilled') {
     const payload = (agreementResult.value as any)?.data ?? agreementResult.value ?? {}
-    agreement.value = String(payload.content ?? '').trim()
+    agreement.value = resolveDepositAgreement(payload)
+    depositDescription.value = resolveDepositDescription(payload)
   } else {
     agreement.value = ''
+    depositDescription.value = ''
   }
 
   agreed.value = false
