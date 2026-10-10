@@ -27,3 +27,10 @@ export interface IFrontendCommonSetting {
   currency?: ICurrencySetting
   [key: string]: unknown
 }
+
+/** GET /wxapp/setting/itemPrice — 商品价格展示开关 */
+export type {
+  IItemPriceSetting,
+  IItemPagePriceSetting,
+  ISceneMarketPriceSetting,
+} from '~/utils/itemPriceSetting'
