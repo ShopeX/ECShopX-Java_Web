@@ -15,7 +15,12 @@
 
           <section class="flex items-center justify-between py-8">
             <div class="flex min-w-0 items-center gap-3">
-              <AccountDefaultAvatar class="h-14 w-14 shrink-0" data-testid="account-avatar" />
+              <span
+                class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EBEBEB]"
+              >
+                <UIcon name="i-icon-park-outline:classroom" class="h-9 w-9 text-[#ffffff]" />
+              </span>
+              <!-- <AccountDefaultAvatar class="h-9 w-9 shrink-0" data-testid="account-avatar" /> -->
               <div class="flex min-w-0 flex-col items-start justify-center gap-2">
                 <div class="flex min-w-0 items-center gap-2">
                   <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">
@@ -101,7 +106,11 @@
 
         <section class="flex items-center justify-between py-8">
           <div class="flex min-w-0 items-center gap-3">
-            <AccountDefaultAvatar class="h-14 w-14 shrink-0" data-testid="account-avatar-h5" />
+            <span
+              class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EBEBEB]"
+            >
+              <UIcon name="i-icon-park-outline:classroom" class="h-9 w-9 text-[#ffffff]" />
+            </span>
             <div class="flex min-w-0 flex-col items-start justify-center gap-2">
               <div class="flex min-w-0 items-center gap-2">
                 <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">{{
