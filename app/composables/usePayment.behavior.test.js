@@ -201,6 +201,7 @@ test('payment list passes distributor_id and supports deposit balance display', 
   assert.match(paymentComposableSource, /resolveDepositUnsupportedTip\(/)
   assert.match(paymentComposableSource, /showDepositUnsupportedTip/)
   assert.match(paymentPageSource, /function isDepositMethod\(/)
+  assert.match(paymentPageSource, /isDepositSelected && depositBalanceFormatted/)
   assert.match(paymentPageSource, /data-testid="payment-deposit-balance"/)
   assert.match(paymentPageSource, /data-testid="payment-deposit-unsupported"/)
   assert.match(paymentPageSource, /eab46cc2\.depositBalance/)

@@ -94,7 +94,7 @@
                     </li>
                   </ul>
                   <p
-                    v-if="hasDepositMethod && depositBalanceFormatted"
+                    v-if="isDepositSelected && depositBalanceFormatted"
                     class="pt-3 text-[13px] leading-5 text-[#6a7282]"
                     data-testid="payment-deposit-balance"
                   >
@@ -631,6 +631,7 @@ const {
   orderAmountFormatted,
   remainingTimeText,
   selectedMethodName,
+  isDepositSelected,
   isDepositInsufficient,
   depositBalanceFormatted,
   showDepositUnsupportedTip,
@@ -697,9 +698,6 @@ const isBankTransferSelected = computed(() => {
   const method = selectedPaymentMethod.value
   return !!method && isBankTransferMethod(method)
 })
-const hasDepositMethod = computed(() =>
-  paymentMethods.value.some((method) => isDepositMethod(method))
-)
 const primaryActionText = computed(() =>
   isBankTransferSelected.value ? t('eab46cc2.7c0d8d') : t('eab46cc2.ae94de')
 )
