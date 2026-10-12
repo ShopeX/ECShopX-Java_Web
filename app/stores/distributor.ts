@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { distributorApiClient } from '~/infrastructure/http/clients/DistributorApiClient'
 import { DistributorTransformer } from '~/infrastructure/transformers/distributorTransformer'
-import { getBusinessMode } from '~/composables/useTemplate'
 import type { IDefaultDistributor } from '~/types/api/distributor'
 import { logger } from '~/utils/log'
 
@@ -26,18 +25,18 @@ export const useDistributorStore = defineStore('distributor', {
   },
 
   actions: {
+    /**
+     * 仅软填充，不标记 loaded。
+     * 避免 cookie 旧值把 isReady 置 true 后短路跳过 is_valid 刷新。
+     */
     hydrateFromCache(cached: IDefaultDistributor | null | undefined) {
-      if (!cached?.distributorId) return
+      const id = Number(cached?.distributorId ?? 0)
+      if (!cached || !Number.isFinite(id) || id <= 0) return
+      if (this.defaultDistributor) return
       this.defaultDistributor = cached
-      this.loaded = true
     },
 
     async fetchDefaultDistributor(force = false) {
-      if (getBusinessMode() !== 'b2c') {
-        this.loaded = true
-        return this.defaultDistributor
-      }
-
       if (this.loading) return this.defaultDistributor
       if (this.loaded && !force && this.defaultDistributor) {
         return this.defaultDistributor

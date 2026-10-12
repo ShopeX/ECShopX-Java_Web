@@ -1,4 +1,3 @@
-import { getBusinessMode } from '~/composables/useTemplate'
 import { useDistributorStore } from '~/stores/distributor'
 
 function normalizeDistributorId(value?: string | number | null): string {
@@ -9,10 +8,21 @@ function normalizeDistributorId(value?: string | number | null): string {
   return String(normalized)
 }
 
+function isB2cMode(): boolean {
+  try {
+    const mode = useRuntimeConfig().public.businessMode || 'b2c'
+    return (mode === 'b2b' ? 'bbc' : mode) === 'b2c'
+  } catch {
+    return true
+  }
+}
+
 /**
  * 解析请求用 distributor_id：
- * - BBC：优先使用传入值，否则 0
- * - B2C：优先使用传入有效值，否则回退默认线上门店
+ * - 优先使用传入的有效店铺 ID（>0）
+ * - B2C：否则回退默认线上门店
+ * - BBC：不回退默认店（传店铺 ID 会导致数据异常），未指定时返回 '0'
+ * - 调用方 / HTTP 层应避免把 0 发出去
  */
 export function resolveDistributorId(value?: string | number | null): string {
   const preferred = normalizeDistributorId(value)
@@ -20,11 +30,11 @@ export function resolveDistributorId(value?: string | number | null): string {
     return preferred
   }
 
-  if (getBusinessMode() === 'b2c') {
-    return useDistributorStore().distributorId || '0'
+  if (!isB2cMode()) {
+    return '0'
   }
 
-  return '0'
+  return normalizeDistributorId(useDistributorStore().distributorId)
 }
 
 export function resolveDistributorIdNumber(value?: string | number | null): number {

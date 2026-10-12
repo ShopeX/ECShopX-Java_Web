@@ -339,15 +339,17 @@ const toast = useToastMessage()
 const { loadProductWithSSR } = useProduct()
 
 const routeShopId = route.query.shopid as string | undefined
+const isB2c = getBusinessMode() === 'b2c'
 
-if (getBusinessMode() === 'b2c') {
+if (isB2c) {
   const distributorStore = useDistributorStore()
   if (!distributorStore.isReady || distributorStore.distributorId === '0') {
     await distributorStore.fetchDefaultDistributor()
   }
 }
 
-const detailDistributorId = resolveDistributorId(routeShopId)
+// BBC 不传店铺 ID；B2C 走默认线上店 / shopid
+const detailDistributorId = isB2c ? resolveDistributorId(routeShopId) : undefined
 
 // SSR 支持：通过 Composable 的 loadProductWithSSR 方法获取数据
 const {
@@ -356,7 +358,7 @@ const {
   error: fetchError,
 } = await loadProductWithSSR({
   id,
-  distributor_id: detailDistributorId,
+  ...(detailDistributorId ? { distributor_id: detailDistributorId } : {}),
 })
 
 // 错误处理
@@ -856,7 +858,7 @@ const buyNow = async () => {
 }
 
 const recommendationDistributorId = computed(() =>
-  resolveDistributorId((rawProductData.value as any)?.distributor_id)
+  isB2c ? resolveDistributorId((rawProductData.value as any)?.distributor_id) : '0'
 )
 
 const recommendationMainItemIds = computed(() => {

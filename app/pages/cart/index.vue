@@ -67,32 +67,44 @@
             />
           </div>
 
-          <!-- 商品列表：BCMiniCartItem 为多根节点，class 无法整组件隐藏，需外层包裹 -->
-          <div
-            v-for="item in cartUI.items"
-            :key="item.id"
-            class="content-stretch flex flex-col items-start relative shrink-0 w-full"
+          <!-- 商品列表：按 valid_cart 店铺分组（对齐 Figma 2063:2739） -->
+          <section
+            v-for="group in cartStoreGroupsUI"
+            :key="group.id"
+            class="content-stretch flex w-full flex-col items-start gap-8 relative shrink-0"
           >
-            <div class="hidden w-full lg:block">
-              <BCCartItem
-                :item="item"
-                :loading="loading"
-                @toggle-selection="handleToggleSelection"
-                @quantity-change="handleQuantityChange"
-                @remove="handleRemove"
-              />
+            <BCMiniCartStoreHeader
+              v-if="group.storeName || cartStoreGroupsUI.length > 1"
+              :store-name="group.storeName || t('b4f35314.491c0c')"
+              :store-logo="group.storeLogo"
+            />
+
+            <div
+              v-for="item in group.items"
+              :key="item.id"
+              class="content-stretch flex flex-col items-start relative shrink-0 w-full"
+            >
+              <div class="hidden w-full lg:block">
+                <BCCartItem
+                  :item="item"
+                  :loading="loading"
+                  @toggle-selection="handleToggleSelection"
+                  @quantity-change="handleQuantityChange"
+                  @remove="handleRemove"
+                />
+              </div>
+              <div class="w-full lg:hidden">
+                <BCMiniCartItem
+                  :item="item"
+                  :loading="loading"
+                  show-remove
+                  @toggle-selection="handleToggleSelection"
+                  @quantity-change="handleQuantityChange"
+                  @remove="handleRemove"
+                />
+              </div>
             </div>
-            <div class="w-full lg:hidden">
-              <BCMiniCartItem
-                :item="item"
-                :loading="loading"
-                show-remove
-                @toggle-selection="handleToggleSelection"
-                @quantity-change="handleQuantityChange"
-                @remove="handleRemove"
-              />
-            </div>
-          </div>
+          </section>
 
           <!-- 失效商品列表 -->
           <div v-if="cartUI.invalidItems.length > 0" class="w-full mt-8">
@@ -219,6 +231,7 @@
 import { ECCheckbox } from '~/components/ECCheckbox'
 import BCCartItem from '~/components/BCCartItem/BCCartItem.vue'
 import BCMiniCartItem from '~/components/BCMiniCartItem/BCMiniCartItem.vue'
+import BCMiniCartStoreHeader from '~/components/BCMiniCart/BCMiniCartStoreHeader.vue'
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import {
@@ -234,8 +247,10 @@ const router = useRouter()
 const localePath = useLocalePath()
 const { t } = useI18n()
 const cartStore = useCartStore()
+const toast = useToastMessage()
 const {
   cartUI,
+  cartStoreGroupsUI,
   loading,
   loadCart,
   toggleItemSelection,
@@ -243,6 +258,7 @@ const {
   updateQuantity,
   removeItem,
   removeSelectedItems,
+  validateCheckoutSelection,
 } = useCart()
 
 // 追踪是否完成首次加载
@@ -308,10 +324,19 @@ async function handleRemoveSelected() {
 }
 
 /**
- * 去结算
+ * 去结算（BBC 不支持多门店一起结算）
  */
 function handleCheckout() {
   if (!cartUI.value.canCheckout) return
-  router.push(localePath('/checkout'))
+  const validation = validateCheckoutSelection()
+  if (!validation.ok) {
+    if (validation.message) toast.show(validation.message)
+    return
+  }
+  // 带时间戳，避免结算页 keepalive 复用上次算价结果
+  router.push({
+    path: localePath('/checkout'),
+    query: { t: Date.now().toString() },
+  })
 }
 </script>
