@@ -176,7 +176,8 @@ export type ItemRecommendationScene = 'detail' | 'cart' | 'checkout' | 'order_de
 
 export interface ItemRecommendationMatchParams {
   scene: ItemRecommendationScene
-  distributor_id: number
+  /** B2C 必传；BBC 可不传 */
+  distributor_id?: number
   main_item_ids: number[]
   exclude_item_ids?: number[]
 }

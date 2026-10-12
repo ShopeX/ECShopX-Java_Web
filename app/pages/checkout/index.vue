@@ -674,7 +674,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onActivated, onMounted, watch } from 'vue'
 import { useCheckout } from '~/composables/useCheckout'
 import { useRegion } from '~/composables/useRegion'
 import BCAddressModal from '~/components/BCAddressModal/BCAddressModal.vue'
@@ -742,6 +742,7 @@ const {
   toggleUsePoint,
   toggleUseFullPoint,
   calculateOrderAmount,
+  refreshCheckoutSession,
   addRecommendationToCheckout,
   removeRecommendationFromCheckout,
   checkoutRecommendationMainItemIds,
@@ -938,17 +939,28 @@ watch(
   }
 )
 
-// 初始化
+// 初始化：同步购物车勾选并重算，避免 keepalive 复用旧结算结果
 async function refreshCheckoutPageData() {
   await loadAddresses()
-  await calculateOrderAmount()
+  await refreshCheckoutSession()
   await loadCoupons()
 }
 
-onMounted(async () => {
+async function enterCheckoutPage() {
   await refreshCheckoutPageData()
   checkoutInitialized.value = true
   loadRegionData()
+}
+
+onMounted(() => {
+  void enterCheckoutPage()
+})
+
+// 全局 NuxtPage keepalive 下二次进入结算必须重拉
+onActivated(() => {
+  if (checkoutInitialized.value) {
+    void refreshCheckoutPageData()
+  }
 })
 
 watch(

@@ -5,6 +5,8 @@ import type { Ref } from 'vue'
 export interface HttpOptions {
   skipAuth?: boolean
   skipCompanyId?: boolean
+  /** 跳过全局自动注入 distributor_id（如默认门店引导接口） */
+  skipDistributorId?: boolean
   useJson?: boolean // ✅ 是否使用 JSON 格式（默认使用 form-urlencoded）
   headers?: Record<string, string>
   query?: Record<string, any>
@@ -17,6 +19,7 @@ export interface HttpOptions {
 export interface UseHttpOptions<T = any> extends Omit<UseFetchOptions<T>, '$fetch'> {
   skipAuth?: boolean
   skipCompanyId?: boolean
+  skipDistributorId?: boolean
 }
 
 // HTTP 响应状态接口
@@ -142,6 +145,7 @@ export interface HttpClientConfig {
   headers?: Record<string, string>
   skipAuth?: boolean
   skipCompanyId?: boolean
+  skipDistributorId?: boolean
   retries?: number
   retryDelay?: number
 }
@@ -233,6 +237,7 @@ export interface ExtendedHttpOptions<T = any> {
   key?: string
   skipAuth?: boolean
   skipCompanyId?: boolean
+  skipDistributorId?: boolean
   useJson?: boolean // ✅ 是否使用 JSON 格式（默认使用 form-urlencoded）
   cache?: CacheOptions
   customRetry?: {
