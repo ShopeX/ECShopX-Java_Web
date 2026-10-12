@@ -76,7 +76,7 @@ export class ItemApiClient {
       ...(params.start_price && { start_price: params.start_price }),
       ...(params.end_price && { end_price: params.end_price }),
       ...(params.keywords && { keywords: params.keywords }),
-      ...(params.distributor_id && { distributor_id: params.distributor_id }),
+      ...(Number(params.distributor_id) > 0 && { distributor_id: String(params.distributor_id) }),
       ...(params.category_id && { category_id: String(params.category_id) }),
     }
 
@@ -99,12 +99,12 @@ export class ItemApiClient {
    * ```
    */
   async getItemDetail(params: IItemDetailParams): Promise<any> {
+    const distributorId =
+      Number(params.distributor_id) > 0 ? String(params.distributor_id) : undefined
+
     return this.http(`/wxapp/goods/items/${params.id}`, {
       method: 'GET',
-      ...(params.distributor_id != null &&
-        params.distributor_id !== '' && {
-        query: { distributor_id: params.distributor_id },
-      }),
+      ...(distributorId ? { query: { distributor_id: distributorId } } : {}),
       cache: 'default',
     })
   }
@@ -197,7 +197,7 @@ export class ItemApiClient {
   async matchRecommendations(params: ItemRecommendationMatchParams): Promise<any> {
     const body = {
       scene: params.scene,
-      distributor_id: params.distributor_id,
+      ...(Number(params.distributor_id) > 0 ? { distributor_id: params.distributor_id } : {}),
       main_item_ids: params.main_item_ids,
       ...(params.exclude_item_ids?.length
         ? { exclude_item_ids: params.exclude_item_ids }

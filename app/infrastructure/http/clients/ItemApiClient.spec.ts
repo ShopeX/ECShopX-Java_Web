@@ -113,7 +113,7 @@ describe('ItemApiClient.matchRecommendations', () => {
     httpMock.mockResolvedValue({ data: { items: [] } })
   })
 
-  it('posts scene and main item ids to match endpoint', async () => {
+  it('posts scene and main item ids without invalid distributor_id', async () => {
     const client = new ItemApiClient()
     await client.matchRecommendations({
       scene: 'detail',
@@ -126,9 +126,29 @@ describe('ItemApiClient.matchRecommendations', () => {
       method: 'POST',
       body: {
         scene: 'detail',
-        distributor_id: 0,
         main_item_ids: [101, 202],
         exclude_item_ids: [303],
+      },
+      useJson: true,
+      skipErrorCodes: [400],
+      cache: 'default',
+    })
+  })
+
+  it('includes distributor_id when it is a real store id', async () => {
+    const client = new ItemApiClient()
+    await client.matchRecommendations({
+      scene: 'cart',
+      distributor_id: 284,
+      main_item_ids: [101],
+    })
+
+    expect(httpMock).toHaveBeenCalledWith('/wxapp/goods/recommendations/match', {
+      method: 'POST',
+      body: {
+        scene: 'cart',
+        distributor_id: 284,
+        main_item_ids: [101],
       },
       useJson: true,
       skipErrorCodes: [400],

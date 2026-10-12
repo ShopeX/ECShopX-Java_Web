@@ -47,6 +47,8 @@ export class CartApiClient {
   async getCartList(): Promise<any> {
     return this.http('/wxapp/cart/list', {
       method: 'GET',
+      // 购物车列表跨店聚合，不传店铺 ID
+      skipDistributorId: true,
       cache: 'default',
     })
   }
