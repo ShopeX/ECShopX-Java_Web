@@ -19,7 +19,9 @@ const initSource = readFileSync(
 test('product price display respects item_page.market_price setting (ECX-10405)', () => {
   assert.match(displaySource, /useItemPriceSettingState/)
   assert.match(displaySource, /shouldShowMarketPrice/)
+  assert.match(displaySource, /shouldShowNonMemberPrice/)
   assert.match(displaySource, /allowItemMarketPrice/)
+  assert.match(displaySource, /showNonMemberPrice/)
 })
 
 test('common client fetches itemPrice setting', () => {
