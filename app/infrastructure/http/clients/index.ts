@@ -48,3 +48,7 @@ export {
   MemberSignInApiClient,
   memberSignInApiClient,
 } from './MemberSignInApiClient'
+export {
+  MemberTaskApiClient,
+  memberTaskApiClient,
+} from './MemberTaskApiClient'
