@@ -12,7 +12,9 @@ export interface RecommendationPriceInput {
  * 推荐商品双价展示（对齐商品列表 / 购物车成交价优先级）
  *
  * - 成交价：activity_price > member_price > price
- * - 原价：有活动/会员优惠时用销售价，否则用市场价（高于成交价时，且受原价开关约束）
+ * - 划线原价：受通用设置 item_page.market_price 约束；关闭时不展示任何划线价
+ *   - 有活动/会员优惠时：原价取销售价
+ *   - 否则：原价取市场价（高于成交价时）
  */
 export function resolveRecommendationPriceDisplay(input: RecommendationPriceInput) {
   const salePrice = input.price
@@ -31,14 +33,13 @@ export function resolveRecommendationPriceDisplay(input: RecommendationPriceInpu
 
   let originalPrice: number | null = null
 
-  if (displayPrice < salePrice) {
-    originalPrice = salePrice
-  } else if (
-    allowMarketPrice &&
-    marketPrice != null &&
-    marketPrice > displayPrice
-  ) {
-    originalPrice = marketPrice
+  // 原价开关关闭：推荐卡不展示划线价（含会员/活动场景下的销售价划线）
+  if (allowMarketPrice) {
+    if (displayPrice < salePrice) {
+      originalPrice = salePrice
+    } else if (marketPrice != null && marketPrice > displayPrice) {
+      originalPrice = marketPrice
+    }
   }
 
   return {

@@ -68,4 +68,19 @@ describe('resolveRecommendationPriceDisplay', () => {
       showOriginalPrice: false,
     })
   })
+
+  it('hides sale-as-original when allowMarketPrice is false even with member discount', () => {
+    const result = resolveRecommendationPriceDisplay({
+      price: 12000,
+      memberPrice: 9000,
+      marketPrice: 15000,
+      allowMarketPrice: false,
+    })
+
+    expect(result).toEqual({
+      displayPrice: 9000,
+      originalPrice: null,
+      showOriginalPrice: false,
+    })
+  })
 })
