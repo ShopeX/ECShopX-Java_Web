@@ -71,7 +71,7 @@ describe('resolveRecommendationPriceDisplay + market price setting', () => {
     })
   })
 
-  it('still shows sale-as-original when member discount applies even if market off', () => {
+  it('hides sale-as-original when allowMarketPrice is false even with member discount', () => {
     const result = resolveRecommendationPriceDisplay({
       price: 7500,
       memberPrice: 6750,
@@ -81,8 +81,8 @@ describe('resolveRecommendationPriceDisplay + market price setting', () => {
 
     expect(result).toEqual({
       displayPrice: 6750,
-      originalPrice: 7500,
-      showOriginalPrice: true,
+      originalPrice: null,
+      showOriginalPrice: false,
     })
   })
 })

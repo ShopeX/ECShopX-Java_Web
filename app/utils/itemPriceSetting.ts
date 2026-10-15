@@ -103,3 +103,16 @@ export function shouldShowMarketPrice(params: {
     salePriceCents < marketPriceCents
   )
 }
+
+/**
+ * 有会员价时是否展示「非会员价 / 销售价」对比行
+ * 同样受 market_price（原价展示）开关约束：关闭时只展示会员成交价
+ */
+export function shouldShowNonMemberPrice(params: {
+  hasMemberPrice: boolean
+  allowMarketPrice: boolean
+  salePriceCents: number
+}): boolean {
+  const { hasMemberPrice, allowMarketPrice, salePriceCents } = params
+  return allowMarketPrice && hasMemberPrice && salePriceCents > 0
+}

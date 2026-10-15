@@ -7,6 +7,7 @@ const {
   DEFAULT_ITEM_PRICE_SETTING,
   normalizeItemPriceSetting,
   shouldShowMarketPrice,
+  shouldShowNonMemberPrice,
 } = jiti('./itemPriceSetting.ts')
 const { resolveRecommendationPriceDisplay } = jiti('./recommendationPrice.ts')
 
@@ -75,7 +76,7 @@ test('hides market-based original price when allowMarketPrice is false', () => {
   )
 })
 
-test('still shows sale-as-original when member discount applies even if market off', () => {
+test('hides sale-as-original when allowMarketPrice is false even with member discount', () => {
   assert.deepEqual(
     resolveRecommendationPriceDisplay({
       price: 7500,
@@ -85,8 +86,35 @@ test('still shows sale-as-original when member discount applies even if market o
     }),
     {
       displayPrice: 6750,
-      originalPrice: 7500,
-      showOriginalPrice: true,
+      originalPrice: null,
+      showOriginalPrice: false,
     }
+  )
+})
+
+test('hides non-member price row when allowMarketPrice is false (ECX-10405)', () => {
+  assert.equal(
+    shouldShowNonMemberPrice({
+      hasMemberPrice: true,
+      allowMarketPrice: false,
+      salePriceCents: 1200000,
+    }),
+    false
+  )
+  assert.equal(
+    shouldShowNonMemberPrice({
+      hasMemberPrice: true,
+      allowMarketPrice: true,
+      salePriceCents: 1200000,
+    }),
+    true
+  )
+  assert.equal(
+    shouldShowNonMemberPrice({
+      hasMemberPrice: false,
+      allowMarketPrice: true,
+      salePriceCents: 1200000,
+    }),
+    false
   )
 })
