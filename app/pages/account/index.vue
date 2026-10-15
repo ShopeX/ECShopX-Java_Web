@@ -44,17 +44,30 @@
                 </span>
               </div>
             </div>
-            <button
-              type="button"
-              class="flex shrink-0 flex-col items-center justify-center gap-1 px-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
-              data-testid="account-signin-entry"
-              @click="goSignIn"
-            >
-              <SignInCalendarIcon class="h-[38px] w-[38px]" />
-              <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
-                {{ t('a8f9884.entry') }}
-              </span>
-            </button>
+            <div class="flex shrink-0 items-start gap-2">
+              <button
+                type="button"
+                class="flex flex-col items-center justify-center gap-1 px-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
+                data-testid="account-signin-entry"
+                @click="goSignIn"
+              >
+                <SignInCalendarIcon class="h-[38px] w-[38px]" />
+                <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
+                  {{ t('a8f9884.entry') }}
+                </span>
+              </button>
+              <button
+                type="button"
+                class="flex flex-col items-center justify-center gap-1 px-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
+                data-testid="account-member-tasks-entry"
+                @click="goMemberTasks"
+              >
+                <MemberTaskCenterIcon class="h-[38px] w-[38px]" />
+                <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
+                  {{ t('m10435.entry') }}
+                </span>
+              </button>
+            </div>
           </section>
 
           <section
@@ -132,17 +145,30 @@
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            class="flex shrink-0 flex-col items-center justify-center gap-1 px-[10px] text-[#4a5565]"
-            data-testid="account-signin-entry-h5"
-            @click="goSignIn"
-          >
-            <SignInCalendarIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
-            <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
-              {{ t('a8f9884.entry') }}
-            </span>
-          </button>
+          <div class="flex shrink-0 items-start gap-1">
+            <button
+              type="button"
+              class="flex flex-col items-center justify-center gap-1 px-[10px] text-[#4a5565]"
+              data-testid="account-signin-entry-h5"
+              @click="goSignIn"
+            >
+              <SignInCalendarIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
+              <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
+                {{ t('a8f9884.entry') }}
+              </span>
+            </button>
+            <button
+              type="button"
+              class="flex flex-col items-center justify-center gap-1 px-[10px] text-[#4a5565]"
+              data-testid="account-member-tasks-entry-h5"
+              @click="goMemberTasks"
+            >
+              <MemberTaskCenterIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
+              <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
+                {{ t('m10435.entry') }}
+              </span>
+            </button>
+          </div>
         </section>
 
         <section
@@ -196,6 +222,7 @@ import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
 import AccountDefaultAvatar from './components/AccountDefaultAvatar.vue'
 import SignInCalendarIcon from './components/SignInCalendarIcon.vue'
+import MemberTaskCenterIcon from './components/MemberTaskCenterIcon.vue'
 import { useAuth } from '~/composables/useAuth'
 import { loadDepositAvailability } from '~/composables/useMemberDeposit'
 import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
@@ -234,6 +261,10 @@ async function loadDepositEntry() {
 
 function goSignIn() {
   router.push(localePath('/account/sign-in'))
+}
+
+function goMemberTasks() {
+  router.push(localePath('/account/member-tasks'))
 }
 
 function showProfileNotice() {

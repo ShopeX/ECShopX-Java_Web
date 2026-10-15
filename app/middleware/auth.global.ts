@@ -9,6 +9,7 @@ const protectedRoutes = [
   '/order', // 订单
   '/account/profile', // 个人信息
   '/account/sign-in', // 会员签到
+  '/account/member-tasks', // 会员任务中心
 ]
 
 // 全局中间件 - 每个路由都会执行
