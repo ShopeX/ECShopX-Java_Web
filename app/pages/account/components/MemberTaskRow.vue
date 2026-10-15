@@ -15,33 +15,28 @@
         {{ task.name }}
       </h3>
       <div
-        v-if="task.reward_summary"
-        class="mt-1.5 flex flex-wrap items-center gap-x-[15px] gap-y-1"
+        v-if="rewardChips.length"
+        class="mt-1.5 flex h-5 flex-wrap items-center gap-x-[15px] gap-y-1"
+        data-testid="member-task-rewards"
       >
         <span
-          class="inline-flex items-center gap-1 text-[12px] font-medium leading-none text-[#606266]"
+          v-for="(chip, index) in rewardChips"
+          :key="`${chip.kind}-${index}`"
+          class="inline-flex items-center gap-[5px] text-[12px] font-medium leading-none text-[#606266]"
         >
-          <UIcon name="i-heroicons-gift" class="size-3.5 shrink-0" />
-          {{ task.reward_summary }}
+          <SignInIcon
+            :name="chip.kind === 'coupon' ? 'coupon' : 'boxes'"
+            class="size-[15px] shrink-0 text-[#dadada]"
+          />
+          {{ chip.label }}
         </span>
       </div>
-      <p
-        v-if="task.type_label"
-        class="mt-1.5 line-clamp-2 text-[12px] font-normal leading-4 text-[#909399]"
-      >
-        {{ task.type_label }}
-      </p>
+      <!-- 任务说明：task_rule；不展示 type_label / frequency_text -->
       <p
         v-if="taskRuleText"
-        class="mt-1 line-clamp-2 text-[12px] font-normal leading-4 text-[#909399]"
+        class="mt-1.5 line-clamp-2 text-[12px] font-normal leading-4 text-[#909399]"
       >
         {{ taskRuleText }}
-      </p>
-      <p
-        v-if="task.frequency_text"
-        class="mt-1 text-[12px] font-normal leading-4 text-[#a8abb2]"
-      >
-        {{ task.frequency_text }}
       </p>
     </div>
 
@@ -64,7 +59,9 @@
 </template>
 
 <script setup lang="ts">
+import SignInIcon from './SignInIcon.vue'
 import type { IMemberTaskItem } from '~/types/memberTask'
+import { parseMemberTaskRewards } from '~/utils/parseMemberTaskRewards'
 
 const props = defineProps<{
   task: IMemberTaskItem
@@ -74,6 +71,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'go-complete': [task: IMemberTaskItem]
 }>()
+
+const rewardChips = computed(() => parseMemberTaskRewards(props.task.reward_summary))
 
 const iconName = computed(() => {
   switch (props.task.type_detail) {

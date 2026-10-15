@@ -44,9 +44,17 @@ test('member-tasks page uses account shell and history modal', () => {
 
 test('task row uses Apifox list fields without mapping layer', () => {
   assert.match(rowSource, /task\.name/)
-  assert.match(rowSource, /task\.reward_summary/)
+  assert.match(rowSource, /parseMemberTaskRewards/)
+  assert.match(rowSource, /rewardChips/)
+  assert.match(rowSource, /SignInIcon/)
+  assert.match(rowSource, /chip\.kind === 'coupon' \? 'coupon' : 'boxes'/)
   assert.match(rowSource, /task\.user_task_status/)
   assert.match(rowSource, /task\.begin_time_text/)
+  // 列表展示 task_rule（任务说明）；不展示 type_label / frequency_text
+  assert.match(rowSource, /task_rule/)
+  assert.doesNotMatch(rowSource, /task\.type_label/)
+  assert.doesNotMatch(rowSource, /task\.frequency_text/)
+  assert.doesNotMatch(rowSource, /i-heroicons-gift/)
   assert.match(typesSource, /user_task_status/)
   assert.match(typesSource, /rewarded/)
   assert.match(composableSource, /pending_reward/)
