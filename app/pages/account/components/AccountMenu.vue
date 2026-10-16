@@ -1,41 +1,45 @@
 <template>
   <div
-    class="bg-[#f3f4f6] flex flex-col items-start p-[32px] relative self-stretch shrink-0 w-[256px]"
+    class="bg-[#eef0f4] flex flex-col items-start p-[32px] relative self-stretch shrink-0 w-[256px]"
   >
-    <div class="mb-4">
-      <h2
-        class="font-['Noto_Sans_SC:Medium',sans-serif] font-medium leading-[48px] relative shrink-0 text-[24px] text-[color:var(--color黑,#191a1d)] whitespace-nowrap"
-      >
+    <div class="w-full pb-6">
+      <p class="font-['Noto_Sans_SC:Regular',sans-serif] text-[12px] leading-4 text-[#191a1d]">
         {{ t('8b2de97c.c71d77') }}
+      </p>
+      <h2
+        class="mt-2 font-['Noto_Sans_SC:Medium',sans-serif] font-medium leading-5 text-[16px] text-[#191a1d] whitespace-nowrap"
+      >
+        {{ welcomeLabel }}
       </h2>
     </div>
 
     <nav class="flex flex-col w-full">
-      <div v-for="item in menuItems" :key="item.key" class="py-[16px]">
+      <div v-for="item in menuItems" :key="item.key">
         <button
           type="button"
-          class="flex w-full items-center justify-between p-[16px] text-left transition-colors"
+          class="flex h-[52px] w-full items-center justify-between p-[16px] text-left transition-colors"
           :class="item.key === resolvedActiveMenu ? 'bg-white' : 'hover:bg-white/70'"
           :data-testid="`account-menu-item-${item.key}`"
           @click="handleMenuClick(item.key, item.path)"
         >
           <span
-            class="font-['Noto_Sans_SC:Medium',sans-serif] font-medium leading-[20px] relative shrink-0 text-[16px] text-[color:var(--color亚黑,#364153)] whitespace-nowrap"
+            class="font-['Noto_Sans_SC:Regular',sans-serif] leading-5 relative shrink-0 text-[14px] text-[#364153] whitespace-nowrap"
+            :class="item.key === resolvedActiveMenu ? 'font-medium' : 'font-normal'"
             >{{ item.label }}</span
           >
           <UIcon name="i-heroicons-chevron-right" class="h-4 w-4 text-[#364153]" />
         </button>
       </div>
 
-      <div class="py-[16px]">
+      <div>
         <button
           type="button"
-          class="flex w-full items-center justify-between p-[16px] text-left transition-colors hover:bg-white/70"
+          class="flex h-[52px] w-full items-center justify-between p-[16px] text-left transition-colors hover:bg-white/70"
           data-testid="account-menu-item-logout"
           @click="handleLogout"
         >
           <span
-            class="font-['Noto_Sans_SC:Medium',sans-serif] font-medium leading-[20px] relative shrink-0 text-[16px] text-[color:var(--color亚黑,#364153)] whitespace-nowrap"
+            class="font-['Noto_Sans_SC:Regular',sans-serif] font-normal leading-5 relative shrink-0 text-[14px] text-[#364153] whitespace-nowrap"
             >{{ t('8b2de97c.44efd1') }}</span
           >
           <UIcon name="i-heroicons-chevron-right" class="h-4 w-4 text-[#364153]" />
@@ -75,10 +79,14 @@ const emit = defineEmits<{
 const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
+const { userInfo } = useAuth()
 const localePath = useLocalePath()
 const { logout } = useAuth()
 const { confirm } = useModal()
 const isBBC = computed(() => getBusinessMode() === 'bbc')
+const welcomeLabel = computed(
+  () => `欢迎回来，${userInfo.value?.username || userInfo.value?.mobile || 'nini'}`
+)
 
 const menuItems = computed(() => {
   const items = [
