@@ -23,7 +23,10 @@
         <div class="text-red-500">
           <span class="text-lg font-medium">{{ formatMoneyFen(info.price) }}</span>
         </div>
-        <div v-if="info.market_price" class="text-xs text-gray-400 line-through">
+        <div
+          v-if="showMarketPrice"
+          class="text-xs text-gray-400 line-through"
+        >
           {{ formatMoneyFen(info.market_price) }}
         </div>
       </div>
@@ -41,9 +44,12 @@
 <script setup>
 import { formatMoneyFen } from '~/utils/currencyFormat'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import { useItemPriceSettingState } from '~/composables/useItemPriceSetting'
+import { shouldShowMarketPrice } from '~/utils/itemPriceSetting'
 import { mapPromotionTags } from '~/utils/promotionTags'
 
 const { t, localePath } = useI18n()
+const { allowItemMarketPrice } = useItemPriceSettingState()
 
 const props = defineProps({
   info: {
@@ -53,6 +59,15 @@ const props = defineProps({
 })
 
 const marketingTags = computed(() => mapPromotionTags(props.info))
+
+const showMarketPrice = computed(() =>
+  shouldShowMarketPrice({
+    salePriceCents: Number(props.info.price) || 0,
+    marketPriceCents: Number(props.info.market_price) || 0,
+    hasMemberPrice: false,
+    allowMarketPrice: allowItemMarketPrice.value,
+  })
+)
 
 // 跳转到详情页 - 使用 navigateTo 替代 useRouter（SSR 安全）
 const navigateToDetail = () => {

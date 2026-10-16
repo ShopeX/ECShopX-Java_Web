@@ -37,6 +37,7 @@ import { CartTransformer } from '~/infrastructure/transformers/cartTransformer'
 import type { IAddCartRequest, IUpdateCartRequest } from '~/types/api/cart'
 import type { ICartItemModel, ICartModel, ICartStoreGroupMeta } from '~/types/cart'
 import { useToastMessage } from '~/composables/useToastMessage'
+import { useItemPriceSettingState } from '~/composables/useItemPriceSetting'
 import { logger } from '~/utils/log'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
 
@@ -113,6 +114,7 @@ export function useCart() {
   // ✅ 使用自定义 Toast 消息提示
   const toast = useToastMessage()
   const { t } = useI18n()
+  const { allowCartMarketPrice } = useItemPriceSettingState()
 
   // ✅ Pinia Store 完全支持 SSR，可以直接调用
   const cartStore = useCartStore()
@@ -250,7 +252,8 @@ export function useCart() {
       salePriceCents,
       memberPriceCentsForLayout
     )
-    const hasMarketDiscount = !hasMemberPriceLayout && discount.hasDiscount()
+    const hasMarketDiscount =
+      allowCartMarketPrice.value && !hasMemberPriceLayout && discount.hasDiscount()
 
     return {
       id: item.id,
