@@ -51,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import { useItemPriceSettingState } from '~/composables/useItemPriceSetting'
 import { formatMoneyFen } from '~/utils/currencyFormat'
 
 interface Props {
@@ -70,6 +71,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { t } = useI18n()
+const { allowCartMarketPrice } = useItemPriceSettingState()
 
 const memberPrimaryPriceClass = computed(() => {
   if (props.variant === 'cart-page' || props.variant === 'mini-h5') {
@@ -83,7 +85,8 @@ const memberSecondaryPriceClass =
   "font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa]"
 
 const memberPriceStrikethroughDisplay = computed(() => {
-  if (!props.hasMemberPriceLayout) {
+  // cart_page.market_price 关闭时不展示「非会员价」对比行
+  if (!props.hasMemberPriceLayout || !allowCartMarketPrice.value) {
     return ''
   }
 
