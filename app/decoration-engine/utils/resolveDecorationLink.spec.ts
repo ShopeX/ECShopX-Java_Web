@@ -86,6 +86,23 @@ describe('resolveDecorationLink', () => {
     ).toBe('/zh-CN/registration/56')
   })
 
+  it('maps admin memberSign page link to account sign-in', () => {
+    expect(
+      resolver.resolveHref({
+        linkType: 0,
+        linkPage: 'link',
+        id: 'memberSign',
+        title: '会员签到',
+      })
+    ).toBe('/zh-CN/account/sign-in')
+    expect(
+      resolver.resolveHref({
+        linkType: 0,
+        linkPage: 'memberSign',
+      })
+    ).toBe('/zh-CN/account/sign-in')
+  })
+
   it('supports external links', () => {
     expect(
       resolver.resolveHref({

@@ -45,7 +45,7 @@
         v-if="styleNoText"
         class="truncate font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
       >
-        {{ t('9864a2ba.fe930f') }}:{{ styleNoText }}
+        {{ t('9864a2ba.fe930f') }}{{ styleNoText }}
       </p>
 
       <p

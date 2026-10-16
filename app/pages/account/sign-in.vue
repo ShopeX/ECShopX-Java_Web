@@ -15,17 +15,24 @@
 
         <div class="content-stretch flex flex-[1_0_0] flex-col gap-6 items-start min-w-px w-full">
           <h2
-            class="font-['Noto_Sans_SC:Medium',sans-serif] font-medium text-[16px] leading-5 text-[#101828]"
+            class="font-['Noto_Sans_SC:Medium',sans-serif] font-medium text-[16px] leading-6 text-[#101828]"
           >
             {{ t('a8f9884.title') }}
           </h2>
 
-          <div class="flex w-full gap-6 items-start">
-            <div class="flex flex-1 flex-col gap-6 min-w-0">
-              <section class="border border-[#e5e7eb] p-6 w-full" data-testid="signin-week-section">
-                <div class="flex items-center justify-between mb-4">
-                  <h3 class="text-[16px] font-medium text-[#191a1d]">{{ monthTitle }}</h3>
-                  <div class="flex gap-4 text-[14px] text-[#4a5565]">
+          <div class="flex w-full items-start gap-[30px]">
+            <div class="flex min-w-[500px] max-w-[720px] flex-1 flex-col gap-4">
+              <section
+                class="w-full border border-[#ebebeb] px-5 py-[30px]"
+                data-testid="signin-week-section"
+              >
+                <div class="flex items-start justify-between">
+                  <h3 class="flex-1 text-[20px] font-medium leading-5 text-[#191a1d]">
+                    {{ monthTitle }}
+                  </h3>
+                  <div
+                    class="flex shrink-0 items-center gap-[10px] text-[12px] font-medium tracking-[0.4px] text-[rgba(27,31,38,0.72)]"
+                  >
                     <button
                       type="button"
                       class="hover:text-[#191a1d]"
@@ -34,6 +41,7 @@
                     >
                       {{ t('a8f9884.records') }}
                     </button>
+                    <span class="h-[10px] w-px shrink-0 bg-[#e9e9eb]" aria-hidden="true" />
                     <button
                       type="button"
                       class="hover:text-[#191a1d]"
@@ -45,16 +53,18 @@
                   </div>
                 </div>
 
-                <USkeleton v-if="loading" class="h-24 w-full" data-testid="signin-week-loading" />
-                <SignInWeekCalendar v-else :days="weekDays" />
+                <div class="mt-6">
+                  <USkeleton v-if="loading" class="h-20 w-full" data-testid="signin-week-loading" />
+                  <SignInWeekCalendar v-else :days="weekDays" />
+                </div>
 
                 <button
                   type="button"
-                  class="mt-6 w-full h-11 text-[16px] font-medium"
+                  class="mt-6 w-full py-4 text-[14px] font-medium tracking-[0.1px]"
                   :class="
                     canSign
-                      ? 'bg-[#e8a317] text-white hover:bg-[#d49610]'
-                      : 'bg-[#e5e7eb] text-[#99a1af] cursor-not-allowed'
+                      ? 'bg-[#0f0f10] text-white hover:bg-black'
+                      : 'bg-[#b5b9bf] text-white cursor-not-allowed'
                   "
                   :disabled="!canSign"
                   data-testid="signin-submit-btn"
@@ -72,45 +82,61 @@
 
               <section
                 v-if="activity"
-                class="border border-[#e5e7eb] p-6 w-full"
+                class="w-full border border-[#e5e5e5] px-5 py-[30px]"
                 data-testid="signin-activity-section"
               >
-                <div class="flex items-start justify-between gap-4 mb-2">
-                  <div>
-                    <h3 class="text-[16px] font-medium text-[#191a1d]">
+                <div class="flex items-start justify-between gap-4 py-[3px]">
+                  <div class="flex min-w-0 flex-1 flex-col gap-[10px]">
+                    <h3 class="text-[16px] font-medium leading-none text-[rgba(0,0,0,0.9)]">
                       {{ t('a8f9884.cumRewards') }}
                     </h3>
-                    <p class="mt-1 text-[12px] text-[#99a1af]">
+                    <p class="whitespace-nowrap text-[12px] leading-none text-[#999]">
                       {{ t('a8f9884.validRange') }}：{{
                         formatRange(activity.start_at, activity.end_at)
                       }}
                     </p>
                   </div>
-                  <p class="text-[14px] text-[#4a5565] whitespace-nowrap">
-                    {{ t('a8f9884.cumDays') }}
-                    <span class="text-[#e8a317] font-medium">{{
+                  <div class="flex shrink-0 items-baseline gap-1 whitespace-nowrap">
+                    <span class="text-[14px] leading-5 text-[#999]">{{
+                      t('a8f9884.cumDays')
+                    }}</span>
+                    <span class="text-[16px] font-medium leading-6 text-[rgba(0,0,0,0.9)]">{{
                       activity.progress_count ?? 0
                     }}</span>
-                    {{ t('a8f9884.daysUnit') }}
-                  </p>
+                    <span class="text-[14px] leading-5 text-[#999]">{{
+                      t('a8f9884.daysUnit')
+                    }}</span>
+                  </div>
                 </div>
 
-                <ul class="mt-4 flex flex-col gap-3">
+                <ul class="mt-5 flex flex-col">
                   <li
                     v-for="(tier, idx) in activity.tiers || []"
                     :key="idx"
-                    class="flex items-center justify-between gap-3 border border-[#f3f4f6] px-4 py-3"
+                    class="flex w-full items-center justify-between border-b border-[#f2f2f2] py-5 last:border-b-0"
                   >
-                    <div class="min-w-0">
-                      <p class="text-[14px] text-[#191a1d]">
+                    <div class="flex min-w-0 items-center gap-[30px]">
+                      <span class="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#666]">
                         {{ ti('a8f9884.tierDays', [tier.threshold]) }}
-                      </p>
-                      <p class="text-[12px] text-[#4a5565] mt-1">
-                        {{ formatTierReward(tier) }}
-                      </p>
+                      </span>
+                      <div class="flex shrink-0 flex-col gap-2">
+                        <span
+                          v-for="(reward, i) in tierRewards(tier)"
+                          :key="i"
+                          class="flex items-center gap-[10px]"
+                        >
+                          <SignInIcon
+                            :name="reward.type === 'coupon' ? 'coupon' : 'boxes'"
+                            class="size-[15px] shrink-0 text-[#DADADA]"
+                          />
+                          <span class="text-[12px] font-medium text-[#222]">{{
+                            reward.label
+                          }}</span>
+                        </span>
+                      </div>
                     </div>
                     <span
-                      class="shrink-0 px-3 py-1.5 text-[12px]"
+                      class="flex w-20 shrink-0 items-center justify-center px-4 py-2 text-[12px]"
                       :class="tierStatusClass(tier.status)"
                     >
                       {{ tierStatusText(tier.status) }}
@@ -120,36 +146,19 @@
               </section>
             </div>
 
-            <aside class="w-[280px] shrink-0 border border-[#e5e7eb] p-5">
-              <h3 class="text-[14px] font-medium text-[#191a1d] mb-3">
+            <aside
+              v-if="ruleDesc"
+              class="flex w-[280px] shrink flex-col gap-3 self-stretch border border-[#eaebee] px-5 py-[30px]"
+              data-testid="signin-rules-section"
+            >
+              <h3 class="w-full text-[14px] font-medium text-[#1a1d20]">
                 {{ t('a8f9884.rulesTitle') }}
               </h3>
-              <ol class="list-decimal pl-4 text-[12px] leading-5 text-[#4a5565] space-y-2">
-                <li>{{ t('a8f9884.rule1') }}</li>
-                <li>{{ t('a8f9884.rule2') }}</li>
-                <li>{{ t('a8f9884.rule3') }}</li>
-              </ol>
               <div
-                class="mt-5 flex items-center justify-between gap-3 border-t border-[#f3f4f6] pt-4"
-                data-testid="signin-reminder"
-              >
-                <span class="text-[13px] text-[#191a1d]">{{ t('a8f9884.reminder') }}</span>
-                <button
-                  type="button"
-                  role="switch"
-                  class="relative h-6 w-11 rounded-full transition-colors"
-                  :class="reminderEnabled ? 'bg-[#e8a317]' : 'bg-[#e5e7eb]'"
-                  :aria-checked="reminderEnabled"
-                  :disabled="reminderSaving || reminderUnavailable"
-                  data-testid="signin-reminder-switch"
-                  @click="onToggleReminder"
-                >
-                  <span
-                    class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform"
-                    :class="reminderEnabled ? 'translate-x-5' : 'translate-x-0'"
-                  />
-                </button>
-              </div>
+                class="signin-rule-desc w-full text-[12px] leading-[1.5] text-[#626875]"
+                data-testid="signin-rule-desc"
+                v-html="ruleDesc"
+              />
             </aside>
           </div>
         </div>
@@ -159,70 +168,99 @@
     <!-- H5 -->
     <div class="flex flex-col min-h-screen md:hidden" data-testid="account-signin-h5">
       <AccountH5FilterBar :title="t('a8f9884.title')" />
-      <div class="flex flex-col gap-4 px-4 pb-8 w-full">
-        <section class="border border-[#e5e7eb] p-4 w-full">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-[15px] font-medium text-[#191a1d]">{{ monthTitle }}</h3>
-            <div class="flex gap-3 text-[13px] text-[#4a5565]">
-              <button type="button" data-testid="signin-open-records-h5" @click="showRecords = true">
+      <div class="flex w-full flex-col gap-[9px] p-[10px]">
+        <section class="flex w-full flex-col gap-6 border border-[#ebebeb] px-3 py-4">
+          <div class="flex items-start justify-between">
+            <h3 class="flex-1 text-[16px] font-medium leading-5 text-[#191a1d]">
+              {{ monthTitle }}
+            </h3>
+            <div
+              class="flex shrink-0 items-center gap-[10px] text-[12px] font-medium tracking-[0.4px] text-[rgba(27,31,38,0.72)]"
+            >
+              <button
+                type="button"
+                data-testid="signin-open-records-h5"
+                @click="showRecords = true"
+              >
                 {{ t('a8f9884.records') }}
               </button>
-              <button type="button" data-testid="signin-open-rewards-h5" @click="showRewards = true">
+              <span class="h-[10px] w-px shrink-0 bg-[#e9e9eb]" aria-hidden="true" />
+              <button
+                type="button"
+                data-testid="signin-open-rewards-h5"
+                @click="showRewards = true"
+              >
                 {{ t('a8f9884.rewardRecords') }}
               </button>
             </div>
           </div>
-          <USkeleton v-if="loading" class="h-24 w-full" />
+          <USkeleton v-if="loading" class="h-20 w-full" />
           <SignInWeekCalendar v-else :days="weekDays" />
           <button
             type="button"
-            class="mt-4 w-full h-11 text-[15px] font-medium"
+            class="w-full py-4 text-[14px] font-medium tracking-[0.1px]"
             :class="
-              canSign
-                ? 'bg-[#e8a317] text-white'
-                : 'bg-[#e5e7eb] text-[#99a1af] cursor-not-allowed'
+              canSign ? 'bg-[#0f0f10] text-white' : 'bg-[#b5b9bf] text-white cursor-not-allowed'
             "
             :disabled="!canSign"
             data-testid="signin-submit-btn-h5"
             @click="onSignIn"
           >
             {{
-              signing
-                ? t('a8f9884.signing')
-                : todaySigned
-                  ? t('a8f9884.signed')
-                  : t('a8f9884.sign')
+              signing ? t('a8f9884.signing') : todaySigned ? t('a8f9884.signed') : t('a8f9884.sign')
             }}
           </button>
         </section>
 
-        <section v-if="activity" class="border border-[#e5e7eb] p-4 w-full">
-          <div class="flex items-start justify-between gap-2 mb-3">
-            <div>
-              <h3 class="text-[15px] font-medium text-[#191a1d]">{{ t('a8f9884.cumRewards') }}</h3>
-              <p class="mt-1 text-[11px] text-[#99a1af]">
+        <section
+          v-if="activity"
+          class="flex w-full flex-col gap-[10px] border border-[#e5e5e5] px-3 py-4"
+        >
+          <div class="flex items-start justify-between gap-3 py-[3px]">
+            <div class="flex min-w-0 flex-1 flex-col gap-[10px]">
+              <h3 class="text-[14px] font-medium leading-none text-[rgba(0,0,0,0.9)]">
+                {{ t('a8f9884.cumRewards') }}
+              </h3>
+              <p class="whitespace-nowrap text-[12px] leading-none text-[#999]">
                 {{ t('a8f9884.validRange') }}：{{ formatRange(activity.start_at, activity.end_at) }}
               </p>
             </div>
-            <p class="text-[12px] text-[#4a5565] whitespace-nowrap">
-              {{ t('a8f9884.cumDays') }}
-              <span class="text-[#e8a317]">{{ activity.progress_count ?? 0 }}</span>
-              {{ t('a8f9884.daysUnit') }}
-            </p>
+            <div class="flex shrink-0 items-baseline gap-1 whitespace-nowrap">
+              <span class="text-[14px] leading-5 text-[#999]">{{ t('a8f9884.cumDays') }}</span>
+              <span class="text-[16px] font-medium leading-6 text-[rgba(0,0,0,0.9)]">{{
+                activity.progress_count ?? 0
+              }}</span>
+              <span class="text-[14px] leading-5 text-[#999]">{{ t('a8f9884.daysUnit') }}</span>
+            </div>
           </div>
-          <ul class="flex flex-col gap-2">
+          <ul class="flex w-full flex-col">
             <li
               v-for="(tier, idx) in activity.tiers || []"
               :key="idx"
-              class="flex items-center justify-between gap-2 border border-[#f3f4f6] px-3 py-2"
+              class="flex w-full items-center justify-between border-b border-[#f2f2f2] py-[10px] last:border-b-0"
             >
-              <div class="min-w-0">
-                <p class="text-[13px] text-[#191a1d]">
+              <div class="flex min-w-0 items-center gap-[15px]">
+                <span class="shrink-0 whitespace-nowrap text-[12px] font-medium text-[#666]">
                   {{ ti('a8f9884.tierDays', [tier.threshold]) }}
-                </p>
-                <p class="text-[11px] text-[#4a5565]">{{ formatTierReward(tier) }}</p>
+                </span>
+                <div class="flex shrink-0 flex-col gap-[5px]">
+                  <span
+                    v-for="(reward, i) in tierRewards(tier)"
+                    :key="i"
+                    class="flex items-center gap-2"
+                  >
+                    <SignInIcon
+                      :name="reward.type === 'coupon' ? 'coupon' : 'boxes'"
+                      class="size-[15px] shrink-0 text-[#DADADA]"
+                    />
+                    <span class="text-[11px] font-medium text-[#222]">{{ reward.label }}</span>
+                  </span>
+                </div>
               </div>
-              <span class="shrink-0 text-[11px] px-2 py-1" :class="tierStatusClass(tier.status)">
+              <span
+                class="flex w-[60px] shrink-0 items-center justify-center px-3 py-1.5 text-[10px]"
+                :class="tierStatusClass(tier.status)"
+              >
                 {{ tierStatusText(tier.status) }}
               </span>
             </li>
@@ -230,25 +268,18 @@
         </section>
 
         <section
-          class="border border-[#e5e7eb] p-4 w-full flex items-center justify-between gap-3"
-          data-testid="signin-reminder-h5"
+          v-if="ruleDesc"
+          class="flex w-full flex-col gap-3 border border-[#eaebee] px-3 py-4"
+          data-testid="signin-rules-section-h5"
         >
-          <span class="text-[14px] text-[#191a1d]">{{ t('a8f9884.reminder') }}</span>
-          <button
-            type="button"
-            role="switch"
-            class="relative h-6 w-11 rounded-full transition-colors"
-            :class="reminderEnabled ? 'bg-[#e8a317]' : 'bg-[#e5e7eb]'"
-            :aria-checked="reminderEnabled"
-            :disabled="reminderSaving || reminderUnavailable"
-            data-testid="signin-reminder-switch-h5"
-            @click="onToggleReminder"
-          >
-            <span
-              class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform"
-              :class="reminderEnabled ? 'translate-x-5' : 'translate-x-0'"
-            />
-          </button>
+          <h3 class="w-full text-[13px] font-bold text-[#1a1d20]">
+            {{ t('a8f9884.rulesTitle') }}
+          </h3>
+          <div
+            class="signin-rule-desc w-full text-[11px] leading-[1.4] text-[#626875]"
+            data-testid="signin-rule-desc-h5"
+            v-html="ruleDesc"
+          />
         </section>
       </div>
     </div>
@@ -276,7 +307,7 @@
         <div class="mt-4 flex flex-col items-center gap-2">
           <p
             v-if="Number(lastResult?.daily_point) > 0"
-            class="text-[18px] text-[#e8a317] font-medium"
+            class="text-[18px] text-[#0f0f10] font-medium"
           >
             {{ t('a8f9884.point') }} +{{ lastResult?.daily_point }}
           </p>
@@ -304,6 +335,7 @@ import { computed, onMounted, ref } from 'vue'
 import AccountMenu from './components/AccountMenu.vue'
 import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import SignInWeekCalendar from './components/SignInWeekCalendar.vue'
+import SignInIcon from './components/SignInIcon.vue'
 import SignInRecordsModal from './components/SignInRecordsModal.vue'
 import SignInRewardsModal from './components/SignInRewardsModal.vue'
 import { useMemberSignIn } from '~/composables/useMemberSignIn'
@@ -330,15 +362,12 @@ const {
   signing,
   weekDays,
   todaySigned,
+  ruleDesc,
   activity,
   lastResult,
   canSign,
-  reminderEnabled,
-  reminderUnavailable,
-  reminderSaving,
   init,
   submitSignIn,
-  setReminderEnabled,
 } = useMemberSignIn()
 
 const monthTitle = computed(() => {
@@ -359,11 +388,11 @@ function formatRange(start?: string, end?: string) {
   return `${fmt(start)} - ${fmt(end)}`
 }
 
-function formatTierReward(tier: { point?: number; coupon_name?: string }) {
-  const parts: string[] = []
-  if (tier.coupon_name) parts.push(tier.coupon_name)
-  if (tier.point) parts.push(`${t('a8f9884.point')} +${tier.point}`)
-  return parts.join(' / ') || '-'
+function tierRewards(tier: { point?: number; coupon_name?: string }) {
+  const rewards: { type: 'point' | 'coupon'; label: string }[] = []
+  if (tier.coupon_name) rewards.push({ type: 'coupon', label: tier.coupon_name })
+  if (tier.point) rewards.push({ type: 'point', label: `${t('a8f9884.point')} +${tier.point}` })
+  return rewards
 }
 
 function tierStatusText(status: SignInRewardTierStatus) {
@@ -374,27 +403,10 @@ function tierStatusText(status: SignInRewardTierStatus) {
 }
 
 function tierStatusClass(status: SignInRewardTierStatus) {
-  if (status === 'claimable') return 'bg-[#e8a317] text-white'
-  if (status === 'granted') return 'bg-[#e5e7eb] text-[#99a1af]'
+  if (status === 'claimable') return 'bg-black text-white'
+  if (status === 'granted') return 'border border-[#cdd0d6] bg-white text-black'
   if (status === 'failed') return 'bg-[#fee2e2] text-[#b91c1c]'
-  return 'bg-[#fff7e6] text-[#c9a227]'
-}
-
-async function onToggleReminder() {
-  const next = !reminderEnabled.value
-  try {
-    await setReminderEnabled(next)
-  } catch (e: any) {
-    if (e?.reminderUnavailable) {
-      toast.show(t('a8f9884.reminderUnavailable'))
-      return
-    }
-    if (e?.reminderDenied) {
-      toast.show(t('a8f9884.reminderDenied'))
-      return
-    }
-    toast.show(e?.message || t('a8f9884.signFailed'))
-  }
+  return 'bg-[#f2f3f5] text-[#c0c4cc]'
 }
 
 async function onSignIn() {

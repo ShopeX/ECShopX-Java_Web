@@ -153,9 +153,17 @@ export const useCartStore = defineStore('cart', {
 
         // ✅ 根据模式决定是否更新商品列表
         if (!summaryOnly) {
-          // 从每个分组中提取 list 数组，然后合并
-          const rawItems = validCartGroups.flatMap((group: any) => group.list || [])
-          const rawInvalidItems = invalidCartGroups.flatMap((group: any) => group.list || [])
+          // 从每个分组中提取 list，并回填分组上的店铺信息（shop_id / 店名）
+          const rawItems = validCartGroups.flatMap((group: any) =>
+            (group.list || []).map((item: any) =>
+              CartTransformer.enrichItemWithGroup(item, group)
+            )
+          )
+          const rawInvalidItems = invalidCartGroups.flatMap((group: any) =>
+            (group.list || []).map((item: any) =>
+              CartTransformer.enrichItemWithGroup(item, group)
+            )
+          )
 
           this.items = CartTransformer.toModelList(rawItems)
           this.invalidItems = CartTransformer.toModelList(rawInvalidItems)

@@ -1,72 +1,99 @@
 <template>
   <div
     v-if="modelValue"
-    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 px-0 sm:px-4"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
     data-testid="signin-records-modal"
     @click.self="close"
   >
     <div
-      class="bg-white w-full sm:max-w-[720px] max-h-[85vh] overflow-auto rounded-t-2xl sm:rounded-none p-5 relative"
+      class="flex max-h-[85vh] w-full flex-col gap-5 overflow-auto bg-white px-4 py-5 sm:max-w-[720px] sm:gap-8 sm:p-[30px]"
+      data-testid="signin-records-panel"
     >
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-[16px] font-medium text-[#191a1d]">{{ t('a8f9884.records') }}</h3>
+      <div class="flex w-full shrink-0 items-center justify-between">
+        <h3 class="text-[20px] font-medium leading-5 text-[#191a1d] sm:text-[14px]">
+          {{ t('a8f9884.records') }}
+        </h3>
         <button
           type="button"
-          class="text-[#99a1af] text-[20px] leading-none px-2"
+          class="flex size-6 shrink-0 items-center justify-center text-[#191a1d]"
           data-testid="signin-records-close"
           @click="close"
         >
-          ×
+          <SignInIcon name="close" class="size-6" />
         </button>
       </div>
 
-      <div class="flex items-center justify-between bg-[#f3f4f6] px-4 py-3 mb-4">
+      <div class="flex w-full shrink-0 items-center justify-between bg-[#f3f4f7] px-4 py-2">
         <button
           type="button"
-          class="text-[#4a5565] px-2"
+          class="flex shrink-0 items-start p-1 text-[#4a5565]"
           data-testid="signin-records-prev"
           @click="shiftMonth(-1)"
         >
-          ‹
+          <SignInIcon name="chevronLeft" class="size-4" />
         </button>
-        <span class="text-[14px] text-[#191a1d]">{{ monthLabel }}</span>
+        <span class="text-[14px] font-medium leading-5 text-[#191a1d]">{{ monthLabel }}</span>
         <button
           type="button"
-          class="px-2"
-          :class="canGoNextMonth ? 'text-[#4a5565]' : 'text-[#d1d5db] cursor-not-allowed'"
+          class="flex shrink-0 items-start p-1"
+          :class="canGoNextMonth ? 'text-[#4a5565]' : 'cursor-not-allowed text-[#d1d5db]'"
           :disabled="!canGoNextMonth"
           data-testid="signin-records-next"
           @click="shiftMonth(1)"
         >
-          ›
+          <SignInIcon name="chevronRight" class="size-4" />
         </button>
       </div>
 
-      <div class="grid grid-cols-7 gap-1 text-center text-[12px] text-[#4a5565] mb-2">
-        <span v-for="w in weekLabels" :key="w">{{ w }}</span>
+      <div class="flex w-full shrink-0 items-center border-b border-[#e5e5e5] pb-2">
+        <div
+          v-for="(label, wi) in weekLabels"
+          :key="wi"
+          class="flex min-w-0 flex-1 items-center justify-center"
+        >
+          <span class="text-[13px] font-medium text-[#4a5565] sm:text-[14px]">{{ label }}</span>
+        </div>
       </div>
 
-      <div v-if="loading" class="py-10 flex justify-center">
+      <div v-if="loading" class="flex shrink-0 justify-center py-10">
         <USkeleton class="h-40 w-full" />
       </div>
-      <div v-else-if="!cells.length" class="py-10 text-center text-[14px] text-[#99a1af]">
+      <p v-else-if="!weeks.length" class="shrink-0 py-10 text-center text-[14px] text-[#99a1af]">
         {{ t('a8f9884.recordsEmpty') }}
-      </div>
-      <div v-else class="grid grid-cols-7 gap-1">
+      </p>
+      <div v-else class="flex w-full shrink-0 flex-col sm:gap-2">
         <div
-          v-for="(cell, idx) in cells"
-          :key="idx"
-          class="min-h-[64px] p-1 text-left"
-          :class="cell.date ? (cell.signed ? 'bg-[#f3f4f6]' : '') : ''"
+          v-for="(week, wi) in weeks"
+          :key="wi"
+          class="flex w-full items-center sm:gap-2"
+          :data-testid="`signin-records-week-${wi}`"
         >
-          <template v-if="cell.date">
-            <p class="text-[13px] font-medium text-[#191a1d]">{{ cell.day }}</p>
-            <p v-if="cell.signed" class="mt-1 text-[11px] text-[#e8a317]">
-              <span v-if="cell.display">{{ cell.display }}</span>
-              <span v-else-if="Number(cell.daily_point) > 0">+{{ cell.daily_point }}</span>
-              <span v-else>{{ t('a8f9884.signedShort') }}</span>
-            </p>
-          </template>
+          <div
+            v-for="(cell, ci) in week"
+            :key="ci"
+            class="flex h-[65px] min-w-0 flex-1 flex-col items-center py-2 sm:h-[78px] sm:py-[10px]"
+            :class="cellClass(cell)"
+          >
+            <template v-if="cell.date">
+              <template v-if="cell.signed">
+                <div class="flex w-full items-center justify-center pb-[2px]">
+                  <span
+                    class="text-[14px] font-medium leading-none text-[#191a1d] sm:text-[16px]"
+                    >{{ cell.day }}</span
+                  >
+                </div>
+                <div class="flex flex-col items-center gap-[3px]">
+                  <SignInIcon name="check" class="size-5 shrink-0 text-[#222222]" />
+                  <span class="font-medium leading-3" :class="cellRewardClass(cell)">{{
+                    cellRewardLabel(cell)
+                  }}</span>
+                </div>
+              </template>
+              <span v-else class="text-[14px] leading-[18px] text-[#8f99aa] sm:text-[16px]">{{
+                cell.day
+              }}</span>
+            </template>
+          </div>
         </div>
       </div>
     </div>
@@ -75,8 +102,12 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { memberSignInApiClient, type ISignInRecordDay } from '~/infrastructure/http/clients/MemberSignInApiClient'
+import {
+  memberSignInApiClient,
+  type ISignInRecordDay,
+} from '~/infrastructure/http/clients/MemberSignInApiClient'
 import { formatShanghaiDate } from '~/composables/useMemberSignIn'
+import SignInIcon from './SignInIcon.vue'
 
 defineOptions({ name: 'SignInRecordsModal' })
 
@@ -156,6 +187,34 @@ const cells = computed<Cell[]>(() => {
   }
   return out
 })
+
+/** 按周切行，末行补齐到 7 格（设计稿每行 7 列等宽） */
+const weeks = computed<Cell[][]>(() => {
+  const out: Cell[][] = []
+  for (let i = 0; i < cells.value.length; i += 7) {
+    const row = cells.value.slice(i, i + 7)
+    while (row.length < 7) row.push({})
+    out.push(row)
+  }
+  return out
+})
+
+/** 已签日历格是浅灰实底，未签格内容垂直居中 */
+function cellClass(cell: Cell) {
+  return cell.signed ? 'bg-[#f2f2f2]' : 'justify-center'
+}
+
+function cellRewardLabel(cell: Cell) {
+  if (cell.display) return cell.display
+  if (Number(cell.daily_point) > 0) return `+${cell.daily_point}`
+  return t('a8f9884.signedShort')
+}
+
+function cellRewardClass(cell: Cell) {
+  const hasReward = !!(cell.display || Number(cell.daily_point) > 0)
+  const size = hasReward ? 'text-[10px]' : 'text-[9px]'
+  return `${size} sm:text-[14px] ${hasReward ? 'text-[#222]' : 'text-[#999]'}`
+}
 
 function close() {
   emit('update:modelValue', false)

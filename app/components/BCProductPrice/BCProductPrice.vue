@@ -9,7 +9,7 @@
           {{ t('464b6330.8fdd6f') }}
         </span>
       </div>
-      <span :class="memberSecondaryPriceClass">
+      <span v-if="showNonMemberPrice" :class="memberSecondaryPriceClass">
         <template v-if="variant === 'detail'">
           {{ t('c23b194b.nonMemberPrice') }}
         </template>
@@ -61,7 +61,7 @@ const salePriceCents = computed(() => props.salePriceCents)
 const marketPriceCents = computed(() => props.marketPriceCents)
 const memberPriceCents = computed(() => props.memberPriceCents)
 
-const { hasMemberPrice, showMarketPrice } = useProductPriceDisplay({
+const { hasMemberPrice, showMarketPrice, showNonMemberPrice } = useProductPriceDisplay({
   salePriceCents,
   marketPriceCents,
   memberPriceCents,

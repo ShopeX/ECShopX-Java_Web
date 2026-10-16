@@ -7,10 +7,7 @@ const pageSource = readFileSync(
   path.resolve(process.cwd(), 'app/pages/account/sign-in.vue'),
   'utf8'
 )
-const indexSource = readFileSync(
-  path.resolve(process.cwd(), 'app/pages/account/index.vue'),
-  'utf8'
-)
+const indexSource = readFileSync(path.resolve(process.cwd(), 'app/pages/account/index.vue'), 'utf8')
 const calendarSource = readFileSync(
   path.resolve(process.cwd(), 'app/pages/account/components/SignInWeekCalendar.vue'),
   'utf8'
@@ -52,10 +49,13 @@ test('sign-in page uses account shell and core modules', () => {
   assert.match(pageSource, /:disabled="!canSign"/)
   assert.match(pageSource, /v-if="activity"/)
   assert.match(pageSource, /data-testid="signin-success-modal"/)
-  assert.match(pageSource, /data-testid="signin-reminder"/)
-  assert.match(pageSource, /data-testid="signin-reminder-h5"/)
-  assert.match(pageSource, /setReminderEnabled/)
   assert.match(pageSource, /checkAuth\(\{ redirectToLogin: true \}\)/)
+})
+
+test('sign-in rules render calendar API rule_desc HTML', () => {
+  assert.match(pageSource, /ruleDesc/)
+  assert.match(pageSource, /v-html="ruleDesc"/)
+  assert.match(pageSource, /data-testid="signin-rule-desc"/)
 })
 
 test('auth middleware protects sign-in route', () => {
@@ -67,6 +67,9 @@ test('week calendar hides zero daily points and marks statuses', () => {
   assert.match(calendarSource, /Number\(day\.daily_point\) > 0/)
   assert.match(calendarSource, /today_unsigned/)
   assert.match(calendarSource, /a8f9884\.missed/)
+  // 无积分文案时仍保留行高，未签到与已签到卡片等高
+  assert.match(calendarSource, /min-h-\[52px\]/)
+  assert.match(calendarSource, /\\u00A0/)
 })
 
 test('records and rewards modals expose month navigation and empty states', () => {
