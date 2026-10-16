@@ -36,9 +36,11 @@ import { cartApiClient } from '~/infrastructure/http/clients'
 import { CartTransformer } from '~/infrastructure/transformers/cartTransformer'
 import type { IAddCartRequest, IUpdateCartRequest } from '~/types/api/cart'
 import type { ICartItemModel, ICartModel, ICartStoreGroupMeta } from '~/types/cart'
+import { getBusinessMode } from '~/composables/useTemplate'
 import { useToastMessage } from '~/composables/useToastMessage'
 import { useItemPriceSettingState } from '~/composables/useItemPriceSetting'
 import { logger } from '~/utils/log'
+import { hasMultipleCheckoutStores } from '~/utils/checkoutStoreSelection'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
 
 /**
@@ -303,11 +305,11 @@ export function useCart() {
     const grouped = groups
       .map((group) => {
         const groupItems = uiItems.filter((item) => {
-          const distributorId = item.distributorId || '0'
-          const matched =
-            distributorId === group.id ||
-            (distributorId === '0' && group.id === '0') ||
-            (!item.distributorId && group.id === '0')
+          const distributorId =
+            item.distributorId === '' || item.distributorId == null
+              ? '0'
+              : String(item.distributorId)
+          const matched = distributorId === String(group.id)
           if (matched) {
             assigned.add(item.id)
           }
@@ -543,6 +545,26 @@ export function useCart() {
     return cartUIStore.isActionLoading(key)
   }
 
+  /**
+   * BBC：购物袋不支持多门店一起结算
+   */
+  const validateCheckoutSelection = (): { ok: boolean; message?: string } => {
+    if (getBusinessMode() !== 'bbc') {
+      return { ok: true }
+    }
+
+    const selectedItems = getCartItems().filter((item) => item.selected)
+    if (selectedItems.length === 0) {
+      return { ok: false }
+    }
+
+    if (hasMultipleCheckoutStores(selectedItems)) {
+      return { ok: false, message: t('5e601ea3.4616cf') }
+    }
+
+    return { ok: true }
+  }
+
   return {
     // 响应式状态
     items,
@@ -562,6 +584,7 @@ export function useCart() {
     removeItem,
     clearCart,
     isItemLoading,
+    validateCheckoutSelection,
 
     // 兼容原有接口（如果其他地方在用）
     cart: computed(() => ({

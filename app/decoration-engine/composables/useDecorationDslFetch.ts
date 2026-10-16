@@ -100,6 +100,8 @@ export async function useDecorationDslFetch(options: UseDecorationDslFetchOption
       const response = await nuxtApp.$api('/wxapp/pctemplate/getTemplateContent', {
         method: 'GET',
         skipAuth: true,
+        // 首页/装修模板不按店铺维度拉取
+        skipDistributorId: true,
         query: {
           page_type: pageType.value,
           country_code: countryCode.value,
