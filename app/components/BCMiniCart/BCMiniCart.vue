@@ -57,8 +57,8 @@
           class="flex w-full flex-col gap-8"
         >
           <BCMiniCartStoreHeader
-            v-if="group.storeName"
-            :store-name="group.storeName"
+            v-if="group.storeName || cartStoreGroupsUI.length > 1"
+            :store-name="group.storeName || t('b60e45d1.491c0c')"
             :store-logo="group.storeLogo"
           />
 
@@ -264,6 +264,7 @@ const router = useRouter()
 const route = useRoute()
 const localePath = useLocalePath()
 const { t } = useI18n()
+const toast = useToastMessage()
 const {
   cartUI,
   cartStoreGroupsUI,
@@ -273,6 +274,7 @@ const {
   toggleAllSelection,
   updateQuantity,
   removeItem,
+  validateCheckoutSelection,
 } = useCart()
 
 // 追踪是否完成首次加载
@@ -380,16 +382,23 @@ async function handleConfirmRemove() {
 }
 
 /**
- * 前往结算
+ * 前往结算（BBC 不支持多门店一起结算）
  */
 function handleCheckout() {
   if (!cartUI.value.canCheckout) return
+  const validation = validateCheckoutSelection()
+  if (!validation.ok) {
+    if (validation.message) toast.show(validation.message)
+    return
+  }
   handleClose()
   const checkoutPath = localePath('/checkout')
+  const checkoutQuery = { t: Date.now().toString() }
+  // 始终带 t，强制结算页刷新勾选与算价
   if (route.path === checkoutPath) {
-    router.replace({ path: checkoutPath, query: { t: Date.now().toString() } })
+    router.replace({ path: checkoutPath, query: checkoutQuery })
   } else {
-    router.push(checkoutPath)
+    router.push({ path: checkoutPath, query: checkoutQuery })
   }
 }
 

@@ -19,7 +19,12 @@ import {
   storeApiClient,
 } from '~/infrastructure/http/clients'
 import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
+import { getBusinessMode } from '~/composables/useTemplate'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
+import {
+  hasMultipleCheckoutStores,
+  resolveSelectedCheckoutStoreId,
+} from '~/utils/checkoutStoreSelection'
 import {
   OrderTransformer,
   type IOrderCalculateModel,
@@ -94,7 +99,7 @@ export function useCheckout() {
   const { t } = useI18n()
   const route = useRoute()
   const toast = useToastMessage()
-  const { cartUI, items } = useCart()
+  const { cartUI, items, loadCart } = useCart()
 
   // 状态
   const loading = ref(false)
@@ -303,9 +308,72 @@ export function useCheckout() {
    */
   const resolveCheckoutCartType = () => (route.query.mode as string) || 'cart'
 
+  /**
+   * 结算店铺 ID：
+   * - 购物车结算：必须用已选商品所属店铺（BBC 非自营不能再落到 0）
+   * - 其他模式：优先路由 shopid，再回退 resolveDistributorId
+   */
+  const resolveCheckoutDistributorId = (): string => {
+    const cartType = resolveCheckoutCartType()
+    if (cartType === 'cart') {
+      const fromSelected = resolveSelectedCheckoutStoreId(items.value)
+      if (fromSelected != null) {
+        return fromSelected
+      }
+    }
+
+    const routeShopId =
+      (route.query.shopid as string | undefined) ||
+      (route.query.distributor_id as string | undefined)
+    if (routeShopId != null && routeShopId !== '') {
+      return resolveDistributorId(routeShopId)
+    }
+
+    const fromSelected = resolveSelectedCheckoutStoreId(items.value)
+    if (fromSelected != null) {
+      return fromSelected
+    }
+
+    return resolveDistributorId()
+  }
+
+  /** BBC 购物车结算：多门店已选时拦截 */
+  const assertSingleStoreCheckout = (): boolean => {
+    if (getBusinessMode() !== 'bbc' || resolveCheckoutCartType() !== 'cart') {
+      return true
+    }
+    if (!hasMultipleCheckoutStores(items.value)) {
+      return true
+    }
+    const message = t('5e601ea3.4616cf')
+    toast.show(message)
+    checkoutError.value = { code: 0, message }
+    return false
+  }
+
+  /** 清空上次结算结果，避免 keepalive / 二次进入展示旧商品 */
+  const resetCheckoutCalculationState = () => {
+    calculateResult.value = null
+    checkoutRecommendItems.value = []
+    checkoutRecommendationMainItemIds.value = []
+    checkoutError.value = null
+    error.value = null
+  }
+
+  /**
+   * 进入结算页时刷新：先同步购物车勾选，再重新算价
+   */
+  const refreshCheckoutSession = async () => {
+    resetCheckoutCalculationState()
+    if (resolveCheckoutCartType() === 'cart') {
+      await loadCart({ silent: true })
+    }
+    await calculateOrderAmount()
+  }
+
   const buildCalculateParams = (): ICheckoutCalculateParams => {
     const params: ICheckoutCalculateParams = {
-      distributor_id: resolveDistributorId(),
+      distributor_id: resolveCheckoutDistributorId(),
       cart_type: resolveCheckoutCartType(),
       order_type: 'normal',
       receipt_type: form.value.receiptType,
@@ -393,12 +461,19 @@ export function useCheckout() {
       calculating.value = true
       error.value = null
 
+      if (!assertSingleStoreCheckout()) {
+        calculateResult.value = null
+        return
+      }
+
       const params = buildCalculateParams()
 
       const response = await orderApiClient.calculateOrder(params as ICalculateOrderRequest, {
         skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
       })
       calculateResult.value = OrderTransformer.toCalculateModel(response)
+      // 每次算价后按当前勾选重算推荐主商品，避免沿用上一次结算缓存
+      checkoutRecommendationMainItemIds.value = []
       ensureCheckoutRecommendationMainItemIds()
 
       // 如果开启了积分抵扣，更新最大可用积分
@@ -526,6 +601,10 @@ export function useCheckout() {
       return { success: false, error: t('ab027ee5.4a0460') }
     }
 
+    if (!assertSingleStoreCheckout()) {
+      return { success: false, error: t('5e601ea3.4616cf') }
+    }
+
     try {
       loading.value = true
       error.value = null
@@ -533,7 +612,7 @@ export function useCheckout() {
 
       // 构建创建订单参数
       const params: ICreateOrderRequest = {
-        distributor_id: resolveDistributorId(),
+        distributor_id: resolveCheckoutDistributorId(),
         cart_type: resolveCheckoutCartType() as any,
         order_type: 'normal',
         receipt_type: form.value.receiptType,
@@ -736,6 +815,8 @@ export function useCheckout() {
     toggleUsePoint,
     toggleUseFullPoint,
     calculateOrderAmount,
+    refreshCheckoutSession,
+    resetCheckoutCalculationState,
     addRecommendationToCheckout,
     removeRecommendationFromCheckout,
     createOrder,
