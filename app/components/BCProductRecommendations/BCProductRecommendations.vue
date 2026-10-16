@@ -1,7 +1,10 @@
 <template>
   <div class="w-full flex flex-col bg-white">
     <!-- 标题 -->
-    <div class="flex justify-center px-4 py-8 lg:px-32">
+    <div
+      class="flex justify-center"
+      :class="isDrawerLayout ? 'px-0 py-4' : 'px-4 py-8 lg:px-32'"
+    >
       <div v-if="canShowRecentTab" class="flex gap-8 items-start justify-center">
         <button
           class="flex flex-col items-center justify-center pb-2 relative"
@@ -39,8 +42,11 @@
       </h2>
     </div>
 
-    <!-- 移动端：横向滚动 -->
-    <div class="lg:hidden pb-8 w-full overflow-x-auto scrollbar-hide">
+    <!-- 移动端：横向滚动（抽屉布局不走此分支） -->
+    <div
+      v-if="!isDrawerLayout"
+      class="lg:hidden pb-8 w-full overflow-x-auto scrollbar-hide"
+    >
       <div class="flex gap-4 px-4" style="width: max-content">
         <article
           v-for="(product, index) in activeProducts"
@@ -58,9 +64,19 @@
       </div>
     </div>
 
-    <!-- PC 端：轮播 -->
-    <div class="hidden lg:flex lg:flex-col lg:items-center lg:pb-8 lg:w-full">
-      <div class="flex w-full max-w-[1440px] items-center gap-4 px-8 xl:gap-6 xl:px-16">
+    <!-- PC / 抽屉：带左右箭头的轮播 -->
+    <div
+      class="flex-col items-center w-full"
+      :class="isDrawerLayout ? 'flex pb-4' : 'hidden lg:flex lg:pb-8'"
+    >
+      <div
+        class="flex w-full items-center"
+        :class="
+          isDrawerLayout
+            ? 'max-w-full gap-2 px-0'
+            : 'max-w-[1440px] gap-4 px-8 xl:gap-6 xl:px-16'
+        "
+      >
         <button
           type="button"
           class="flex h-10 w-10 shrink-0 items-center justify-center text-[#191a1d] transition-opacity disabled:cursor-not-allowed disabled:opacity-30"
@@ -72,7 +88,8 @@
         </button>
 
         <div
-          class="grid min-w-0 flex-1 gap-4 xl:gap-6"
+          class="grid min-w-0 flex-1"
+          :class="isDrawerLayout ? 'gap-3' : 'gap-4 xl:gap-6'"
           :style="{ gridTemplateColumns: `repeat(${pageSize}, minmax(0, 1fr))` }"
         >
           <article
@@ -84,6 +101,7 @@
               :product="product"
               :show-add-to-cart="showAddToCart"
               :loading="addingProductId === product.id"
+              :compact="isDrawerLayout"
               @add-to-cart="emitAddToCart"
             />
           </article>
@@ -133,6 +151,8 @@ interface Props {
   showAddToCart?: boolean
   addingProductId?: string | null
   pageSize?: number
+  /** responsive：H5 滚动 + PC 轮播；drawer：始终轮播（带箭头，适配窄抽屉） */
+  layout?: 'responsive' | 'drawer'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -142,6 +162,7 @@ const props = withDefaults(defineProps<Props>(), {
   showAddToCart: false,
   addingProductId: null,
   pageSize: 5,
+  layout: 'responsive',
 })
 
 const emit = defineEmits<{
@@ -151,6 +172,7 @@ const emit = defineEmits<{
 const activeTab = ref<'recommended' | 'recent'>('recommended')
 const currentBatch = ref(0)
 
+const isDrawerLayout = computed(() => props.layout === 'drawer')
 const canShowRecentTab = computed(() => props.showRecentTab)
 
 const activeProducts = computed(() => {

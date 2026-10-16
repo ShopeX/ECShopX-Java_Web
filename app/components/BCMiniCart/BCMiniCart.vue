@@ -81,6 +81,8 @@
           class="mini-cart-recommendations relative z-0 w-full shrink-0 pb-2"
         >
           <BCProductRecommendations
+            layout="drawer"
+            :page-size="2"
             :recommended-products="recommendedProducts"
             :show-recent-tab="false"
             :adding-product-id="recommendationAddingId"
@@ -416,19 +418,5 @@ function handleViewCart() {
 
 .mini-cart-scroll::-webkit-scrollbar-thumb:hover {
   background: #d1d5db;
-}
-
-/* 抽屉宽度 560px，强制使用横向滚动布局而非 PC 五列轮播 */
-.mini-cart-recommendations :deep(.hidden.lg\:flex) {
-  display: none !important;
-}
-
-.mini-cart-recommendations :deep(.lg\:hidden) {
-  display: block !important;
-}
-
-.mini-cart-recommendations :deep(.flex.justify-center.px-4.py-8) {
-  padding-top: 1rem;
-  padding-bottom: 1rem;
 }
 </style>
