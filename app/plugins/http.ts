@@ -4,6 +4,7 @@ import { ErrorType } from '~/types/http'
 import { useUserStore } from '~/stores/user'
 import { getApiCountryCodeByLocale } from '~/shared/localeConfig'
 import { resolveCompanyId } from '~/utils/company'
+import { resolveDistributorId } from '~/utils/resolveDistributorId'
 
 export default defineNuxtPlugin({
   name: 'http',
@@ -21,6 +22,65 @@ export default defineNuxtPlugin({
       const currentLocale = (nuxtApp.$i18n as any)?.locale?.value || countryCodeCookie.value
       const countryCode = getApiCountryCodeByLocale(currentLocale)
       return countryCode || (config.public.defaultCountryCode as string) || 'zh-CN'
+    }
+
+    /**
+     * 全局参数 distributor_id（仅 B2C 自动注入）：
+     * - BBC 传店铺 ID 易导致数据异常，默认不注入
+     * - B2C：优先路由 shopid，否则默认线上门店；已有有效 ID（>0）不覆盖
+     * - 未就绪时不注入 0；可用 skipDistributorId 跳过
+     */
+    const isB2cMode = (): boolean => {
+      const mode = (config.public.businessMode as string) || 'b2c'
+      return (mode === 'b2b' ? 'bbc' : mode) === 'b2c'
+    }
+
+    const getRequestDistributorId = (): string => {
+      try {
+        const route = useRoute()
+        return resolveDistributorId(route.query?.shopid as string | undefined)
+      } catch {
+        return resolveDistributorId()
+      }
+    }
+
+    const readDistributorId = (source: Record<string, any> | FormData): string | null => {
+      if (source instanceof FormData) {
+        if (!source.has('distributor_id')) return null
+        return String(source.get('distributor_id') ?? '')
+      }
+      if (source.distributor_id == null || source.distributor_id === '') return null
+      return String(source.distributor_id)
+    }
+
+    const hasRealDistributorId = (source: Record<string, any> | FormData): boolean => {
+      const current = readDistributorId(source)
+      return current != null && Number(current) > 0
+    }
+
+    const applyDistributorId = (
+      source: Record<string, any> | FormData,
+      skipDistributorId?: boolean
+    ) => {
+      if (skipDistributorId || !isB2cMode() || hasRealDistributorId(source)) {
+        return
+      }
+
+      const distributorId = getRequestDistributorId()
+      // 默认店未就绪时不要发 0，等 store 就绪后再由后续请求带上真实 ID
+      if (distributorId === '0') {
+        return
+      }
+
+      if (source instanceof FormData) {
+        if (source.has('distributor_id')) {
+          source.delete('distributor_id')
+        }
+        source.append('distributor_id', distributorId)
+        return
+      }
+
+      source.distributor_id = distributorId
     }
 
     // ============ 辅助函数 ============
@@ -157,11 +217,12 @@ export default defineNuxtPlugin({
             ) {
               options.body.append('country_code', getCountryCode())
             }
+            applyDistributorId(options.body, (options as any).skipDistributorId)
           } else if (
             !(options.body instanceof URLSearchParams) &&
             !(options.body instanceof Blob)
           ) {
-            // ✅ 在转换为 URLSearchParams 之前，先添加全局参数 company_id、country_code 到 body
+            // ✅ 在转换为 URLSearchParams 之前，先添加全局参数 company_id、country_code、distributor_id 到 body
             const bodyData =
               typeof options.body === 'object' ? { ...(options.body as Record<string, any>) } : {}
             if (!(options as any).skipCompanyId && companyId) {
@@ -170,6 +231,7 @@ export default defineNuxtPlugin({
             if (!(options as any).skipCountryCode && !bodyData.country_code) {
               bodyData.country_code = getCountryCode()
             }
+            applyDistributorId(bodyData, (options as any).skipDistributorId)
 
             const params = new URLSearchParams()
             Object.entries(bodyData).forEach(([key, value]) => {
@@ -181,7 +243,7 @@ export default defineNuxtPlugin({
             // URLSearchParams 会自动设置正确的 Content-Type: application/x-www-form-urlencoded
           }
         } else {
-          // ✅ GET 请求或没有 body 的请求：company_id、country_code 添加到 query 参数
+          // ✅ GET 请求或没有 body 的请求：company_id、country_code、distributor_id 添加到 query 参数
           const query = { ...(options.query as Record<string, any>) }
           if (!(options as any).skipCompanyId && companyId) {
             query.company_id = companyId
@@ -189,6 +251,7 @@ export default defineNuxtPlugin({
           if (!(options as any).skipCountryCode && !query.country_code) {
             query.country_code = getCountryCode()
           }
+          applyDistributorId(query, (options as any).skipDistributorId)
           options.query = query
         }
 

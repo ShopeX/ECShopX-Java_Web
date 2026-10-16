@@ -188,6 +188,9 @@ import { ESortOption } from '~/components/BCProductFilter/types'
 import { itemApiClient } from '~/infrastructure/http/clients/ItemApiClient'
 import { ProductTransformer } from '~/infrastructure/transformers/productTransformer'
 import { resolveItemListCategoryParams } from '~/utils/resolveItemListCategoryParams'
+import { getBusinessMode } from '~/composables/useTemplate'
+import { resolveDistributorId } from '~/utils/resolveDistributorId'
+import { useDistributorStore } from '~/stores/distributor'
 import { useDebounceFn, useIntersectionObserver } from '@vueuse/core'
 import { useDecorationPreview } from '~/decoration-engine/composables/useDecorationPreview'
 import { useDecorationPageDslFetch } from '~/decoration-engine/composables/useDecorationPageDslFetch'
@@ -473,6 +476,10 @@ const buildApiParams = (
     is_tdk: '1',
     type: '0',
     company_id: '1',
+    // 仅 B2C 带默认线上店；BBC 不传店铺 ID（传了价格/库存易错）
+    ...(getBusinessMode() === 'b2c'
+      ? { distributor_id: resolveDistributorId(route.query.shopid as string | undefined) }
+      : {}),
     ...categoryParams,
     ...(sourceFilters.brandId && { brand_id: sourceFilters.brandId }),
     ...(sourceFilters.sort !== 'default' && { sort: sourceFilters.sort }),
@@ -663,6 +670,14 @@ const restoreFromUrl = () => {
 
 restoreFromUrl()
 
+async function ensureDefaultDistributorReady() {
+  if (getBusinessMode() !== 'b2c') return
+  const distributorStore = useDistributorStore()
+  if (!distributorStore.isReady || distributorStore.distributorId === '0') {
+    await distributorStore.fetchDefaultDistributor()
+  }
+}
+
 // 初始化数据和无限滚动
 onMounted(async () => {
   // 设置无限滚动
@@ -684,6 +699,7 @@ onMounted(async () => {
 
   try {
     restoreFromUrl()
+    await ensureDefaultDistributorReady()
     await loadPage(1)
   } finally {
     hasInitialLoadCompleted.value = true

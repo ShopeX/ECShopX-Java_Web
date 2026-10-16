@@ -53,9 +53,11 @@
 <script setup lang="ts">
 import type { ProductRecommendation } from './types'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import { useItemPriceSettingState } from '~/composables/useItemPriceSetting'
 import { resolveRecommendationPriceDisplay } from '~/utils/recommendationPrice'
 
 const { t } = useI18n()
+const { allowItemMarketPrice } = useItemPriceSettingState()
 
 interface Props {
   product: ProductRecommendation
@@ -74,7 +76,12 @@ const emit = defineEmits<{
   'add-to-cart': [product: ProductRecommendation]
 }>()
 
-const priceDisplay = computed(() => resolveRecommendationPriceDisplay(props.product))
+const priceDisplay = computed(() =>
+  resolveRecommendationPriceDisplay({
+    ...props.product,
+    allowMarketPrice: allowItemMarketPrice.value,
+  })
+)
 
 const displayPrice = computed(() => priceDisplay.value.displayPrice)
 const originalPrice = computed(() => priceDisplay.value.originalPrice)

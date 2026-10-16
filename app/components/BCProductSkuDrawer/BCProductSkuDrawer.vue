@@ -61,7 +61,10 @@
                   {{ t('464b6330.8fdd6f') }}
                 </span>
               </div>
-              <p class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa]">
+              <p
+                v-if="showNonMemberPrice"
+                class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa]"
+              >
                 {{ t('c23b194b.nonMemberPrice') }}
                 {{ formatDisplayFromFen(salePriceCents) }}
               </p>
@@ -230,7 +233,12 @@ const memberPriceCents = computed(() =>
   resolvePriceCents(props.productData, currentSpecIdString.value, 'member_price')
 )
 
-const { hasMemberPrice, showMarketPrice, formatDisplayFromFen } = useProductPriceDisplay({
+const {
+  hasMemberPrice,
+  showMarketPrice,
+  showNonMemberPrice,
+  formatDisplayFromFen,
+} = useProductPriceDisplay({
   salePriceCents,
   marketPriceCents,
   memberPriceCents,
