@@ -28,6 +28,8 @@ export interface ISignInWeekResponse {
     week_end: string
     signed_today: boolean
     current_activity_id?: number | null
+    /** 会员签到说明（HTML） */
+    rule_desc?: string | null
     days: Array<{
       date: string
       weekday: 1 | 2 | 3 | 4 | 5 | 6 | 7
