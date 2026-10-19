@@ -1,7 +1,11 @@
 import { MoneyValueObject } from '~/shared/value-objects'
 import type { IApiTrackerPullTrace } from '~/types/api/order'
 import { isPaidOrder } from '~/utils/orderCancel'
-import { isPartialDeliveryStatus, normalizeDeliveryStatus } from '~/utils/orderItemDelivery'
+import {
+  isPartialDeliveryStatus,
+  normalizeDeliveryStatus,
+  resolveLeftRefundOnlyNum,
+} from '~/utils/orderItemDelivery'
 import { mapPromotionTags, type IMarketingTag } from '~/utils/promotionTags'
 import { CouponDisplayTransformer, type ICouponModel } from './couponDisplayTransformer'
 
@@ -328,7 +332,19 @@ export class OrderTransformer {
     const lineTotalPrice = Number(apiItem.total_fee ?? apiItem.price ?? 0) / 100
     const salePrice = Number(apiItem.sale_price ?? 0) / 100
     const quantity = OrderTransformer.resolveItemQuantity(apiItem)
-    const leftAftersalesNum = Number(apiItem.left_aftersales_num ?? quantity)
+    const leftRefundOnlyNum = resolveLeftRefundOnlyNum({
+      ...apiItem,
+      quantity,
+    })
+    // 有 left_refund_only_num 且未返回 left_aftersales_num 时不要回落到 quantity，
+    // 否则部分发货未发货行会被误当成可「退货退款」
+    const rawLeftAftersales = apiItem.left_aftersales_num
+    const leftAftersalesNum =
+      rawLeftAftersales != null && rawLeftAftersales !== ''
+        ? Number(rawLeftAftersales)
+        : leftRefundOnlyNum > 0
+          ? 0
+          : quantity
     const isEmployeePurchase = apiItem.order_class === 'employee_purchase'
     const displayPrice = isEmployeePurchase && salePrice > 0 ? salePrice : lineTotalPrice
 
@@ -353,6 +369,7 @@ export class OrderTransformer {
       deliveryItemNum,
       shipStatus,
       leftAftersalesNum,
+      leftRefundOnlyNum,
       price: lineTotalPrice,
       salePrice,
       orderClass: apiItem.order_class ?? '',
@@ -405,6 +422,7 @@ export class OrderTransformer {
         if (['2', 'FINISHED', 'COMPLETED'].includes(deliveryStatus)) {
           status = 'completed'
         } else if (isPartialDelivery) {
+          // 对齐 vshop：PARTAIL 仍属 PAYED（待发货语义），按钮另按 isPartialDelivery 处理
           status = 'pending_shipment'
         } else if (['1', 'DONE'].includes(deliveryStatus)) {
           status = 'shipped'
@@ -420,6 +438,7 @@ export class OrderTransformer {
       } else if (payStatus === '0') {
         status = 'pending_payment'
       } else if (isPartialDelivery) {
+        // 对齐 vshop PAYED + PARTAIL
         status = 'pending_shipment'
       } else if (deliveryStatus === '0' || deliveryStatus === 'PENDING') {
         status = 'pending_shipment'
@@ -430,13 +449,19 @@ export class OrderTransformer {
       }
     }
 
-    const canApplyAftersales = Number.isFinite(orderLeftAftersalesNum)
-      ? orderLeftAftersalesNum > 0
-      : items.some((item: any) => item.leftAftersalesNum > 0)
+    const hasItemAftersalesQuota = items.some(
+      (item: any) =>
+        Number(item.leftAftersalesNum) > 0 || Number(item.leftRefundOnlyNum) > 0
+    )
+    // 部分发货时订单级 left_aftersales_num 可能为 0，但仍有 left_refund_only_num / 行级可售后件数
+    const hasAftersalesQuota = Number.isFinite(orderLeftAftersalesNum)
+      ? orderLeftAftersalesNum > 0 || hasItemAftersalesQuota
+      : hasItemAftersalesQuota
 
     // 对齐 vshop getTradeAction：
     // offline_pay_check_status: 0 待审核; 1 已通过; 2 已拒绝; 9 已取消
     // 凭证待审时订单仍是 NOTPAY，但应隐藏「立即支付/取消」
+    // PARTAIL（部分发货）：禁取消、可物流、可售后；确认收货仅 WAIT_BUYER_CONFIRM
     const offlinePayCheckStatus =
       apiOrder.offline_pay_check_status != null && apiOrder.offline_pay_check_status !== ''
         ? String(apiOrder.offline_pay_check_status)
@@ -464,16 +489,20 @@ export class OrderTransformer {
       items,
       totalAmount,
       shippingAddress: apiOrder.shipping_address,
-      // 根据订单状态判断可执行的操作
+      // 根据订单状态判断可执行的操作（部分发货对齐 vshop PAYED+PARTAIL）
       canCancel:
-        (status === 'pending_payment' && !isOfflinePendingReview) ||
-        ['pending_shipment', 'shipped'].includes(status),
+        !isPartialDelivery &&
+        ((status === 'pending_payment' && !isOfflinePendingReview) ||
+          ['pending_shipment', 'shipped'].includes(status)),
       canPay: status === 'pending_payment' && !isOfflinePendingReview,
       canChangeOfflineVoucher: isOfflineRejected,
-      canConfirmReceipt: status === 'shipped',
+      canConfirmReceipt: status === 'shipped' && !isPartialDelivery,
       canInvoice: ['pending_shipment', 'shipped'].includes(status),
-      canViewLogistics: ['shipped', 'completed'].includes(status),
-      canApplyAftersales: ['shipped', 'completed'].includes(status) && canApplyAftersales,
+      canViewLogistics:
+        isPartialDelivery || ['shipped', 'completed'].includes(status),
+      canApplyAftersales:
+        hasAftersalesQuota &&
+        (isPartialDelivery || ['shipped', 'completed'].includes(status)),
       canReview: status === 'pending_review',
     }
   }

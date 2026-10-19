@@ -14,6 +14,27 @@ test('order item delivery util aligns with admin getItemShipLabel rules', () => 
   assert.match(utilSource, /PARTAIL/)
 })
 
+test('aftersales helpers align with vshop partial-delivery selection', () => {
+  const utilSource = readFileSync(
+    resolve(process.cwd(), 'app/utils/orderItemDelivery.ts'),
+    'utf8'
+  )
+  assert.match(utilSource, /resolveLeftRefundOnlyNum/)
+  assert.match(utilSource, /canSelectAftersalesItem/)
+  assert.match(utilSource, /resolveAftersalesItemDeliveryTagKind/)
+  assert.match(utilSource, /isOrderFullyShippedDelivery/)
+})
+
+test('aftersales item delivery tag reuses order list ship label rules', () => {
+  const utilSource = readFileSync(
+    resolve(process.cwd(), 'app/utils/orderItemDelivery.ts'),
+    'utf8'
+  )
+  assert.match(utilSource, /resolveOrderItemShipLabelKind\(\{/)
+  assert.doesNotMatch(utilSource, /aftersalesType === 'REFUND_GOODS'/)
+  assert.doesNotMatch(utilSource, /isPartialDeliveryStatus\(orderStatus\)/)
+})
+
 test('order list and detail render item ship badge component', () => {
   const listSource = readFileSync(
     resolve(process.cwd(), 'app/pages/account/orders/index.vue'),

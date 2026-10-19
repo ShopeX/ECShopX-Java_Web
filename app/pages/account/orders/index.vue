@@ -180,11 +180,11 @@
                   </div>
 
                   <div
-                    class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-[24px]"
+                    class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-[24px]"
                   >
-                    <!-- 订单汇总（Figma: gap-32 + PC 左学齐，总计 16px medium） -->
+                    <!-- 订单汇总（Figma: gap-32 + PC 左对齐，与操作按钮底边对齐） -->
                     <div
-                      class="flex w-full items-baseline justify-start gap-[32px] text-[14px] text-[#364153] lg:w-auto"
+                      class="flex w-full shrink-0 items-baseline justify-start gap-[32px] text-[14px] text-[#364153] lg:w-auto"
                     >
                       <span>{{ t('ee3264ed.0bf60b') }}: {{ getTotalQuantity(order) }}</span>
                       <span
@@ -196,7 +196,7 @@
                     </div>
 
                     <!-- 操作按钮（Figma: gap-16，主按钮 #0f0f10，次按钮描边） -->
-                    <div class="w-full lg:w-auto">
+                    <div class="w-full min-w-0 lg:flex-1">
                       <!-- H5：左侧更多 + 右侧主操作（按 Figma 交互） -->
                       <div class="flex w-full min-h-[34px] items-center lg:hidden">
                         <UPopover
@@ -274,9 +274,9 @@
                         </div>
                       </div>
 
-                      <!-- PC：保留全部操作按钮 -->
+                      <!-- PC：右对齐换行，避免按钮挤在左侧导致与合计错位 -->
                       <div
-                        class="hidden lg:flex lg:w-auto lg:flex-wrap lg:items-center lg:justify-start lg:gap-[16px]"
+                        class="hidden lg:flex lg:w-full lg:flex-wrap lg:items-center lg:justify-end lg:gap-x-[16px] lg:gap-y-[16px]"
                       >
                         <button
                           v-if="order.canCancel"
@@ -395,6 +395,7 @@
       :visible="aftersalesVisible"
       :order-id="aftersalesItem.orderId"
       :items="aftersalesItem.items"
+      :order-delivery-status="aftersalesItem.orderDeliveryStatus"
       :reason-options="reasonOptions"
       @close="aftersalesVisible = false"
       @submitted="loadOrders(currentStatus, currentPage)"
@@ -674,9 +675,14 @@ function handleLogout() {
 
 // 售后弹窗
 const aftersalesVisible = ref(false)
-const aftersalesItem = ref<{ orderId: string; items: AftersalesPanelItem[] }>({
+const aftersalesItem = ref<{
+  orderId: string
+  items: AftersalesPanelItem[]
+  orderDeliveryStatus: string
+}>({
   orderId: '',
   items: [],
+  orderDeliveryStatus: '',
 })
 
 function mapAftersalesItems(items: any[] = []) {
@@ -691,7 +697,12 @@ function mapAftersalesItems(items: any[] = []) {
     specName: item.specName,
     quantity: item.quantity,
     leftAftersalesNum: item.leftAftersalesNum,
+    leftRefundOnlyNum: item.leftRefundOnlyNum ?? 0,
+    deliveryStatus: item.deliveryStatus,
+    deliveryItemNum: item.deliveryItemNum ?? 0,
+    shipStatus: item.shipStatus ?? 0,
     price: item.price,
+    marketingTags: item.marketingTags,
   }))
 }
 
@@ -717,6 +728,7 @@ async function openAftersales(order: any) {
     aftersalesItem.value = {
       orderId: order.orderId,
       items,
+      orderDeliveryStatus: String(detailModel.deliveryStatusRaw ?? ''),
     }
     aftersalesVisible.value = true
   } catch (error: any) {
