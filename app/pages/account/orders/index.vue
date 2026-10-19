@@ -129,10 +129,12 @@
                       :key="item.itemId"
                       class="flex items-start gap-[16px] lg:gap-[32px]"
                     >
-                      <img
+                      <OrderItemThumb
                         :src="item.itemImage"
-                        class="h-[96px] w-[96px] object-cover bg-[#f9fafb] shrink-0"
-                        alt=""
+                        :delivery-status="item.deliveryStatus"
+                        :delivery-item-num="item.deliveryItemNum"
+                        :quantity="item.quantity"
+                        :ship-status="item.shipStatus"
                       />
                       <div class="flex flex-1 min-w-0 gap-[16px] lg:gap-[32px] items-start">
                         <div class="flex-[1_0_0] min-w-0 flex flex-col gap-[4px]">
@@ -422,6 +424,7 @@ import AccountH5FilterBar from '../components/AccountH5FilterBar.vue'
 import OrderLogisticsDialog from '../components/OrderLogisticsDialog.vue'
 import OrderReviewModal from '../components/OrderReviewModal.vue'
 import AftersalesPanel from '../components/AftersalesPanel.vue'
+import OrderItemThumb from '../components/OrderItemThumb.vue'
 import type { AftersalesPanelItem } from '../components/AftersalesFormContent.vue'
 
 definePageMeta({

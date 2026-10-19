@@ -6,11 +6,12 @@
       data-testid="order-item-row"
       class="flex gap-[16px] lg:gap-[32px] items-start border-b border-[#e5e7eb] pb-[32px] mb-[32px] last:mb-0"
     >
-      <!-- 商品图片 -->
-      <img
+      <OrderItemThumb
         :src="item.itemImage"
-        class="h-[96px] w-[96px] object-cover bg-[#f9fafb] shrink-0"
-        alt=""
+        :delivery-status="item.deliveryStatus"
+        :delivery-item-num="item.deliveryItemNum"
+        :quantity="item.quantity"
+        :ship-status="item.shipStatus"
       />
 
       <!-- 商品信息区 -->
@@ -72,6 +73,7 @@
 <script setup lang="ts">
 import { formatMoneyYuan } from '~/utils/currencyFormat'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import OrderItemThumb from './OrderItemThumb.vue'
 
 const { t } = useI18n()
 

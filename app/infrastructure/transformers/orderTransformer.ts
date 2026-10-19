@@ -1,6 +1,7 @@
 import { MoneyValueObject } from '~/shared/value-objects'
 import type { IApiTrackerPullTrace } from '~/types/api/order'
 import { isPaidOrder } from '~/utils/orderCancel'
+import { isPartialDeliveryStatus, normalizeDeliveryStatus } from '~/utils/orderItemDelivery'
 import { mapPromotionTags, type IMarketingTag } from '~/utils/promotionTags'
 import { CouponDisplayTransformer, type ICouponModel } from './couponDisplayTransformer'
 
@@ -331,6 +332,10 @@ export class OrderTransformer {
     const isEmployeePurchase = apiItem.order_class === 'employee_purchase'
     const displayPrice = isEmployeePurchase && salePrice > 0 ? salePrice : lineTotalPrice
 
+    const deliveryStatus = String(apiItem.delivery_status ?? apiItem.deliveryStatus ?? '')
+    const deliveryItemNum = Number(apiItem.delivery_item_num ?? apiItem.deliveryItemNum ?? 0)
+    const shipStatus = Number(apiItem.ship_status ?? apiItem.shipStatus ?? 0)
+
     return {
       detailId: String(apiItem.id || apiItem.item_id || ''),
       itemId: String(apiItem.item_id || ''),
@@ -344,6 +349,9 @@ export class OrderTransformer {
       style: apiItem.spec_style ?? apiItem.style ?? '',
       size: apiItem.spec_size ?? apiItem.size ?? '',
       quantity,
+      deliveryStatus,
+      deliveryItemNum,
+      shipStatus,
       leftAftersalesNum,
       price: lineTotalPrice,
       salePrice,
@@ -376,7 +384,9 @@ export class OrderTransformer {
 
     // 状态映射逻辑
     let status = apiOrder.status || '' // 兼容旧接口
-    const deliveryStatus = String(apiOrder.delivery_status || '0')
+    const deliveryStatusRaw = String(apiOrder.delivery_status || '0')
+    const deliveryStatus = normalizeDeliveryStatus(deliveryStatusRaw)
+    const isPartialDelivery = isPartialDeliveryStatus(deliveryStatus)
 
     if (apiOrder.order_status) {
       // 详情接口：order_status 为大写字符串
@@ -394,6 +404,8 @@ export class OrderTransformer {
       if (status === 'pending_shipment') {
         if (['2', 'FINISHED', 'COMPLETED'].includes(deliveryStatus)) {
           status = 'completed'
+        } else if (isPartialDelivery) {
+          status = 'pending_shipment'
         } else if (['1', 'DONE'].includes(deliveryStatus)) {
           status = 'shipped'
         }
@@ -407,11 +419,13 @@ export class OrderTransformer {
         status = 'cancelled'
       } else if (payStatus === '0') {
         status = 'pending_payment'
-      } else if (deliveryStatus === '0') {
+      } else if (isPartialDelivery) {
         status = 'pending_shipment'
-      } else if (deliveryStatus === '1') {
+      } else if (deliveryStatus === '0' || deliveryStatus === 'PENDING') {
+        status = 'pending_shipment'
+      } else if (deliveryStatus === '1' || deliveryStatus === 'DONE') {
         status = 'shipped'
-      } else if (deliveryStatus === '2') {
+      } else if (deliveryStatus === '2' || deliveryStatus === 'FINISHED' || deliveryStatus === 'COMPLETED') {
         status = 'completed'
       }
     }
@@ -440,6 +454,8 @@ export class OrderTransformer {
       payStatus,
       isPaid,
       status,
+      deliveryStatusRaw,
+      isPartialDelivery,
       statusText: OrderTransformer.getOrderStatusText(status),
       orderStatusMsg,
       payType,

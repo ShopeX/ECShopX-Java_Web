@@ -79,6 +79,9 @@ export function useOrders() {
     if (order?.isOfflinePendingReview || String(order?.offlinePayCheckStatus) === '0') {
       return t('eab46cc2.awaitingMerchantConfirm')
     }
+    if (order?.isPartialDelivery) {
+      return t('de8076e6.5296ac')
+    }
     return getOrderStatusText(order.status)
   }
 
