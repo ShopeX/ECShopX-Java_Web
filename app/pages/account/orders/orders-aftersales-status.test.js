@@ -38,10 +38,26 @@ test('order list aftersales visibility can use top-level left_aftersales_num whe
 })
 
 test('order detail status mapping upgrades paid orders to shipped when detail delivery status shows shipped', () => {
-  assert.match(orderTransformerSource, /const deliveryStatus = String\(apiOrder\.delivery_status \|\| '0'\)/)
-  assert.match(orderTransformerSource, /if \(\['1', 'DONE'\]\.includes\(deliveryStatus\)\) \{\s*status = 'shipped'/)
+  assert.match(orderTransformerSource, /deliveryStatusRaw/)
+  assert.match(orderTransformerSource, /isPartialDelivery/)
+  assert.match(
+    orderTransformerSource,
+    /if \(\['1', 'DONE'\]\.includes\(deliveryStatus\)\) \{\s*status = 'shipped'/
+  )
+})
+
+test('order list status text shows partial delivery label when flagged', () => {
+  const useOrdersSource = readFileSync(
+    path.resolve(process.cwd(), 'app/composables/useOrders.ts'),
+    'utf8'
+  )
+  assert.match(useOrdersSource, /order\?\.isPartialDelivery/)
+  assert.match(useOrdersSource, /de8076e6\.5296ac/)
 })
 
 test('order detail actions still expose aftersales when model allows it', () => {
-  assert.match(orderDetailComposableSource, /if \(order\.value\.canApplyAftersales\) actions\.push\('aftersales'\)/)
+  assert.match(
+    orderDetailComposableSource,
+    /if \(order\.value\.canApplyAftersales\) actions\.push\('aftersales'\)/
+  )
 })
