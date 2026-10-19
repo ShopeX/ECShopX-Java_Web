@@ -125,6 +125,26 @@ export interface IOfflineUploadVoucherRequest {
   [key: string]: any
 }
 
+/** 对齐 vshop：form-urlencoded 下 voucher_pic 为 voucher_pic[0]、voucher_pic[1]… */
+export function buildOfflineVoucherFormBody(
+  data: IOfflineUploadVoucherRequest
+): Record<string, string | number> {
+  const { voucher_pic, ...rest } = data
+  const body: Record<string, string | number> = {}
+
+  Object.entries(rest).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      body[key] = value as string | number
+    }
+  })
+
+  ;(voucher_pic ?? []).forEach((url, index) => {
+    body[`voucher_pic[${index}]`] = url
+  })
+
+  return body
+}
+
 export class PaymentApiClient {
   private $api: any
 
@@ -213,7 +233,7 @@ export class PaymentApiClient {
   async uploadOfflineVoucher(data: IOfflineUploadVoucherRequest, options?: any): Promise<any> {
     return this.http('/wxapp/order/offline/upload/voucher', {
       method: 'POST',
-      body: data,
+      body: buildOfflineVoucherFormBody(data),
       ...options,
     } as any)
   }
@@ -225,7 +245,7 @@ export class PaymentApiClient {
   async updateOfflineVoucher(data: IOfflineUploadVoucherRequest, options?: any): Promise<any> {
     return this.http('/wxapp/order/offline/update/voucher', {
       method: 'POST',
-      body: data,
+      body: buildOfflineVoucherFormBody(data),
       ...options,
     } as any)
   }
