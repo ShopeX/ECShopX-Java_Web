@@ -172,6 +172,12 @@ test('payment page loads offline bank accounts when offline pay method exists', 
   assert.doesNotMatch(paymentPageSource, /const bankAccounts: BankAccountOption\[] = \[/)
 })
 
+test('offline voucher API expands voucher_pic to indexed form keys', () => {
+  assert.match(paymentClientSource, /export function buildOfflineVoucherFormBody/)
+  assert.match(paymentClientSource, /voucher_pic\[\$\{index\}\]/)
+  assert.match(paymentClientSource, /body: buildOfflineVoucherFormBody\(data\)/)
+})
+
 test('payment page submits offline voucher aligned with vshop offline-transfer', () => {
   assert.match(paymentPageSource, /async function submitOfflineTransfer\(\)/)
   assert.match(paymentPageSource, /await paymentApiClient\.getOrderPaymentInfo\(/)

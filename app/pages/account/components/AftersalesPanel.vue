@@ -32,16 +32,20 @@
       <div class="flex-1 overflow-y-auto px-[32px] pb-[32px]">
         <AftersalesFormContent
           :items="items"
-          :selected-item-id="selectedItemId"
+          :selected-item-ids="selectedItemIds"
           :quantities="itemQuantities"
+          :aftersales-type="aftersalesType"
+          :show-only-refund-tab="showOnlyRefundTab"
+          :order-delivery-status="orderDeliveryStatus"
           :refund-reason="refundReason"
           :refund-amount-text="refundAmountText"
           :refund-points-text="refundPointsText"
           :description="description"
           :image-previews="imagePreviews"
           :reason-options="props.reasonOptions"
-          @select-item="selectItem"
+          @toggle-item="toggleItem"
           @update-quantity="updateItemQuantity"
+          @update:aftersales-type="setAftersalesType"
           @update:refund-reason="refundReason = $event"
           @update:description="description = $event"
           @trigger-upload="triggerUpload"
@@ -54,7 +58,7 @@
           type="button"
           class="w-full bg-[#0f0f10] py-[16px] text-[14px] font-medium leading-5 text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           data-testid="btn-submit-aftersales"
-          :disabled="submitting || !selectedItem"
+          :disabled="submitting || selectedItems.length === 0"
           @click="handleSubmit"
         >
           {{ submitting ? t('ee3264ed.abe2c5') : t('0747dfee.3f0f2a') }}
@@ -96,16 +100,20 @@
       <div class="flex-1 overflow-y-auto px-[16px] pb-[32px]">
         <AftersalesFormContent
           :items="items"
-          :selected-item-id="selectedItemId"
+          :selected-item-ids="selectedItemIds"
           :quantities="itemQuantities"
+          :aftersales-type="aftersalesType"
+          :show-only-refund-tab="showOnlyRefundTab"
+          :order-delivery-status="orderDeliveryStatus"
           :refund-reason="refundReason"
           :refund-amount-text="refundAmountText"
           :refund-points-text="refundPointsText"
           :description="description"
           :image-previews="imagePreviews"
           :reason-options="props.reasonOptions"
-          @select-item="selectItem"
+          @toggle-item="toggleItem"
           @update-quantity="updateItemQuantity"
+          @update:aftersales-type="setAftersalesType"
           @update:refund-reason="refundReason = $event"
           @update:description="description = $event"
           @trigger-upload="triggerUpload"
@@ -118,7 +126,7 @@
           type="button"
           class="w-full bg-[#0f0f10] py-[16px] text-[14px] font-medium leading-5 text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           data-testid="btn-submit-aftersales"
-          :disabled="submitting || !selectedItem"
+          :disabled="submitting || selectedItems.length === 0"
           @click="handleSubmit"
         >
           {{ submitting ? t('ee3264ed.abe2c5') : t('0747dfee.3f0f2a') }}
@@ -143,6 +151,13 @@ import ECDrawer from '~/components/ECDrawer/ECDrawer.vue'
 import ECBottomSheet from '~/components/ECBottomSheet/ECBottomSheet.vue'
 import { aftersalesApiClient } from '~/infrastructure/http/clients/AftersalesApiClient'
 import type { AftersalesReasonOption } from '~/composables/useAftersalesReasonOptions'
+import {
+  canSelectAftersalesItem,
+  isOrderFullyShippedDelivery,
+  isUnshippedAftersalesItem,
+  resolveAftersalesQuantityMax,
+  type AftersalesType,
+} from '~/utils/orderItemDelivery'
 import AftersalesFormContent, { type AftersalesPanelItem } from './AftersalesFormContent.vue'
 
 interface PreviewImageItem {
@@ -157,9 +172,13 @@ interface Props {
   orderId: string
   items: AftersalesPanelItem[]
   reasonOptions: AftersalesReasonOption[]
+  /** 订单级发货状态，用于部分发货售后类型 Tab（对齐 vshop OnlyRefundShow） */
+  orderDeliveryStatus?: string
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  orderDeliveryStatus: '',
+})
 
 const emit = defineEmits<{
   close: []
@@ -176,7 +195,8 @@ const panelVisible = computed({
 })
 
 const isDesktop = ref(false)
-const selectedItemId = ref('')
+const aftersalesType = ref<AftersalesType>('REFUND_GOODS')
+const selectedItemIds = ref<string[]>([])
 const itemQuantities = ref<Record<string, number>>({})
 const refundReason = ref('')
 const description = ref('')
@@ -185,18 +205,32 @@ const submitting = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
 let mediaQuery: MediaQueryList | null = null
 
+const showOnlyRefundTab = computed(() => !isOrderFullyShippedDelivery(props.orderDeliveryStatus))
+
 const imagePreviews = computed(() => uploadedImages.value.map((item) => item.preview))
-const selectedItem = computed(
-  () =>
-    props.items.find((item) => item.itemId === selectedItemId.value && item.leftAftersalesNum > 0) ??
-    props.items.find((item) => item.leftAftersalesNum > 0)
+
+const selectedItems = computed(() =>
+  props.items.filter(
+    (item) =>
+      selectedItemIds.value.includes(item.itemId) &&
+      canSelectAftersalesItem(item, aftersalesType.value)
+  )
 )
-const selectedQuantity = computed(() => {
-  if (!selectedItem.value) return 1
-  return itemQuantities.value[selectedItem.value.itemId] ?? 1
-})
+
+function refundQuantityFor(item: AftersalesPanelItem) {
+  if (aftersalesType.value === 'ONLY_REFUND' && isUnshippedAftersalesItem(item)) {
+    return Math.max(0, Number(item.leftRefundOnlyNum) || 0)
+  }
+  return itemQuantities.value[item.itemId] ?? 1
+}
+
 const refundAmountText = computed(() => {
-  const amount = (selectedItem.value?.price ?? 0) * selectedQuantity.value
+  // 对齐 vshop：(行总价 / 购买数量) * 退款数量
+  const amount = selectedItems.value.reduce((sum, item) => {
+    const qty = Math.max(1, Number(item.quantity) || 1)
+    const refundQty = refundQuantityFor(item)
+    return sum + (Number(item.price) / qty) * refundQty
+  }, 0)
   return formatAmount(amount)
 })
 const refundPointsText = computed(() => '0')
@@ -212,15 +246,24 @@ function formatAmount(amount: number) {
   })
 }
 
+function defaultQuantityFor(item: AftersalesPanelItem) {
+  if (aftersalesType.value === 'ONLY_REFUND' && isUnshippedAftersalesItem(item)) {
+    return Math.max(1, Number(item.leftRefundOnlyNum) || 0)
+  }
+  return 1
+}
+
 function resetQuantities() {
   itemQuantities.value = props.items.reduce<Record<string, number>>((result, item) => {
-    result[item.itemId] = 1
+    result[item.itemId] = defaultQuantityFor(item)
     return result
   }, {})
 }
 
 function resetForm() {
-  selectedItemId.value = props.items.find((item) => item.leftAftersalesNum > 0)?.itemId ?? ''
+  aftersalesType.value = showOnlyRefundTab.value ? 'ONLY_REFUND' : 'REFUND_GOODS'
+  // 对齐小程序：打开时不默认勾选
+  selectedItemIds.value = []
   refundReason.value = ''
   description.value = ''
   uploadedImages.value.forEach((item) => URL.revokeObjectURL(item.preview))
@@ -228,20 +271,44 @@ function resetForm() {
   resetQuantities()
 }
 
+function setAftersalesType(nextType: AftersalesType) {
+  if (aftersalesType.value === nextType) return
+  aftersalesType.value = nextType
+  // 切换类型清空勾选，避免仅退款商品残留到退货退款
+  selectedItemIds.value = []
+  resetQuantities()
+}
+
 function handleClose() {
   emit('close')
 }
 
-function selectItem(itemId: string) {
+function toggleItem(itemId: string) {
   const item = props.items.find((entry) => entry.itemId === itemId)
-  if (!item || item.leftAftersalesNum <= 0) return
-  selectedItemId.value = itemId
+  if (!item || !canSelectAftersalesItem(item, aftersalesType.value)) return
+
+  const alreadySelected = selectedItemIds.value.includes(itemId)
+  if (alreadySelected) {
+    selectedItemIds.value = selectedItemIds.value.filter((id) => id !== itemId)
+    return
+  }
+
+  selectedItemIds.value = [...selectedItemIds.value, itemId]
+  if (aftersalesType.value === 'ONLY_REFUND' && isUnshippedAftersalesItem(item)) {
+    itemQuantities.value = {
+      ...itemQuantities.value,
+      [itemId]: Math.max(1, Number(item.leftRefundOnlyNum) || 0),
+    }
+  }
 }
 
 function updateItemQuantity(payload: { itemId: string; quantity: number }) {
   const item = props.items.find((entry) => entry.itemId === payload.itemId)
-  if (!item) return
-  const maxQuantity = Math.min(Math.max(item.leftAftersalesNum, 0), item.quantity)
+  if (!item || !canSelectAftersalesItem(item, aftersalesType.value)) return
+  if (!selectedItemIds.value.includes(payload.itemId)) return
+  if (aftersalesType.value === 'ONLY_REFUND' && isUnshippedAftersalesItem(item)) return
+
+  const maxQuantity = resolveAftersalesQuantityMax(item, aftersalesType.value)
   if (maxQuantity <= 0) return
   const nextQuantity = Math.min(Math.max(payload.quantity, 1), maxQuantity)
   itemQuantities.value = {
@@ -321,7 +388,10 @@ function removeImage(index: number) {
 }
 
 async function handleSubmit() {
-  if (!selectedItem.value) return
+  if (selectedItems.value.length === 0) {
+    toast.show(t('c40a02ee.c5c5f2'))
+    return
+  }
   if (!refundReason.value) {
     toast.show(t('0747dfee.b42a2f'))
     return
@@ -333,24 +403,25 @@ async function handleSubmit() {
 
   submitting.value = true
   try {
-    await aftersalesApiClient.submitAftersales({
+    const payload: Parameters<typeof aftersalesApiClient.submitAftersales>[0] = {
       order_id: props.orderId,
       reason: refundReason.value,
-      aftersales_type: 'REFUND_GOODS',
+      aftersales_type: aftersalesType.value,
       description: description.value,
       evidence_pic: uploadedImages.value
         .map((item) => item.uploadedUrl)
         .filter(Boolean)
         .join(','),
       freight: 0,
-      return_type: 'logistics',
-      detail: [
-        {
-          id: selectedItem.value.detailId,
-          num: selectedQuantity.value,
-        },
-      ],
-    })
+      detail: selectedItems.value.map((item) => ({
+        id: item.detailId,
+        num: refundQuantityFor(item),
+      })),
+    }
+    if (aftersalesType.value === 'REFUND_GOODS') {
+      payload.return_type = 'logistics'
+    }
+    await aftersalesApiClient.submitAftersales(payload)
     toast.show(t('0747dfee.06dc88'))
     emit('submitted')
     emit('close')

@@ -407,6 +407,7 @@
       :visible="aftersalesVisible"
       :order-id="aftersalesItem.orderId"
       :items="aftersalesItem.items"
+      :order-delivery-status="aftersalesItem.orderDeliveryStatus"
       :reason-options="reasonOptions"
       @close="aftersalesVisible = false"
       @submitted="fetchOrderDetail(orderId)"
@@ -571,9 +572,14 @@ function onReviewSubmitted() {
 
 // 售后弹窗
 const aftersalesVisible = ref(false)
-const aftersalesItem = ref<{ orderId: string; items: AftersalesPanelItem[] }>({
+const aftersalesItem = ref<{
+  orderId: string
+  items: AftersalesPanelItem[]
+  orderDeliveryStatus: string
+}>({
   orderId: '',
   items: [],
+  orderDeliveryStatus: '',
 })
 
 async function openAftersales() {
@@ -590,13 +596,19 @@ async function openAftersales() {
       specName: item.specName,
       quantity: item.quantity,
       leftAftersalesNum: item.leftAftersalesNum,
+      leftRefundOnlyNum: item.leftRefundOnlyNum ?? 0,
+      deliveryStatus: item.deliveryStatus,
+      deliveryItemNum: item.deliveryItemNum ?? 0,
+      shipStatus: item.shipStatus ?? 0,
       price: item.price,
+      marketingTags: item.marketingTags,
     }))
     if (items.length === 0) return
 
     aftersalesItem.value = {
       orderId: orderId,
       items,
+      orderDeliveryStatus: String(order.value?.deliveryStatusRaw ?? ''),
     }
     aftersalesVisible.value = true
   } catch (error: any) {
