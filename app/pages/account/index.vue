@@ -15,14 +15,12 @@
 
           <section class="flex items-center justify-between py-8">
             <div class="flex min-w-0 items-center gap-3">
-              <!-- ECX-10380：圆形灰底 + 白色 Classroom 线稿 -->
               <span
                 class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EBEBEB]"
-                data-testid="account-avatar"
-                aria-hidden="true"
               >
                 <UIcon name="i-icon-park-outline:classroom" class="h-9 w-9 text-[#ffffff]" />
               </span>
+              <!-- <AccountDefaultAvatar class="h-9 w-9 shrink-0" data-testid="account-avatar" /> -->
               <div class="flex min-w-0 flex-col items-start justify-center gap-2">
                 <div class="flex min-w-0 items-center gap-2">
                   <span class="truncate text-[14px] font-normal leading-5 text-[#4a5565]">
@@ -46,30 +44,17 @@
                 </span>
               </div>
             </div>
-            <div class="flex shrink-0 items-start gap-2">
-              <button
-                type="button"
-                class="flex flex-col items-center justify-center gap-1 px-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
-                data-testid="account-signin-entry"
-                @click="goSignIn"
-              >
-                <SignInCalendarIcon class="h-[38px] w-[38px]" />
-                <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
-                  {{ t('a8f9884.entry') }}
-                </span>
-              </button>
-              <button
-                type="button"
-                class="flex flex-col items-center justify-center gap-1 px-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
-                data-testid="account-member-tasks-entry"
-                @click="goMemberTasks"
-              >
-                <MemberTaskCenterIcon class="h-[38px] w-[38px]" />
-                <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
-                  {{ t('m10435.entry') }}
-                </span>
-              </button>
-            </div>
+            <button
+              type="button"
+              class="flex shrink-0 flex-col items-center justify-center gap-1 px-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
+              data-testid="account-signin-entry"
+              @click="goSignIn"
+            >
+              <SignInCalendarIcon class="h-[38px] w-[38px]" />
+              <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
+                {{ t('a8f9884.entry') }}
+              </span>
+            </button>
           </section>
 
           <section
@@ -95,7 +80,6 @@
               <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ pointTotal }}</span>
               <span class="mt-2 text-[14px] leading-5 text-[#4a5565]">积分</span>
             </NuxtLink>
-            <!-- 临时隐藏余额入口，后续放开
             <NuxtLink
               v-if="depositEnabled"
               :to="localePath('/account/balance')"
@@ -105,7 +89,6 @@
               <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ balance }}</span>
               <span class="mt-2 text-[14px] leading-5 text-[#4a5565]">余额(元)</span>
             </NuxtLink>
-            -->
           </section>
 
           <p v-if="notice" class="mt-4 text-[12px] leading-4 text-[#4a5565]" role="status">
@@ -124,8 +107,6 @@
           <div class="flex min-w-0 items-center gap-3">
             <span
               class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#EBEBEB]"
-              data-testid="account-avatar-h5"
-              aria-hidden="true"
             >
               <UIcon name="i-icon-park-outline:classroom" class="h-9 w-9 text-[#ffffff]" />
             </span>
@@ -150,30 +131,17 @@
               </span>
             </div>
           </div>
-          <div class="flex shrink-0 items-start gap-1">
-            <button
-              type="button"
-              class="flex flex-col items-center justify-center gap-1 px-[10px] text-[#4a5565]"
-              data-testid="account-signin-entry-h5"
-              @click="goSignIn"
-            >
-              <SignInCalendarIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
-              <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
-                {{ t('a8f9884.entry') }}
-              </span>
-            </button>
-            <button
-              type="button"
-              class="flex flex-col items-center justify-center gap-1 px-[10px] text-[#4a5565]"
-              data-testid="account-member-tasks-entry-h5"
-              @click="goMemberTasks"
-            >
-              <MemberTaskCenterIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
-              <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
-                {{ t('m10435.entry') }}
-              </span>
-            </button>
-          </div>
+          <button
+            type="button"
+            class="flex shrink-0 flex-col items-center justify-center gap-1 px-[10px] text-[#4a5565]"
+            data-testid="account-signin-entry-h5"
+            @click="goSignIn"
+          >
+            <SignInCalendarIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
+            <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
+              {{ t('a8f9884.entry') }}
+            </span>
+          </button>
         </section>
 
         <section class="mt-4 grid grid-cols-2 border border-[#e5e5e5]" aria-label="会员资产摘要">
@@ -196,7 +164,6 @@
             </span>
             <span class="mt-2 text-[12px] leading-4 tracking-[0.5px] text-[#4a5565]">积分</span>
           </NuxtLink>
-          <!-- 临时隐藏余额入口，后续放开
           <NuxtLink
             v-if="depositEnabled"
             :to="localePath('/account/balance')"
@@ -208,7 +175,6 @@
             </span>
             <span class="mt-2 text-[12px] leading-4 tracking-[0.5px] text-[#4a5565]">余额(元)</span>
           </NuxtLink>
-          -->
         </section>
 
         <p v-if="notice" class="mt-4 text-[12px] leading-4 text-[#4a5565]" role="status">
@@ -223,12 +189,11 @@
 import { computed, onMounted, ref } from 'vue'
 import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
+import AccountDefaultAvatar from './components/AccountDefaultAvatar.vue'
 import SignInCalendarIcon from './components/SignInCalendarIcon.vue'
-import MemberTaskCenterIcon from './components/MemberTaskCenterIcon.vue'
 import { useAuth } from '~/composables/useAuth'
-// 临时隐藏余额入口，后续放开
-// import { loadDepositAvailability } from '~/composables/useMemberDeposit'
-// import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
+import { loadDepositAvailability } from '~/composables/useMemberDeposit'
+import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
 import { useMemberPoint } from '~/composables/useMemberPoint'
 import { useUserCoupons } from '~/composables/useUserCoupons'
 
@@ -239,9 +204,8 @@ const { t } = useI18n()
 const { userInfo } = useAuth()
 const localePath = useLocalePath()
 const activeMenu = ref('profile')
-// 临时隐藏余额入口，后续放开
-// const balanceFen = ref(0)
-// const depositEnabled = ref(false)
+const balanceFen = ref(0)
+const depositEnabled = ref(false)
 const notice = ref('')
 const { availableList, fetchCoupons } = useUserCoupons()
 const { pointTotal, loadPointInfo } = useMemberPoint()
@@ -249,29 +213,22 @@ const { pointTotal, loadPointInfo } = useMemberPoint()
 const username = computed(() => userInfo.value?.username || userInfo.value?.mobile || '暂无')
 const memberLabel = computed(() => (userInfo.value?.isPlusVip ? 'VIP会员' : '会员'))
 const couponCount = computed(() => availableList.value.length)
-// const balance = computed(() => formatFenToYuan(balanceFen.value))
+const balance = computed(() => formatFenToYuan(balanceFen.value))
 
-// ECX-10380：圆形灰底 + 白色 Classroom 线稿；恢复 API 头像时改回 img + userInfo.avatar
-// const DEFAULT_AVATAR = '/images/default-avatar.svg'
-// const avatarUrl = computed(() => userInfo.value?.avatar?.trim() || DEFAULT_AVATAR)
+// 默认头像为设计稿占位（#EBEBEB + 白色线稿）；恢复 API 头像时改回 img + userInfo.avatar
 
-async function loadAccountSummary() {
-  await Promise.allSettled([fetchCoupons(), loadPointInfo()])
+async function loadDepositEntry() {
+  const { enabled, info } = await loadDepositAvailability()
+  depositEnabled.value = enabled
+  balanceFen.value = info ? resolveDepositFen(info) : 0
 }
 
-// 临时隐藏余额入口，后续放开
-// async function loadDepositEntry() {
-//   const { enabled, info } = await loadDepositAvailability()
-//   depositEnabled.value = enabled
-//   balanceFen.value = info ? resolveDepositFen(info) : 0
-// }
+async function loadAccountSummary() {
+  await Promise.allSettled([fetchCoupons(), loadPointInfo(), loadDepositEntry()])
+}
 
 function goSignIn() {
   router.push(localePath('/account/sign-in'))
-}
-
-function goMemberTasks() {
-  router.push(localePath('/account/member-tasks'))
 }
 
 function showProfileNotice() {
