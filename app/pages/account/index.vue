@@ -58,7 +58,8 @@
           </section>
 
           <section
-            class="mt-6 grid grid-cols-2 border border-[#e5e5e5]"
+            class="mt-6 grid border border-[#e5e5e5]"
+            :class="depositEnabled ? 'grid-cols-3' : 'grid-cols-2'"
             aria-label="会员资产摘要"
             data-testid="account-asset-card"
           >
@@ -144,7 +145,11 @@
           </button>
         </section>
 
-        <section class="mt-4 grid grid-cols-2 border border-[#e5e5e5]" aria-label="会员资产摘要">
+        <section
+          class="mt-4 grid border border-[#e5e5e5]"
+          :class="depositEnabled ? 'grid-cols-3' : 'grid-cols-2'"
+          aria-label="会员资产摘要"
+        >
           <NuxtLink
             :to="localePath('/account/coupons')"
             class="flex flex-col items-center justify-center py-[21px]"
