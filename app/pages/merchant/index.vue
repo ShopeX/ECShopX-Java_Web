@@ -9,9 +9,100 @@
       </p>
 
       <template v-else>
+        <!-- 未登录：入驻账号验证（商家 JWT，与站点会员 token 分离） -->
+        <section
+          v-if="!isMerchantLoggedIn"
+          class="mx-auto flex w-full max-w-[672px] flex-col gap-6 py-4 md:border md:border-[#e5e5e5] md:px-[30px] md:py-[20px]"
+        >
+          <div class="flex flex-col gap-2">
+            <h1 class="text-[14px] font-bold leading-5 text-[#191a1d]">
+              {{ t('merchantSettlement.loginTitle') }}
+            </h1>
+            <p class="text-[12px] leading-4 text-[#8f99aa]">
+              {{ t('merchantSettlement.loginHint') }}
+            </p>
+          </div>
+          <div class="flex flex-col gap-5">
+            <MerchantField
+              v-model="loginMobile"
+              type="tel"
+              required
+              :label="t('merchantSettlement.mobile')"
+              :placeholder="t('merchantSettlement.mobilePlaceholder')"
+            />
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center gap-[3px] text-[14px] leading-5">
+                <span class="shrink-0 text-[#d0112f]">*</span>
+                <span class="truncate text-[#4a5565]">{{ t('merchantSettlement.captcha') }}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  v-model="loginCaptcha"
+                  type="text"
+                  class="h-[42px] min-w-0 flex-1 border border-[#8f99aa] bg-white px-[14px] text-[14px] leading-5 text-[#191a1d] outline-none placeholder:text-[#8f99aa] focus:border-[#191a1d]"
+                  :placeholder="t('merchantSettlement.captchaPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="h-[42px] w-[101px] shrink-0 overflow-hidden border border-[#e5e5e5] bg-[#f8fafc] disabled:opacity-60"
+                  :disabled="captchaLoading"
+                  @click="refreshMerchantCaptcha"
+                >
+                  <img
+                    v-if="captcha?.imageData"
+                    :src="captcha.imageData"
+                    :alt="t('merchantSettlement.captcha')"
+                    class="h-full w-full object-contain"
+                  />
+                  <span
+                    v-else
+                    class="flex h-full w-full items-center justify-center px-2 text-[12px] text-[#4a5565]"
+                  >
+                    {{ captchaLoading ? t('a3f7c9d1.sending') : t('a3f7c9d1.getCode') }}
+                  </span>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center gap-[3px] text-[14px] leading-5">
+                <span class="shrink-0 text-[#d0112f]">*</span>
+                <span class="truncate text-[#4a5565]">{{ t('merchantSettlement.vcode') }}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  v-model="loginVcode"
+                  type="text"
+                  class="h-[42px] min-w-0 flex-1 border border-[#8f99aa] bg-white px-[14px] text-[14px] leading-5 text-[#191a1d] outline-none placeholder:text-[#8f99aa] focus:border-[#191a1d]"
+                  :placeholder="t('merchantSettlement.vcodePlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="h-[42px] shrink-0 whitespace-nowrap px-3 text-[14px] font-medium leading-5 text-[#191a1d] disabled:cursor-not-allowed disabled:opacity-50"
+                  :disabled="!canSend || isSending"
+                  @click="sendLoginCode"
+                >
+                  <template v-if="isSending">{{ t('a3f7c9d1.sending') }}</template>
+                  <template v-else-if="countdown > 0">
+                    {{ t('a3f7c9d1.countdown', { count: countdown }) }}
+                  </template>
+                  <template v-else>{{ t('a3f7c9d1.getCode') }}</template>
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="merchant-btn-primary h-[42px] w-full md:w-auto"
+              :disabled="loading"
+              @click="login"
+            >
+              {{ t('merchantSettlement.login') }}
+            </button>
+          </div>
+        </section>
+
         <!-- 提交完成 -->
         <section
-          v-if="submitted"
+          v-else-if="submitted"
           class="mx-auto flex w-full max-w-[672px] flex-col items-center gap-3 py-10 text-center md:border md:border-[#e5e5e5] md:px-[30px] md:py-[40px]"
         >
           <UIcon name="i-heroicons-check-circle" class="size-12 text-[#191a1d]" />
@@ -24,6 +115,19 @@
         </section>
 
         <template v-else>
+          <div class="mb-4 flex items-center justify-between md:mb-6">
+            <p class="truncate text-[12px] leading-4 text-[#8f99aa]">
+              {{ loginMobile || '—' }}
+            </p>
+            <button
+              type="button"
+              class="shrink-0 text-[12px] leading-4 text-[#4a5565] underline underline-offset-2"
+              @click="logout"
+            >
+              {{ t('merchantSettlement.logout') }}
+            </button>
+          </div>
+
           <MerchantStepNav
             :current="uiStep"
             :steps="stepItems"
@@ -37,27 +141,30 @@
           >
             <div class="flex flex-col gap-5 py-4 md:max-w-[672px] md:gap-[30px] md:py-0">
               <div class="flex flex-col gap-2">
-                <span class="text-[14px] font-bold leading-5 text-[#364153]">
-                  {{ t('merchantSettlement.categoryLabel') }}
-                </span>
-                <div class="relative w-full md:w-[324px]">
-                  <select
-                    v-model="categoryId"
-                    class="h-[42px] w-full appearance-none border border-[#e5e5e5] bg-white px-[14px] pr-9 text-[14px] leading-5 outline-none focus:border-[#191a1d]"
-                    :class="form.merchant_type_id ? 'text-[#191a1d]' : 'text-[#8f99aa]'"
-                  >
-                    <option :value="null" disabled>
-                      {{ t('merchantSettlement.categoryPlaceholder') }}
-                    </option>
-                    <option v-for="option in categories" :key="option.id" :value="option.id">
-                      {{ option.name }}
-                    </option>
-                  </select>
-                  <UIcon
-                    name="i-heroicons-chevron-down"
-                    class="pointer-events-none absolute right-[14px] top-1/2 size-4 -translate-y-1/2 text-[#364153]"
-                  />
+                <div class="flex items-center gap-[3px] text-[14px] leading-5">
+                  <span class="shrink-0 text-[#d0112f]">*</span>
+                  <span class="font-bold text-[#364153]">
+                    {{ t('merchantSettlement.categoryLabel') }}
+                  </span>
                 </div>
+                <p class="text-[12px] leading-4 text-[#8f99aa]">
+                  {{ t('merchantSettlement.categoryHint') }}
+                </p>
+                <MerchantCategoryCascader
+                  v-if="categoryTree.length"
+                  :tree="categoryTree"
+                  :selection="form.main_category_selection"
+                  :selected-label="selectedCategoryLabel"
+                  :empty-text="t('merchantSettlement.categoryEmpty')"
+                  :no-level3-text="t('merchantSettlement.categoryNoLevel3')"
+                  :partial-text="t('merchantSettlement.categoryPartial')"
+                  :selected-prefix="t('merchantSettlement.categorySelectedPrefix')"
+                  @toggle-level2="toggleLevel2"
+                  @toggle-level3="toggleLevel3"
+                />
+                <p v-else class="text-[12px] leading-4 text-[#8f99aa]">
+                  {{ t('merchantSettlement.categoryEmpty') }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-2">
@@ -251,6 +358,20 @@
             v-show="uiStep === 3"
             class="md:border md:border-[#e5e5e5] md:px-[30px] md:py-[20px]"
           >
+            <MerchantSection :label="t('merchantSettlement.categoryLabel')">
+              <MerchantPreviewField
+                :label="t('merchantSettlement.categoryLabel')"
+                :value="selectedCategoryLabel"
+              />
+              <MerchantPreviewField
+                :label="t('merchantSettlement.merchantTypeLabel')"
+                :value="
+                  settledTypeOptions.find((o) => o.value === form.settled_type)?.label ||
+                  form.settled_type
+                "
+              />
+            </MerchantSection>
+
             <MerchantSection :label="t('merchantSettlement.sectionLicense')">
               <div class="flex flex-col gap-2">
                 <span class="text-[14px] leading-5 text-[#4a5565]">
@@ -424,6 +545,7 @@
 </template>
 
 <script setup lang="ts">
+import MerchantCategoryCascader from '~/pages/merchant/components/MerchantCategoryCascader.vue'
 import MerchantCheckbox from '~/pages/merchant/components/MerchantCheckbox.vue'
 import MerchantField from '~/pages/merchant/components/MerchantField.vue'
 import MerchantImageUpload from '~/pages/merchant/components/MerchantImageUpload.vue'
@@ -441,15 +563,31 @@ const {
   submitting,
   uiStep,
   baseSetting,
-  categories,
+  categoryTree,
+  selectedCategoryLabel,
   form,
   submitted,
   confirmVisible,
   agreementVisible,
+  loginMobile,
+  loginCaptcha,
+  loginVcode,
+  isMerchantLoggedIn,
+  captcha,
+  captchaLoading,
+  countdown,
+  isSending,
+  canSend,
   settledTypeOptions,
   accountTypeOptions,
   bankOptions,
   bootstrap,
+  refreshMerchantCaptcha,
+  sendLoginCode,
+  login,
+  logout,
+  toggleLevel2,
+  toggleLevel3,
   goNext,
   goBack,
   requestSubmit,
@@ -461,14 +599,6 @@ const stepItems = computed(() => [
   { index: 2, label: t('merchantSettlement.step2') },
   { index: 3, label: t('merchantSettlement.step3') },
 ])
-
-const categoryId = computed<number | null>({
-  get: () => form.value.merchant_type_id,
-  set: (value) => {
-    const id = Number(value)
-    form.value.merchant_type_id = Number.isFinite(id) && id > 0 ? id : null
-  },
-})
 
 const bankSelectOptions = computed(() => bankOptions.map((name) => ({ value: name, label: name })))
 

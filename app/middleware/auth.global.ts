@@ -9,7 +9,7 @@ const protectedRoutes = [
   '/order', // 订单
   '/account/profile', // 个人信息
   '/account/sign-in', // 会员签到
-  '/merchant', // 商家入驻（装修入口 tenants → /merchant）
+  // /merchant 不走站点会员登录：入驻页使用独立商家 JWT 验证
 ]
 
 // 全局中间件 - 每个路由都会执行

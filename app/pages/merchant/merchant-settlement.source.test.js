@@ -21,6 +21,7 @@ const authMiddlewareSource = readFileSync(
   path.resolve(cwd, 'app/middleware/auth.global.ts'),
   'utf8'
 )
+const merchantAuthSource = readFileSync(path.resolve(cwd, 'app/utils/merchantAuth.ts'), 'utf8')
 
 test('merchant page uses three-step wizard with preview on step 3', () => {
   assert.match(pageSource, /uiStep === 3/)
@@ -29,11 +30,12 @@ test('merchant page uses three-step wizard with preview on step 3', () => {
   assert.match(stepNavSource, /mobileSteps/)
 })
 
-test('merchant page skips settlement account login and shows wizard directly', () => {
-  assert.doesNotMatch(pageSource, /merchantSettlement\.loginTitle/)
-  assert.doesNotMatch(pageSource, /isMerchantLoggedIn/)
-  assert.match(pageSource, /uiStep === 1/)
-  assert.match(composableSource, /uiStep\.value = 1/)
+test('merchant page requires settlement account login before wizard', () => {
+  assert.match(pageSource, /merchantSettlement\.loginTitle/)
+  assert.match(pageSource, /isMerchantLoggedIn/)
+  assert.match(pageSource, /sendLoginCode/)
+  assert.match(composableSource, /merchant_login/)
+  assert.match(composableSource, /merchantSettlementApiClient\.login/)
 })
 
 test('merchant form keeps license, legal, contact and settlement sections', () => {
@@ -52,12 +54,38 @@ test('merchant page asks for confirmation before submitting', () => {
   assert.match(composableSource, /confirmVisible\.value = true/)
 })
 
-test('merchant client calls settlement apply paths under wxapp', () => {
+test('merchant client uses separate merchant token and settlement apply paths', () => {
+  assert.match(clientSource, /\/wxapp\/merchant\/login/)
   assert.match(clientSource, /\/wxapp\/merchant\/basesetting/)
-  assert.match(clientSource, /\/wxapp\/merchant\/type\/list/)
+  assert.match(clientSource, /\/wxapp\/goods\/category/)
+  assert.match(clientSource, /is_main_category:\s*true/)
+  assert.match(clientSource, /main_category_selection/)
   assert.match(clientSource, /\/wxapp\/merchant\/settlementapply\/\$\{step\}/)
+  assert.match(clientSource, /skipAuth:\s*true/)
+  assert.match(clientSource, /getMerchantSessionToken/)
+  assert.match(clientSource, /setMerchantSessionToken/)
+  assert.match(clientSource, /Bearer \$\{token\}/)
   assert.match(clientSource, /contact_name/)
   assert.match(clientSource, /bank_account_type/)
+  assert.match(merchantAuthSource, /merchant_settlement_token/)
+})
+
+test('merchant page uses cascader for level 2/3 management categories', () => {
+  assert.match(pageSource, /MerchantCategoryCascader/)
+  assert.match(pageSource, /toggleLevel2/)
+  assert.match(pageSource, /toggleLevel3/)
+  assert.match(composableSource, /main_category_selection/)
+  assert.match(composableSource, /toggleLevel2Selection/)
+  assert.match(clientSource, /getMerchantCategoryTree/)
+})
+
+test('merchant category cascader component exists', () => {
+  const cascaderSource = readFileSync(
+    path.resolve(cwd, 'app/pages/merchant/components/MerchantCategoryCascader.vue'),
+    'utf8'
+  )
+  assert.match(cascaderSource, /toggle-level2/)
+  assert.match(cascaderSource, /toggle-level3/)
 })
 
 test('composable submits steps 1 through 3 sequentially', () => {
@@ -66,8 +94,7 @@ test('composable submits steps 1 through 3 sequentially', () => {
   assert.match(composableSource, /saveSettlementStep\(\s*3/)
 })
 
-test('merchant route requires site member login via auth middleware', () => {
-  assert.match(authMiddlewareSource, /['"]\/merchant['"]/)
+test('merchant route does not require site member login via auth middleware', () => {
+  assert.doesNotMatch(authMiddlewareSource, /['"]\/merchant['"]/)
   assert.match(authMiddlewareSource, /localePath\(['"]\/account\/login['"]\)/)
-  assert.match(authMiddlewareSource, /redirect:\s*to\.fullPath/)
 })

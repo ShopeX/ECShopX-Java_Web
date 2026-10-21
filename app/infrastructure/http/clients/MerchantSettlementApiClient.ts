@@ -1,15 +1,27 @@
 /**
  * 商家入驻 HTTP 客户端（Apifox ECX-JAVA / 目录 97847741）
- * 鉴权：走站点会员 token（页面由 auth 中间件保证已登录）
+ * 鉴权：商家入驻 JWT（sessionStorage），与站点会员 token 分离；请求 skipAuth 后手动带 Bearer
  */
 
+import {
+  clearMerchantSessionToken,
+  getMerchantSessionToken,
+  setMerchantSessionToken,
+} from '~/utils/merchantAuth'
 import type {
   IMerchantBaseSetting,
-  IMerchantCategoryOption,
+  IMerchantCategoryNode,
+  IMerchantMainCategorySelection,
   IMerchantSettlementDetail,
   IMerchantSettlementForm,
   MerchantSettledType,
 } from '~/types/api/merchant'
+import { normalizeMerchantCategoryTree } from '~/utils/merchantMainCategory'
+
+export interface IMerchantLoginBody {
+  mobile: string
+  vcode: string
+}
 
 export class MerchantSettlementApiClient {
   private $api: any
@@ -22,11 +34,46 @@ export class MerchantSettlementApiClient {
     return this.$api
   }
 
+  private merchantOptions(extra: Record<string, unknown> = {}) {
+    const token = getMerchantSessionToken()
+    const headers: Record<string, string> = {}
+    if (token) headers.Authorization = `Bearer ${token}`
+    return {
+      skipAuth: true,
+      useJson: true,
+      headers,
+      ...extra,
+    }
+  }
+
   private jsonOptions(extra: Record<string, unknown> = {}) {
     return {
       useJson: true,
+      skipAuth: true,
       ...extra,
     }
+  }
+
+  async login(body: IMerchantLoginBody): Promise<void> {
+    const res = await this.http('/wxapp/merchant/login', {
+      method: 'POST',
+      useJson: true,
+      skipAuth: true,
+      body,
+    })
+    const token =
+      (res as any)?.token ??
+      (res as any)?.data?.token ??
+      (res as any)?.access_token ??
+      (res as any)?.data?.access_token
+    if (!token) {
+      throw new Error('merchantSettlement.loginFailed')
+    }
+    setMerchantSessionToken(String(token))
+  }
+
+  logout() {
+    clearMerchantSessionToken()
   }
 
   async getBaseSetting(): Promise<IMerchantBaseSetting> {
@@ -37,26 +84,29 @@ export class MerchantSettlementApiClient {
     return ((res as any)?.data ?? res ?? {}) as IMerchantBaseSetting
   }
 
-  /** 商户类目列表，用于第一步下拉 */
-  async getMerchantCategoryList(): Promise<IMerchantCategoryOption[]> {
-    const res = await this.http('/wxapp/merchant/type/list', {
+  /**
+   * 商户类目：管理分类树（Apifox 目录 97998144）
+   * `is_main_category=true` + 平台 `distributor_id=0`；前端级联选 2/3 级
+   */
+  async getMerchantCategoryTree(): Promise<IMerchantCategoryNode[]> {
+    const res = await this.http('/wxapp/goods/category', {
       method: 'GET',
-      ...this.jsonOptions(),
+      ...this.jsonOptions({
+        skipDistributorId: true,
+        query: {
+          is_main_category: true,
+          distributor_id: 0,
+        },
+      }),
     })
-    const raw: any = (res as any)?.data ?? res
-    const list: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.list) ? raw.list : []
-    return list
-      .map((item) => ({
-        id: Number(item?.id ?? item?.type_id ?? item?.merchant_type_id ?? 0),
-        name: String(item?.name ?? item?.type_name ?? item?.merchant_type_name ?? ''),
-      }))
-      .filter((item) => item.id > 0 && item.name)
+    const raw = (res as any)?.data ?? res
+    return normalizeMerchantCategoryTree(raw)
   }
 
   async getSettlementStep(): Promise<number> {
     const res = await this.http('/wxapp/merchant/settlementapply/step', {
       method: 'GET',
-      ...this.jsonOptions(),
+      ...this.merchantOptions(),
     })
     const step = Number((res as any)?.data?.step ?? (res as any)?.step ?? 1)
     return Number.isFinite(step) ? step : 1
@@ -65,7 +115,7 @@ export class MerchantSettlementApiClient {
   async getSettlementDetail(): Promise<IMerchantSettlementDetail | null> {
     const res = await this.http('/wxapp/merchant/settlementapply/detail', {
       method: 'GET',
-      ...this.jsonOptions(),
+      ...this.merchantOptions(),
     })
     const data = (res as any)?.data ?? res
     if (!data || typeof data !== 'object') return null
@@ -75,7 +125,7 @@ export class MerchantSettlementApiClient {
   async saveSettlementStep(step: 1 | 2 | 3, body: Record<string, unknown>): Promise<void> {
     await this.http(`/wxapp/merchant/settlementapply/${step}`, {
       method: 'POST',
-      ...this.jsonOptions(),
+      ...this.merchantOptions(),
       body,
     })
   }
@@ -83,15 +133,21 @@ export class MerchantSettlementApiClient {
   async getAuditStatus(): Promise<Record<string, unknown>> {
     const res = await this.http('/wxapp/merchant/settlementapply/auditstatus', {
       method: 'GET',
-      ...this.jsonOptions(),
+      ...this.merchantOptions(),
     })
     return ((res as any)?.data ?? res ?? {}) as Record<string, unknown>
   }
 
-  buildStep1Body(settledType: MerchantSettledType, merchantTypeId: number) {
+  buildStep1Body(
+    settledType: MerchantSettledType,
+    selection: IMerchantMainCategorySelection[]
+  ) {
     return {
       settled_type: settledType,
-      merchant_type_id: merchantTypeId,
+      main_category_selection: selection.map((item) => ({
+        category_id: item.category_id,
+        level: item.level,
+      })),
     }
   }
 
