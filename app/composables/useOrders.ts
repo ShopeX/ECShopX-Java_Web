@@ -233,16 +233,28 @@ export function useOrders() {
     })
   }
 
+  function buildPaymentPath(
+    orderId: string,
+    distributorId?: string,
+    extraQuery?: Record<string, string>
+  ) {
+    const query = new URLSearchParams({ orderId, ...extraQuery })
+    if (distributorId && distributorId !== '0') {
+      query.set('distributor_id', distributorId)
+    }
+    return `/payment?${query.toString()}`
+  }
+
   /**
    * 立即支付
    */
-  function payNow(orderId: string) {
-    navigateTo(`/payment?orderId=${orderId}`)
+  function payNow(orderId: string, distributorId?: string) {
+    navigateTo(buildPaymentPath(orderId, distributorId))
   }
 
   /** 对齐 vshop CHANGE_OFFLINE：拒绝后修改凭证，带 has_check=true */
-  function changeOfflineVoucher(orderId: string) {
-    navigateTo(`/payment?orderId=${orderId}&has_check=true`)
+  function changeOfflineVoucher(orderId: string, distributorId?: string) {
+    navigateTo(buildPaymentPath(orderId, distributorId, { has_check: 'true' }))
   }
 
   /**

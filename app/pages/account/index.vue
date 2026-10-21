@@ -50,7 +50,11 @@
               data-testid="account-signin-entry"
               @click="goSignIn"
             >
-              <SignInCalendarIcon class="h-[38px] w-[38px]" />
+              <UIcon
+                name="i-icon-park-outline:plan"
+                class="h-[38px] w-[38px] shrink-0 text-current"
+                aria-hidden="true"
+              />
               <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
                 {{ t('a8f9884.entry') }}
               </span>
@@ -138,7 +142,11 @@
             data-testid="account-signin-entry-h5"
             @click="goSignIn"
           >
-            <SignInCalendarIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
+            <UIcon
+              name="i-icon-park-outline:plan"
+              class="h-[26px] w-[26px] shrink-0 text-current"
+              aria-hidden="true"
+            />
             <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
               {{ t('a8f9884.entry') }}
             </span>
@@ -195,7 +203,6 @@ import { computed, onMounted, ref } from 'vue'
 import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
 import AccountDefaultAvatar from './components/AccountDefaultAvatar.vue'
-import SignInCalendarIcon from './components/SignInCalendarIcon.vue'
 import { useAuth } from '~/composables/useAuth'
 import { loadDepositAvailability } from '~/composables/useMemberDeposit'
 import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'

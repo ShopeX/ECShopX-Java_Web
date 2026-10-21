@@ -158,12 +158,23 @@ export function useOrderDetail() {
 
   function payNow() {
     if (!order.value) return
-    navigateTo(`/payment?orderId=${order.value.orderId}`)
+    const query = new URLSearchParams({ orderId: order.value.orderId })
+    if (order.value.distributorId && order.value.distributorId !== '0') {
+      query.set('distributor_id', order.value.distributorId)
+    }
+    navigateTo(`/payment?${query.toString()}`)
   }
 
   function changeOfflineVoucher() {
     if (!order.value) return
-    navigateTo(`/payment?orderId=${order.value.orderId}&has_check=true`)
+    const query = new URLSearchParams({
+      orderId: order.value.orderId,
+      has_check: 'true',
+    })
+    if (order.value.distributorId && order.value.distributorId !== '0') {
+      query.set('distributor_id', order.value.distributorId)
+    }
+    navigateTo(`/payment?${query.toString()}`)
   }
 
   async function viewLogistics() {
