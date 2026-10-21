@@ -203,7 +203,7 @@ function submitPaymentForm(payment: string, target: '_self' | '_blank' = '_self'
 
   form.setAttribute('target', target)
   document.body.appendChild(container)
-  ;(form as HTMLFormElement).submit()
+    ; (form as HTMLFormElement).submit()
   window.setTimeout(() => {
     if (container.parentNode) {
       container.parentNode.removeChild(container)
@@ -310,8 +310,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   const isExternalWaiting = ref(false)
   /** 储值余额（分）；null 表示尚未拉取 */
   const depositBalanceFen = ref<number | null>(null)
-  /** F-023：当前店铺不支持储值支付时的提示 */
-  const showDepositUnsupportedTip = ref(false)
 
   const hasOrderId = computed(() => !!orderIdValue.value)
   const isDepositSelected = computed(() => isDepositPayType(selectedPayType.value))
@@ -396,30 +394,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     return Array.isArray(list) ? list : []
   }
 
-  /**
-   * F-023：接口不返回 tip 文案时，用平台店（distributor_id=0）对照判断是否因店铺范围不可用。
-   * 储值总开关关闭时两边都不会有 deposit，不展示提示。
-   */
-  async function resolveDepositUnsupportedTip(
-    platform: PaymentClientPlatform,
-    distributorId: string,
-    currentHasDeposit: boolean
-  ) {
-    if (currentHasDeposit) return false
-    if (!distributorId || distributorId === '0') return false
-    try {
-      const res = await paymentApiClient.getPaymentMethodList({
-        platform,
-        distributor_id: '0',
-      })
-      return normalizePaymentList(res).some((item) =>
-        isDepositPayType(item.pay_type_code ?? item.code)
-      )
-    } catch {
-      return false
-    }
-  }
-
   function resolvePaymentListDistributorId(): string {
     const fromOrder = extractOrderDistributorId(orderInfo.value)
     if (fromOrder !== '0') return fromOrder
@@ -439,7 +413,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     if (!orderIdValue.value) return
     loadingMethods.value = true
     error.value = null
-    showDepositUnsupportedTip.value = false
     try {
       const runtime = getPaymentClientRuntime()
       const distributorId = resolvePaymentListDistributorId()
@@ -463,14 +436,8 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       )
       if (hasDeposit) {
         await loadDepositBalance()
-        showDepositUnsupportedTip.value = false
       } else {
         depositBalanceFen.value = null
-        showDepositUnsupportedTip.value = await resolveDepositUnsupportedTip(
-          runtime.platform,
-          distributorId,
-          false
-        )
       }
     } catch (e: any) {
       error.value = e?.message ?? t('9233eff9.f7af5c')
@@ -719,7 +686,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       paymentMethods.value = []
       orderInfo.value = null
       depositBalanceFen.value = null
-      showDepositUnsupportedTip.value = false
       paymentCode.value = ''
       paymentCodeImage.value = ''
       payResult.value = 'idle'
@@ -773,7 +739,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     isDepositInsufficient,
     depositBalanceFen,
     depositBalanceFormatted,
-    showDepositUnsupportedTip,
     orderAmountDisplay,
     orderAmountFormatted,
     remainingTimeText,
