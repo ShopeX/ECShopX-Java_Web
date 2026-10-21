@@ -2,11 +2,16 @@
  * 图片上传客户端
  *
  * 对齐 vshop `src/utils/upload.js`：
- * 1) GET /wxapp/espier/image_upload_token
+ * 1) GET image_upload_token（商场 / 商家入驻路径分开）
  * 2) 按 driver（oss / local / qiniu / aws / cosv5）直传
  *
  * 当前 demo 为 OSS 时，禁止直接调 uploadlocal（会落到 OssUploadTokenService::uploadeImage 报错）。
  */
+
+import { getMerchantSessionToken } from '~/utils/merchantAuth'
+
+/** 商场会员 token vs 商家入驻 JWT */
+export type UploadAuthMode = 'member' | 'merchant'
 
 export interface IUploadImageParams {
   file: File | Blob
@@ -14,6 +19,11 @@ export interface IUploadImageParams {
   filetype?: 'image' | 'videos' | string
   group?: string
   newfilename?: string
+  /**
+   * member：商场 `/wxapp/espier/...` + 会员 Bearer
+   * merchant：入驻 `/wxapp/merchant/espier/...` + 商家入驻 JWT（与商场 token 分离）
+   */
+  authMode?: UploadAuthMode
 }
 
 export interface IUploadImageResult {
@@ -62,10 +72,33 @@ export class UploadApiClient {
     return this.$api
   }
 
+  private merchantRequestOptions(extra: Record<string, unknown> = {}) {
+    const token = getMerchantSessionToken()
+    const headers: Record<string, string> = {}
+    if (token) headers.Authorization = `Bearer ${token}`
+    return {
+      skipAuth: true,
+      headers,
+      ...extra,
+    }
+  }
+
   /**
-   * GET /wxapp/espier/image_upload_token
+   * GET 上传凭证
+   * - member：`/wxapp/espier/image_upload_token`
+   * - merchant：`/wxapp/merchant/espier/image_upload_token`（商家入驻 JWT）
    */
-  async getUploadToken(filetype: string = 'image'): Promise<IUploadTokenResponse> {
+  async getUploadToken(
+    filetype: string = 'image',
+    authMode: UploadAuthMode = 'member'
+  ): Promise<IUploadTokenResponse> {
+    if (authMode === 'merchant') {
+      return this.http('/wxapp/merchant/espier/image_upload_token', {
+        method: 'GET',
+        query: { filetype },
+        ...this.merchantRequestOptions(),
+      })
+    }
     return this.http('/wxapp/espier/image_upload_token', {
       method: 'GET',
       query: { filetype },
@@ -78,7 +111,8 @@ export class UploadApiClient {
   async uploadImage(params: IUploadImageParams): Promise<IUploadImageResult> {
     const filetype = normalizeUploadFiletype(params.filetype)
     const filename = resolveFilename(params.file, params.newfilename)
-    const tokenRes = await this.getUploadToken(filetype)
+    const authMode = params.authMode || 'member'
+    const tokenRes = await this.getUploadToken(filetype, authMode)
     const driver = String(tokenRes?.driver || 'local').toLowerCase()
     const tokenPayload = {
       ...(tokenRes?.token || tokenRes || {}),
@@ -94,10 +128,15 @@ export class UploadApiClient {
         return this.uploadToAws(params.file, filename, tokenPayload)
       case 'local':
       default:
-        return this.uploadToLocal(params.file, filename, {
-          ...tokenPayload,
-          group: params.group,
-        })
+        return this.uploadToLocal(
+          params.file,
+          filename,
+          {
+            ...tokenPayload,
+            group: params.group,
+          },
+          authMode
+        )
     }
   }
 
@@ -199,7 +238,8 @@ export class UploadApiClient {
   private async uploadToLocal(
     file: File | Blob,
     filename: string,
-    token: Record<string, any>
+    token: Record<string, any>,
+    authMode: UploadAuthMode = 'member'
   ): Promise<IUploadImageResult> {
     const formData = new FormData()
     formData.append('images', file, filename)
@@ -208,9 +248,14 @@ export class UploadApiClient {
     formData.append('group', token.group || 'aftersales')
     formData.append('newfilename', filename)
 
-    const response = await this.http('/wxapp/espier/uploadlocal', {
+    const uploadPath =
+      authMode === 'merchant'
+        ? '/wxapp/merchant/espier/uploadlocal'
+        : '/wxapp/espier/uploadlocal'
+    const response = await this.http(uploadPath, {
       method: 'POST',
       body: formData,
+      ...(authMode === 'merchant' ? this.merchantRequestOptions() : {}),
     })
 
     const payload = response?.data ?? response

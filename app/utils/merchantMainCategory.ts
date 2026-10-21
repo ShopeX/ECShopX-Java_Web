@@ -193,3 +193,153 @@ export function formatSelectedCategoryLabels(
   })
   return labels.join('、')
 }
+
+/** UTree 节点：挂载 category 字段供 get-key / 提交映射 */
+export type MerchantCategoryTreeItem = {
+  label: string
+  category_id: number
+  category_level: number
+  parent_id?: number
+  defaultExpanded?: boolean
+  children?: MerchantCategoryTreeItem[]
+}
+
+export function categoryTreeItemKey(
+  item: Pick<MerchantCategoryTreeItem, 'category_id' | 'category_level'>
+) {
+  return `${item.category_id}:${item.category_level}`
+}
+
+/** 分类树 → UTree items（有子节点的默认全部展开） */
+export function toMerchantCategoryTreeItems(
+  tree: IMerchantCategoryNode[]
+): MerchantCategoryTreeItem[] {
+  return tree.map((node) => {
+    const children = node.children?.length
+      ? toMerchantCategoryTreeItems(node.children)
+      : undefined
+    return {
+      label: node.category_name,
+      category_id: node.category_id,
+      category_level: node.category_level,
+      parent_id: node.parent_id,
+      defaultExpanded: Boolean(children?.length),
+      children,
+    }
+  })
+}
+
+/**
+ * UTree 选中项 → 入驻提交用 selection。
+ * 一级不提交；有三级的二级只提交已选三级；无三级的二级提交自身。
+ */
+export function selectionFromTreeItems(
+  selected: MerchantCategoryTreeItem[]
+): IMerchantMainCategorySelection[] {
+  const result: IMerchantMainCategorySelection[] = []
+  const seen = new Set<string>()
+
+  for (const item of selected) {
+    if (item.category_level === 1) continue
+
+    if (item.category_level === 3) {
+      const row: IMerchantMainCategorySelection = {
+        category_id: item.category_id,
+        level: 3,
+        name: item.label,
+        parent_id: item.parent_id,
+      }
+      const key = selectionKey(row)
+      if (!seen.has(key)) {
+        seen.add(key)
+        result.push(row)
+      }
+      continue
+    }
+
+    if (item.category_level === 2) {
+      const hasLevel3 = (item.children || []).some((child) => child.category_level === 3)
+      if (hasLevel3) continue
+      const row: IMerchantMainCategorySelection = {
+        category_id: item.category_id,
+        level: 2,
+        name: item.label,
+        parent_id: item.parent_id,
+      }
+      const key = selectionKey(row)
+      if (!seen.has(key)) {
+        seen.add(key)
+        result.push(row)
+      }
+    }
+  }
+
+  return result
+}
+
+/**
+ * selection → UTree v-model。
+ * 受控模式下父节点必须出现在 modelValue 里才会显示勾选；
+ * 仅有全部子节点时 Reka 不会把父级标成 selected（indeterminate 也为 false → 空框）。
+ * 因此：子级全选时把对应父级一并写入；提交时仍由 selectionFromTreeItems 去掉一级。
+ */
+export function treeItemsFromSelection(
+  selection: IMerchantMainCategorySelection[],
+  items: MerchantCategoryTreeItem[]
+): MerchantCategoryTreeItem[] {
+  if (!selection.length || !items.length) return []
+  const want = new Set(selection.map((item) => selectionKey(item)))
+  const picked: MerchantCategoryTreeItem[] = []
+  const pickedKeys = new Set<string>()
+
+  const add = (node: MerchantCategoryTreeItem) => {
+    const key = categoryTreeItemKey(node)
+    if (pickedKeys.has(key)) return
+    pickedKeys.add(key)
+    picked.push(node)
+  }
+
+  const isLevel3Wanted = (node: MerchantCategoryTreeItem) =>
+    want.has(selectionKey({ category_id: node.category_id, level: 3 }))
+
+  const isLevel2LeafWanted = (node: MerchantCategoryTreeItem) =>
+    want.has(selectionKey({ category_id: node.category_id, level: 2 }))
+
+  /** 二级是否视为「全选」（有三级则三级全在；无三级则二级自身在 selection） */
+  const isLevel2FullyWanted = (node: MerchantCategoryTreeItem) => {
+    const level3 = (node.children || []).filter((child) => child.category_level === 3)
+    if (level3.length) return level3.every(isLevel3Wanted)
+    return isLevel2LeafWanted(node)
+  }
+
+  const walk = (nodes: MerchantCategoryTreeItem[]) => {
+    for (const node of nodes) {
+      if (node.category_level === 3) {
+        if (isLevel3Wanted(node)) add(node)
+        continue
+      }
+
+      if (node.category_level === 2) {
+        const level3 = (node.children || []).filter((child) => child.category_level === 3)
+        if (level3.length) {
+          const selectedLevel3 = level3.filter(isLevel3Wanted)
+          for (const child of selectedLevel3) add(child)
+          if (selectedLevel3.length === level3.length) add(node)
+        } else if (isLevel2LeafWanted(node)) {
+          add(node)
+        }
+        continue
+      }
+
+      // 一级：先处理子树，再在二级全选时把一级写入 model
+      if (node.children?.length) {
+        walk(node.children)
+        const level2 = (node.children || []).filter((child) => child.category_level === 2)
+        if (level2.length && level2.every(isLevel2FullyWanted)) add(node)
+      }
+    }
+  }
+
+  walk(items)
+  return picked
+}
