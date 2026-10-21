@@ -88,6 +88,25 @@ test('resolveHref maps admin memberSign page to account sign-in', () => {
   )
 })
 
+test('resolveHref maps admin tenants page to merchant settlement', () => {
+  assert.equal(
+    resolver.resolveHref({
+      linkType: 0,
+      linkPage: 'link',
+      id: 'tenants',
+      title: '商家入驻',
+    }),
+    '/zh-CN/merchant'
+  )
+  assert.equal(
+    resolver.resolveHref({
+      linkType: 0,
+      linkPage: 'tenants',
+    }),
+    '/zh-CN/merchant'
+  )
+})
+
 test('resolveHref supports external links', () => {
   const href = resolver.resolveHref({
     linkType: 1,

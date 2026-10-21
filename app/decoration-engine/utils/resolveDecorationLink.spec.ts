@@ -103,6 +103,23 @@ describe('resolveDecorationLink', () => {
     ).toBe('/zh-CN/account/sign-in')
   })
 
+  it('maps admin tenants page link to merchant settlement', () => {
+    expect(
+      resolver.resolveHref({
+        linkType: 0,
+        linkPage: 'link',
+        id: 'tenants',
+        title: '商家入驻',
+      })
+    ).toBe('/zh-CN/merchant')
+    expect(
+      resolver.resolveHref({
+        linkType: 0,
+        linkPage: 'tenants',
+      })
+    ).toBe('/zh-CN/merchant')
+  })
+
   it('supports external links', () => {
     expect(
       resolver.resolveHref({
