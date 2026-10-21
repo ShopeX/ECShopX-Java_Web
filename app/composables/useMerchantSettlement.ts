@@ -1,28 +1,34 @@
 import { merchantSettlementApiClient } from '~/infrastructure/http/clients/MerchantSettlementApiClient'
-import { getMerchantSessionToken } from '~/utils/merchantAuth'
 import type {
   IMerchantBaseSetting,
+  IMerchantCategoryOption,
   IMerchantSettlementForm,
+  MerchantAccountType,
   MerchantSettledType,
 } from '~/types/api/merchant'
 
 const defaultForm = (): IMerchantSettlementForm => ({
   settled_type: '',
-  merchant_category_ids: [],
   merchant_type_id: null,
   merchant_name: '',
   social_credit_code_id: '',
-  address: '',
+  registered_address: '',
   legal_name: '',
   legal_cert_id: '',
   legal_mobile: '',
   contact_name: '',
   contact_mobile: '',
+  agreement_accepted: false,
   license_url: '',
   legal_certid_front_url: '',
   legal_cert_id_back_url: '',
   bank_card_front_url: '',
+  bank_account_type: '',
+  bank_name: '',
+  bank_account: '',
 })
+
+export type MerchantUiStep = 1 | 2 | 3
 
 export function useMerchantSettlement() {
   const { t } = useI18n()
@@ -30,21 +36,14 @@ export function useMerchantSettlement() {
 
   const loading = ref(false)
   const submitting = ref(false)
-  const uiStep = ref<1 | 2 | 3>(1)
+  const uiStep = ref<MerchantUiStep>(1)
   const baseSetting = ref<IMerchantBaseSetting | null>(null)
+  const categories = ref<IMerchantCategoryOption[]>([])
   const form = ref<IMerchantSettlementForm>(defaultForm())
   const auditResult = ref<Record<string, unknown> | null>(null)
   const submitted = ref(false)
-
-  const loginMobile = ref('')
-  const loginVcode = ref('')
-  const merchantLoggedIn = ref(false)
-
-  const isMerchantLoggedIn = computed(() => merchantLoggedIn.value)
-
-  function syncMerchantLoggedIn() {
-    merchantLoggedIn.value = Boolean(getMerchantSessionToken())
-  }
+  const confirmVisible = ref(false)
+  const agreementVisible = ref(false)
 
   const settledTypeOptions = computed(() => {
     const allowed = baseSetting.value?.settled_type ?? ['enterprise', 'soletrader']
@@ -53,35 +52,86 @@ export function useMerchantSettlement() {
       soletrader: t('merchantSettlement.settledSoletrader'),
     }
     return allowed.map((value) => ({
-      value,
+      value: value as MerchantSettledType,
       label: labels[value as MerchantSettledType] ?? value,
     }))
   })
 
+  const accountTypeOptions = computed(() => [
+    { value: 'public' as MerchantAccountType, label: t('merchantSettlement.accountTypePublic') },
+    { value: 'private' as MerchantAccountType, label: t('merchantSettlement.accountTypePrivate') },
+  ])
+
+  /** 结算银行下拉选项：后端提供银行列表接口后可替换为接口数据 */
+  const bankOptions = [
+    '招商银行',
+    '中国工商银行',
+    '中国建设银行',
+    '中国农业银行',
+    '中国银行',
+    '交通银行',
+    '上海浦东发展银行',
+    '中信银行',
+    '中国民生银行',
+    '兴业银行',
+    '中国光大银行',
+    '平安银行',
+    '华夏银行',
+    '广发银行',
+    '中国邮政储蓄银行',
+  ]
+
   function applyDetailToForm(detail: Record<string, unknown>) {
-    if (detail.settled_type) form.value.settled_type = String(detail.settled_type) as MerchantSettledType
+    const text = (value: unknown) => (value == null ? '' : String(value))
+    if (detail.settled_type)
+      form.value.settled_type = text(detail.settled_type) as MerchantSettledType
     if (detail.merchant_type_id != null) {
-      form.value.merchant_type_id = Number(detail.merchant_type_id)
+      const id = Number(detail.merchant_type_id)
+      if (Number.isFinite(id) && id > 0) form.value.merchant_type_id = id
     }
-    if (detail.merchant_name) form.value.merchant_name = String(detail.merchant_name)
-    if (detail.address) form.value.address = String(detail.address)
-    if (detail.legal_name) form.value.legal_name = String(detail.legal_name)
-    if (detail.legal_mobile) form.value.legal_mobile = String(detail.legal_mobile)
-    if (detail.license_url) form.value.license_url = String(detail.license_url)
-    const contactName = detail.contact_name
-    const contactMobile = detail.contact_mobile
-    if (contactName) form.value.contact_name = String(contactName)
-    if (contactMobile) form.value.contact_mobile = String(contactMobile)
+    form.value.merchant_name = text(detail.merchant_name) || form.value.merchant_name
+    form.value.social_credit_code_id =
+      text(detail.social_credit_code_id) || form.value.social_credit_code_id
+    form.value.registered_address = text(detail.address) || form.value.registered_address
+    form.value.legal_name = text(detail.legal_name) || form.value.legal_name
+    form.value.legal_cert_id = text(detail.legal_cert_id) || form.value.legal_cert_id
+    form.value.legal_mobile = text(detail.legal_mobile) || form.value.legal_mobile
+    form.value.contact_name = text(detail.contact_name) || form.value.contact_name
+    form.value.contact_mobile = text(detail.contact_mobile) || form.value.contact_mobile
+    form.value.license_url = text(detail.license_url) || form.value.license_url
+    form.value.legal_certid_front_url =
+      text(detail.legal_certid_front_url) || form.value.legal_certid_front_url
+    form.value.legal_cert_id_back_url =
+      text(detail.legal_cert_id_back_url) || form.value.legal_cert_id_back_url
+    form.value.bank_card_front_url =
+      text(detail.bank_card_front_url) || form.value.bank_card_front_url
+    form.value.bank_account_type =
+      (text(detail.bank_account_type) as MerchantAccountType) || form.value.bank_account_type
+    form.value.bank_name = text(detail.bank_name) || form.value.bank_name
+    form.value.bank_account = text(detail.bank_account) || form.value.bank_account
+  }
+
+  async function loadCategories() {
+    try {
+      categories.value = await merchantSettlementApiClient.getMerchantCategoryList()
+    } catch {
+      categories.value = []
+    }
   }
 
   async function bootstrap() {
     loading.value = true
-    syncMerchantLoggedIn()
+    uiStep.value = 1
     try {
       baseSetting.value = await merchantSettlementApiClient.getBaseSetting()
-      if (!getMerchantSessionToken()) return
+      // 站点会员已由 auth 中间件校验；入驻接口走会员 token
+      await loadCategories()
       const detail = await merchantSettlementApiClient.getSettlementDetail()
       if (detail) applyDetailToForm(detail as Record<string, unknown>)
+      const step = await merchantSettlementApiClient.getSettlementStep()
+      if (step >= 1 && step <= 3) {
+        uiStep.value = Math.min(step, 3) as MerchantUiStep
+      }
     } catch (e: any) {
       toast.show(e?.message || t('merchantSettlement.loadFailed'))
     } finally {
@@ -89,51 +139,17 @@ export function useMerchantSettlement() {
     }
   }
 
-  async function login() {
-    if (!loginMobile.value.trim() || !loginVcode.value.trim()) {
-      toast.show(t('merchantSettlement.loginRequired'))
-      return false
-    }
-    loading.value = true
-    try {
-      await merchantSettlementApiClient.login({
-        mobile: loginMobile.value.trim(),
-        vcode: loginVcode.value.trim(),
-      })
-      syncMerchantLoggedIn()
-      await bootstrap()
-      return true
-    } catch (e: any) {
-      const key = e?.message
-      toast.show(key && key.startsWith('merchantSettlement.') ? t(key) : e?.message || t('merchantSettlement.loginFailed'))
-      return false
-    } finally {
-      loading.value = false
-    }
-  }
-
-  function logout() {
-    merchantSettlementApiClient.logout()
-    syncMerchantLoggedIn()
-    form.value = defaultForm()
-    uiStep.value = 1
-    submitted.value = false
-    auditResult.value = null
-  }
-
-  function resolveMerchantTypeId(): number {
-    if (form.value.merchant_type_id && form.value.merchant_type_id > 0) {
-      return form.value.merchant_type_id
-    }
-    const first = form.value.merchant_category_ids[0]
-    const parsed = Number(first)
-    if (Number.isFinite(parsed) && parsed > 0) return parsed
-    return 1
-  }
-
   function validateStep1(): boolean {
+    if (!form.value.merchant_type_id) {
+      toast.show(t('merchantSettlement.categoryRequired'))
+      return false
+    }
     if (!form.value.settled_type) {
       toast.show(t('merchantSettlement.settledTypeRequired'))
+      return false
+    }
+    if (!form.value.agreement_accepted) {
+      toast.show(t('merchantSettlement.agreementRequired'))
       return false
     }
     return true
@@ -142,14 +158,14 @@ export function useMerchantSettlement() {
   function validateStep2(): boolean {
     const f = form.value
     if (!f.merchant_name.trim()) {
-      toast.show(t('merchantSettlement.merchantNameRequired'))
+      toast.show(t('merchantSettlement.companyNameRequired'))
       return false
     }
     if (f.social_credit_code_id.trim().length !== 18) {
       toast.show(t('merchantSettlement.socialCreditInvalid'))
       return false
     }
-    if (!f.address.trim()) {
+    if (!f.registered_address.trim()) {
       toast.show(t('merchantSettlement.addressRequired'))
       return false
     }
@@ -161,8 +177,21 @@ export function useMerchantSettlement() {
       toast.show(t('merchantSettlement.contactRequired'))
       return false
     }
-    if (!f.license_url || !f.legal_certid_front_url || !f.legal_cert_id_back_url) {
+    if (!f.license_url) {
       toast.show(t('merchantSettlement.licenseRequired'))
+      return false
+    }
+    if (!f.legal_certid_front_url || !f.legal_cert_id_back_url) {
+      toast.show(t('merchantSettlement.idCardRequired'))
+      return false
+    }
+    if (
+      !f.bank_card_front_url ||
+      !f.bank_account_type ||
+      !f.bank_name.trim() ||
+      !f.bank_account.trim()
+    ) {
+      toast.show(t('merchantSettlement.bankRequired'))
       return false
     }
     return true
@@ -181,12 +210,26 @@ export function useMerchantSettlement() {
   }
 
   function goBack() {
-    if (uiStep.value > 1) uiStep.value -= 1
+    if (uiStep.value > 1) uiStep.value = (uiStep.value - 1) as MerchantUiStep
+  }
+
+  /** 预览页点击「提交审核」：先校验，再弹二次确认 */
+  function requestSubmit() {
+    if (!validateStep1()) {
+      uiStep.value = 1
+      return
+    }
+    if (!validateStep2()) {
+      uiStep.value = 2
+      return
+    }
+    confirmVisible.value = true
   }
 
   async function submitApplication() {
     if (!validateStep1() || !validateStep2()) {
       uiStep.value = validateStep1() ? 2 : 1
+      confirmVisible.value = false
       return
     }
     submitting.value = true
@@ -194,7 +237,7 @@ export function useMerchantSettlement() {
       const settled = form.value.settled_type as MerchantSettledType
       await merchantSettlementApiClient.saveSettlementStep(
         1,
-        merchantSettlementApiClient.buildStep1Body(settled, resolveMerchantTypeId())
+        merchantSettlementApiClient.buildStep1Body(settled, Number(form.value.merchant_type_id))
       )
       await merchantSettlementApiClient.saveSettlementStep(
         2,
@@ -211,6 +254,7 @@ export function useMerchantSettlement() {
       toast.show(e?.message || t('merchantSettlement.submitFailed'))
     } finally {
       submitting.value = false
+      confirmVisible.value = false
     }
   }
 
@@ -219,18 +263,19 @@ export function useMerchantSettlement() {
     submitting,
     uiStep,
     baseSetting,
+    categories,
     form,
     auditResult,
     submitted,
-    loginMobile,
-    loginVcode,
-    isMerchantLoggedIn,
+    confirmVisible,
+    agreementVisible,
     settledTypeOptions,
+    accountTypeOptions,
+    bankOptions,
     bootstrap,
-    login,
-    logout,
     goNext,
     goBack,
+    requestSubmit,
     submitApplication,
   }
 }

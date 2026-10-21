@@ -1,22 +1,15 @@
 /**
  * 商家入驻 HTTP 客户端（Apifox ECX-JAVA / 目录 97847741）
+ * 鉴权：走站点会员 token（页面由 auth 中间件保证已登录）
  */
 
-import {
-  clearMerchantSessionToken,
-  getMerchantSessionToken,
-  setMerchantSessionToken,
-} from '~/utils/merchantAuth'
 import type {
   IMerchantBaseSetting,
+  IMerchantCategoryOption,
   IMerchantSettlementDetail,
+  IMerchantSettlementForm,
   MerchantSettledType,
 } from '~/types/api/merchant'
-
-export interface IMerchantLoginBody {
-  mobile: string
-  vcode: string
-}
 
 export class MerchantSettlementApiClient {
   private $api: any
@@ -29,52 +22,41 @@ export class MerchantSettlementApiClient {
     return this.$api
   }
 
-  private merchantOptions(extra: Record<string, unknown> = {}) {
-    const token = getMerchantSessionToken()
-    const headers: Record<string, string> = {}
-    if (token) headers.Authorization = `Bearer ${token}`
+  private jsonOptions(extra: Record<string, unknown> = {}) {
     return {
-      skipAuth: true,
       useJson: true,
-      headers,
       ...extra,
     }
-  }
-
-  async login(body: IMerchantLoginBody): Promise<void> {
-    const res = await this.http('/wxapp/merchant/login', {
-      method: 'POST',
-      useJson: true,
-      skipAuth: true,
-      body,
-    })
-    const token =
-      (res as any)?.token ??
-      (res as any)?.data?.token ??
-      (res as any)?.access_token ??
-      (res as any)?.data?.access_token
-    if (!token) {
-      throw new Error('merchantSettlement.loginFailed')
-    }
-    setMerchantSessionToken(String(token))
-  }
-
-  logout() {
-    clearMerchantSessionToken()
   }
 
   async getBaseSetting(): Promise<IMerchantBaseSetting> {
     const res = await this.http('/wxapp/merchant/basesetting', {
       method: 'GET',
-      skipAuth: true,
+      ...this.jsonOptions(),
     })
     return ((res as any)?.data ?? res ?? {}) as IMerchantBaseSetting
+  }
+
+  /** 商户类目列表，用于第一步下拉 */
+  async getMerchantCategoryList(): Promise<IMerchantCategoryOption[]> {
+    const res = await this.http('/wxapp/merchant/type/list', {
+      method: 'GET',
+      ...this.jsonOptions(),
+    })
+    const raw: any = (res as any)?.data ?? res
+    const list: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.list) ? raw.list : []
+    return list
+      .map((item) => ({
+        id: Number(item?.id ?? item?.type_id ?? item?.merchant_type_id ?? 0),
+        name: String(item?.name ?? item?.type_name ?? item?.merchant_type_name ?? ''),
+      }))
+      .filter((item) => item.id > 0 && item.name)
   }
 
   async getSettlementStep(): Promise<number> {
     const res = await this.http('/wxapp/merchant/settlementapply/step', {
       method: 'GET',
-      ...this.merchantOptions(),
+      ...this.jsonOptions(),
     })
     const step = Number((res as any)?.data?.step ?? (res as any)?.step ?? 1)
     return Number.isFinite(step) ? step : 1
@@ -83,7 +65,7 @@ export class MerchantSettlementApiClient {
   async getSettlementDetail(): Promise<IMerchantSettlementDetail | null> {
     const res = await this.http('/wxapp/merchant/settlementapply/detail', {
       method: 'GET',
-      ...this.merchantOptions(),
+      ...this.jsonOptions(),
     })
     const data = (res as any)?.data ?? res
     if (!data || typeof data !== 'object') return null
@@ -93,7 +75,7 @@ export class MerchantSettlementApiClient {
   async saveSettlementStep(step: 1 | 2 | 3, body: Record<string, unknown>): Promise<void> {
     await this.http(`/wxapp/merchant/settlementapply/${step}`, {
       method: 'POST',
-      ...this.merchantOptions(),
+      ...this.jsonOptions(),
       body,
     })
   }
@@ -101,7 +83,7 @@ export class MerchantSettlementApiClient {
   async getAuditStatus(): Promise<Record<string, unknown>> {
     const res = await this.http('/wxapp/merchant/settlementapply/auditstatus', {
       method: 'GET',
-      ...this.merchantOptions(),
+      ...this.jsonOptions(),
     })
     return ((res as any)?.data ?? res ?? {}) as Record<string, unknown>
   }
@@ -116,14 +98,14 @@ export class MerchantSettlementApiClient {
   buildStep2Body(form: {
     merchant_name: string
     social_credit_code_id: string
-    address: string
+    registered_address: string
     legal_name: string
     legal_cert_id: string
     legal_mobile: string
     contact_name: string
     contact_mobile: string
   }) {
-    const address = form.address.trim()
+    const address = form.registered_address.trim()
     return {
       merchant_name: form.merchant_name.trim(),
       social_credit_code_id: form.social_credit_code_id.trim(),
@@ -138,21 +120,27 @@ export class MerchantSettlementApiClient {
     }
   }
 
-  buildStep3Body(form: {
-    license_url: string
-    legal_certid_front_url: string
-    legal_cert_id_back_url: string
-    bank_card_front_url: string
-  }) {
-    const body: Record<string, string> = {
+  buildStep3Body(
+    form: Pick<
+      IMerchantSettlementForm,
+      | 'license_url'
+      | 'legal_certid_front_url'
+      | 'legal_cert_id_back_url'
+      | 'bank_card_front_url'
+      | 'bank_account_type'
+      | 'bank_name'
+      | 'bank_account'
+    >
+  ) {
+    return {
       license_url: form.license_url,
       legal_certid_front_url: form.legal_certid_front_url,
       legal_cert_id_back_url: form.legal_cert_id_back_url,
+      bank_card_front_url: form.bank_card_front_url,
+      bank_account_type: form.bank_account_type,
+      bank_name: form.bank_name.trim(),
+      bank_account: form.bank_account.trim(),
     }
-    if (form.bank_card_front_url) {
-      body.bank_card_front_url = form.bank_card_front_url
-    }
-    return body
   }
 }
 
