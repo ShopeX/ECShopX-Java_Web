@@ -188,18 +188,19 @@ test('payment page submits offline voucher aligned with vshop offline-transfer',
   assert.match(paymentPageSource, /voucher_pic:\s*voucherUrls/)
   assert.match(paymentPageSource, /bank_account_id:\s*selectedBankAccountId\.value/)
   assert.match(paymentPageSource, /pay_fee:\s*resolveOrderPayFeeFen\(\)/)
-  assert.match(paymentPageSource, /if \(isBankTransferSelected\.value\) \{\s*await submitOfflineTransfer\(\)/)
+  assert.match(
+    paymentPageSource,
+    /if \(isBankTransferSelected\.value\) \{\s*await submitOfflineTransfer\(\)/
+  )
   assert.doesNotMatch(paymentPageSource, /eab46cc2\.1f6514/)
 })
 
 test('payment list passes distributor_id and supports deposit balance display', () => {
   assert.match(paymentClientSource, /distributor_id\?:\s*string \| number/)
   assert.match(paymentClientSource, /query\.distributor_id = String\(params\.distributor_id\)/)
-  assert.match(paymentComposableSource, /export function extractOrderDistributorId\(/)
-  assert.match(
-    paymentComposableSource,
-    /distributor_id:\s*distributorId/
-  )
+  assert.match(paymentComposableSource, /extractOrderDistributorId/)
+  assert.match(paymentComposableSource, /resolvePaymentListDistributorId/)
+  assert.match(paymentComposableSource, /distributor_id:\s*distributorId/)
   assert.match(paymentComposableSource, /depositApiClient\.getDepositInfo\(/)
   assert.match(paymentComposableSource, /isDepositPayType\(selectedPayType\)/)
   assert.match(paymentComposableSource, /case 'deposit':/)

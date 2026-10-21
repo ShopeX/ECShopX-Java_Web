@@ -298,7 +298,7 @@
                           v-if="order.canPay"
                           type="button"
                           class="flex h-[50px] w-auto items-center justify-center bg-[#0f0f10] px-8 text-[12px] font-medium leading-4 text-white transition-opacity hover:opacity-90"
-                          @click.stop="payNow(order.orderId)"
+                          @click.stop="payNow(order.orderId, order.distributorId)"
                         >
                           {{ t('de8076e6.747349') }}
                         </button>
@@ -608,10 +608,10 @@ function isOpeningAftersales(orderId: string) {
 function handleMobileAction(action: MobileOrderAction, order: any) {
   switch (action) {
     case 'pay':
-      payNow(order.orderId)
+      payNow(order.orderId, order.distributorId)
       break
     case 'changeOffline':
-      changeOfflineVoucher(order.orderId)
+      changeOfflineVoucher(order.orderId, order.distributorId)
       break
     case 'confirmReceipt':
       confirmReceipt(order.orderId)

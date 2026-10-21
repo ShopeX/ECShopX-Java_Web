@@ -820,6 +820,7 @@ export function useCheckout() {
     addRecommendationToCheckout,
     removeRecommendationFromCheckout,
     createOrder,
+    resolveCheckoutDistributorId,
   }
 }
 
