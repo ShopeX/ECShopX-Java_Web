@@ -204,7 +204,7 @@ function submitPaymentForm(payment: string, target: '_self' | '_blank' = '_self'
 
   form.setAttribute('target', target)
   document.body.appendChild(container)
-  ;(form as HTMLFormElement).submit()
+    ; (form as HTMLFormElement).submit()
   window.setTimeout(() => {
     if (container.parentNode) {
       container.parentNode.removeChild(container)
@@ -311,8 +311,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   const isExternalWaiting = ref(false)
   /** 储值余额（分）；null 表示尚未拉取 */
   const depositBalanceFen = ref<number | null>(null)
-  /** F-023：当前店铺不支持储值支付时的提示 */
-  const showDepositUnsupportedTip = ref(false)
   /** 防止 Strict Mode / 路由抖动导致 bootstrap 并发重复请求 */
   let bootstrapSeq = 0
 
@@ -420,7 +418,7 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
 
   /**
    * F-023 / pay-eligibility：结算前判定当前门店是否可用储值支付。
-   * eligible=false 时隐藏 deposit，并展示不可用提示。
+   * eligible=false 时隐藏 deposit。
    */
   async function applyDepositPayEligibility(distributorId: string) {
     try {
@@ -454,7 +452,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     if (!orderIdValue.value) return
     loadingMethods.value = true
     error.value = null
-    showDepositUnsupportedTip.value = false
     try {
       const runtime = getPaymentClientRuntime()
       const distributorId = resolvePaymentListDistributorId()
@@ -473,16 +470,11 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       }))
 
       if (!isRechargeOrder) {
-        const hadDeposit = paymentMethods.value.some((item) =>
-          isDepositPayType(item.code ?? item.pay_type_code)
-        )
         const eligibility = await applyDepositPayEligibility(distributorId)
         if (eligibility && !eligibility.eligible) {
           paymentMethods.value = paymentMethods.value.filter(
             (item) => !isDepositPayType(item.code ?? item.pay_type_code)
           )
-          // 列表曾含 deposit 且门店不可用 → 展示店铺范围提示（开关关闭时列表本身无 deposit）
-          showDepositUnsupportedTip.value = hadDeposit && distributorId !== '0'
         }
       }
 
@@ -495,7 +487,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       )
       if (hasDeposit) {
         await loadDepositBalance()
-        showDepositUnsupportedTip.value = false
       } else {
         depositBalanceFen.value = null
       }
@@ -575,7 +566,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     isExternalWaiting.value = false
     externalPayUrl.value = ''
     depositBalanceFen.value = null
-    showDepositUnsupportedTip.value = false
     stopPolling()
   }
 
@@ -855,7 +845,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     isDepositInsufficient,
     depositBalanceFen,
     depositBalanceFormatted,
-    showDepositUnsupportedTip,
     orderAmountDisplay,
     orderAmountFormatted,
     remainingTimeText,
