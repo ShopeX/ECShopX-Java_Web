@@ -156,11 +156,8 @@
                   :selection="form.main_category_selection"
                   :selected-label="selectedCategoryLabel"
                   :empty-text="t('merchantSettlement.categoryEmpty')"
-                  :no-level3-text="t('merchantSettlement.categoryNoLevel3')"
-                  :partial-text="t('merchantSettlement.categoryPartial')"
                   :selected-prefix="t('merchantSettlement.categorySelectedPrefix')"
-                  @toggle-level2="toggleLevel2"
-                  @toggle-level3="toggleLevel3"
+                  @update:selection="setMainCategorySelection"
                 />
                 <p v-else class="text-[12px] leading-4 text-[#8f99aa]">
                   {{ t('merchantSettlement.categoryEmpty') }}
@@ -586,8 +583,7 @@ const {
   sendLoginCode,
   login,
   logout,
-  toggleLevel2,
-  toggleLevel3,
+  setMainCategorySelection,
   goNext,
   goBack,
   requestSubmit,

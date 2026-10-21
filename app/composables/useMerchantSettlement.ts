@@ -1,10 +1,6 @@
 import { merchantSettlementApiClient } from '~/infrastructure/http/clients/MerchantSettlementApiClient'
 import { getMerchantSessionToken } from '~/utils/merchantAuth'
-import {
-  formatSelectedCategoryLabels,
-  toggleLevel2Selection,
-  toggleLevel3Selection,
-} from '~/utils/merchantMainCategory'
+import { formatSelectedCategoryLabels } from '~/utils/merchantMainCategory'
 import type {
   IMerchantBaseSetting,
   IMerchantCategoryNode,
@@ -180,18 +176,8 @@ export function useMerchantSettlement() {
       text(detail.bank_account) || text(detail.card_id_mask) || form.value.bank_account
   }
 
-  function toggleLevel2(node: IMerchantCategoryNode) {
-    form.value.main_category_selection = toggleLevel2Selection(
-      form.value.main_category_selection,
-      node
-    )
-  }
-
-  function toggleLevel3(node: IMerchantCategoryNode) {
-    form.value.main_category_selection = toggleLevel3Selection(
-      form.value.main_category_selection,
-      node
-    )
+  function setMainCategorySelection(selection: IMerchantSettlementForm['main_category_selection']) {
+    form.value.main_category_selection = selection
   }
 
   async function loadCategories() {
@@ -458,8 +444,7 @@ export function useMerchantSettlement() {
     sendLoginCode,
     login,
     logout,
-    toggleLevel2,
-    toggleLevel3,
+    setMainCategorySelection,
     goNext,
     goBack,
     requestSubmit,

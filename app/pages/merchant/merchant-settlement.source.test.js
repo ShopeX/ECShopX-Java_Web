@@ -70,22 +70,39 @@ test('merchant client uses separate merchant token and settlement apply paths', 
   assert.match(merchantAuthSource, /merchant_settlement_token/)
 })
 
-test('merchant page uses cascader for level 2/3 management categories', () => {
+test('merchant certificate upload uses merchant espier token endpoint', () => {
+  const uploadClientSource = readFileSync(
+    path.resolve(cwd, 'app/infrastructure/http/clients/UploadApiClient.ts'),
+    'utf8'
+  )
+  const imageUploadSource = readFileSync(
+    path.resolve(cwd, 'app/pages/merchant/components/MerchantImageUpload.vue'),
+    'utf8'
+  )
+  assert.match(uploadClientSource, /\/wxapp\/merchant\/espier\/image_upload_token/)
+  assert.match(uploadClientSource, /authMode === 'merchant'/)
+  assert.match(uploadClientSource, /getMerchantSessionToken/)
+  assert.match(imageUploadSource, /authMode:\s*['"]merchant['"]/)
+})
+
+test('merchant page uses UTree for level 2/3 management categories', () => {
   assert.match(pageSource, /MerchantCategoryCascader/)
-  assert.match(pageSource, /toggleLevel2/)
-  assert.match(pageSource, /toggleLevel3/)
+  assert.match(pageSource, /setMainCategorySelection/)
+  assert.match(pageSource, /update:selection/)
   assert.match(composableSource, /main_category_selection/)
-  assert.match(composableSource, /toggleLevel2Selection/)
+  assert.match(composableSource, /setMainCategorySelection/)
   assert.match(clientSource, /getMerchantCategoryTree/)
 })
 
-test('merchant category cascader component exists', () => {
+test('merchant category tree uses Nuxt UI UTree with propagate select', () => {
   const cascaderSource = readFileSync(
     path.resolve(cwd, 'app/pages/merchant/components/MerchantCategoryCascader.vue'),
     'utf8'
   )
-  assert.match(cascaderSource, /toggle-level2/)
-  assert.match(cascaderSource, /toggle-level3/)
+  assert.match(cascaderSource, /UTree/)
+  assert.match(cascaderSource, /propagate-select/)
+  assert.match(cascaderSource, /bubble-select/)
+  assert.match(cascaderSource, /selectionFromTreeItems/)
 })
 
 test('composable submits steps 1 through 3 sequentially', () => {
