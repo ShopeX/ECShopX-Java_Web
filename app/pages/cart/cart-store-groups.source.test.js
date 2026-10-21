@@ -15,11 +15,21 @@ const transformerSource = readFileSync(
   path.resolve(process.cwd(), 'app/infrastructure/transformers/cartTransformer.ts'),
   'utf8'
 )
+const storeHeaderSource = readFileSync(
+  path.resolve(process.cwd(), 'app/components/BCMiniCart/BCMiniCartStoreHeader.vue'),
+  'utf8'
+)
 
 test('cart page renders store groups with store header', () => {
   assert.match(cartPageSource, /cartStoreGroupsUI/)
   assert.match(cartPageSource, /BCMiniCartStoreHeader/)
   assert.match(cartPageSource, /v-for="group in cartStoreGroupsUI"/)
+})
+
+test('mini cart store header uses IconPark application icon fallback', () => {
+  assert.match(storeHeaderSource, /i-icon-park-outline:application/)
+  assert.doesNotMatch(storeHeaderSource, /building-storefront/)
+  assert.match(storeHeaderSource, /gap-\[10px\]/)
 })
 
 test('cart store enriches line items with group shop fields', () => {
