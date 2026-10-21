@@ -9,17 +9,30 @@ export interface IMerchantBaseSetting {
   content?: string
 }
 
-/** 商户类目选项（对应后端 merchant_type_id） */
-export interface IMerchantCategoryOption {
-  id: number
-  name: string
+/** 入驻 Step1：用户点选的 2/3 级管理分类 */
+export interface IMerchantMainCategorySelection {
+  category_id: number
+  level: 2 | 3
+  name?: string
+  parent_id?: number
+  path?: string
+}
+
+/** 管理分类树节点（GET /wxapp/goods/category） */
+export interface IMerchantCategoryNode {
+  category_id: number
+  category_name: string
+  category_level: number
+  parent_id?: number
+  path?: string
+  children?: IMerchantCategoryNode[]
 }
 
 export interface IMerchantSettlementForm {
   /** 商户类型：企业 / 个体户 */
   settled_type: MerchantSettledType | ''
-  /** 商户类目（后端 merchant_type_id） */
-  merchant_type_id: number | null
+  /** 商户类目：管理分类 2/3 级多选 */
+  main_category_selection: IMerchantMainCategorySelection[]
   /** 企业营业执照公司名称 */
   merchant_name: string
   /** 营业执照统一社会信用代码 */
@@ -56,9 +69,9 @@ export interface IMerchantSettlementForm {
 
 export interface IMerchantSettlementDetail {
   id?: number
-  merchant_type_id?: number
-  merchant_type_name?: string
   settled_type?: string
+  main_category_selection?: IMerchantMainCategorySelection[]
+  main_category_names?: string[]
   merchant_name?: string
   address?: string
   legal_name?: string

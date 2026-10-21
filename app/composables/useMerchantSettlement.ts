@@ -1,15 +1,23 @@
 import { merchantSettlementApiClient } from '~/infrastructure/http/clients/MerchantSettlementApiClient'
+import { getMerchantSessionToken } from '~/utils/merchantAuth'
+import {
+  formatSelectedCategoryLabels,
+  toggleLevel2Selection,
+  toggleLevel3Selection,
+} from '~/utils/merchantMainCategory'
 import type {
   IMerchantBaseSetting,
-  IMerchantCategoryOption,
+  IMerchantCategoryNode,
   IMerchantSettlementForm,
   MerchantAccountType,
   MerchantSettledType,
 } from '~/types/api/merchant'
 
+const MERCHANT_SMS_TYPE = 'merchant_login'
+
 const defaultForm = (): IMerchantSettlementForm => ({
   settled_type: '',
-  merchant_type_id: null,
+  main_category_selection: [],
   merchant_name: '',
   social_credit_code_id: '',
   registered_address: '',
@@ -33,17 +41,53 @@ export type MerchantUiStep = 1 | 2 | 3
 export function useMerchantSettlement() {
   const { t } = useI18n()
   const toast = useToastMessage()
+  const {
+    captcha,
+    captchaLoading,
+    getCaptcha,
+    refreshCaptcha,
+    error: captchaError,
+    clearError: clearCaptchaError,
+  } = useAuth()
+  const {
+    countdown,
+    isSending,
+    canSend,
+    sendCode: sendSmsCode,
+    error: smsError,
+    clearError: clearSmsError,
+  } = useSmsCode()
 
   const loading = ref(false)
   const submitting = ref(false)
   const uiStep = ref<MerchantUiStep>(1)
   const baseSetting = ref<IMerchantBaseSetting | null>(null)
-  const categories = ref<IMerchantCategoryOption[]>([])
+  const categoryTree = ref<IMerchantCategoryNode[]>([])
+  const categoryNameFallback = ref<string[]>([])
   const form = ref<IMerchantSettlementForm>(defaultForm())
   const auditResult = ref<Record<string, unknown> | null>(null)
   const submitted = ref(false)
   const confirmVisible = ref(false)
   const agreementVisible = ref(false)
+
+  const selectedCategoryLabel = computed(() =>
+    formatSelectedCategoryLabels(
+      form.value.main_category_selection,
+      categoryTree.value,
+      categoryNameFallback.value
+    )
+  )
+
+  const loginMobile = ref('')
+  const loginCaptcha = ref('')
+  const loginVcode = ref('')
+  const merchantLoggedIn = ref(false)
+
+  const isMerchantLoggedIn = computed(() => merchantLoggedIn.value)
+
+  function syncMerchantLoggedIn() {
+    merchantLoggedIn.value = Boolean(getMerchantSessionToken())
+  }
 
   const settledTypeOptions = computed(() => {
     const allowed = baseSetting.value?.settled_type ?? ['enterprise', 'soletrader']
@@ -85,15 +129,38 @@ export function useMerchantSettlement() {
     const text = (value: unknown) => (value == null ? '' : String(value))
     if (detail.settled_type)
       form.value.settled_type = text(detail.settled_type) as MerchantSettledType
-    if (detail.merchant_type_id != null) {
-      const id = Number(detail.merchant_type_id)
-      if (Number.isFinite(id) && id > 0) form.value.merchant_type_id = id
+    const selection = detail.main_category_selection
+    if (Array.isArray(selection)) {
+      form.value.main_category_selection = selection
+        .map((item) => {
+          if (!item || typeof item !== 'object') return null
+          const row = item as Record<string, unknown>
+          const categoryId = Number(row.category_id)
+          const level = Number(row.level)
+          if (!Number.isFinite(categoryId) || categoryId <= 0) return null
+          if (level !== 2 && level !== 3) return null
+          return {
+            category_id: categoryId,
+            level: level as 2 | 3,
+            name: row.name != null ? String(row.name) : undefined,
+          }
+        })
+        .filter(Boolean) as IMerchantSettlementForm['main_category_selection']
+    }
+    if (Array.isArray(detail.main_category_names)) {
+      categoryNameFallback.value = detail.main_category_names.map((name) => String(name || ''))
     }
     form.value.merchant_name = text(detail.merchant_name) || form.value.merchant_name
     form.value.social_credit_code_id =
       text(detail.social_credit_code_id) || form.value.social_credit_code_id
-    form.value.registered_address = text(detail.address) || form.value.registered_address
-    form.value.legal_name = text(detail.legal_name) || form.value.legal_name
+    form.value.registered_address =
+      text(detail.license_registered_address) ||
+      text(detail.address) ||
+      form.value.registered_address
+    form.value.legal_name =
+      text(detail.license_legal_representative) ||
+      text(detail.legal_name) ||
+      form.value.legal_name
     form.value.legal_cert_id = text(detail.legal_cert_id) || form.value.legal_cert_id
     form.value.legal_mobile = text(detail.legal_mobile) || form.value.legal_mobile
     form.value.contact_name = text(detail.contact_name) || form.value.contact_name
@@ -106,25 +173,50 @@ export function useMerchantSettlement() {
     form.value.bank_card_front_url =
       text(detail.bank_card_front_url) || form.value.bank_card_front_url
     form.value.bank_account_type =
-      (text(detail.bank_account_type) as MerchantAccountType) || form.value.bank_account_type
+      (text(detail.bank_account_type || detail.bank_acct_type) as MerchantAccountType) ||
+      form.value.bank_account_type
     form.value.bank_name = text(detail.bank_name) || form.value.bank_name
-    form.value.bank_account = text(detail.bank_account) || form.value.bank_account
+    form.value.bank_account =
+      text(detail.bank_account) || text(detail.card_id_mask) || form.value.bank_account
+  }
+
+  function toggleLevel2(node: IMerchantCategoryNode) {
+    form.value.main_category_selection = toggleLevel2Selection(
+      form.value.main_category_selection,
+      node
+    )
+  }
+
+  function toggleLevel3(node: IMerchantCategoryNode) {
+    form.value.main_category_selection = toggleLevel3Selection(
+      form.value.main_category_selection,
+      node
+    )
   }
 
   async function loadCategories() {
     try {
-      categories.value = await merchantSettlementApiClient.getMerchantCategoryList()
+      categoryTree.value = await merchantSettlementApiClient.getMerchantCategoryTree()
     } catch {
-      categories.value = []
+      categoryTree.value = []
     }
+  }
+
+  async function refreshMerchantCaptcha() {
+    loginCaptcha.value = ''
+    await refreshCaptcha(MERCHANT_SMS_TYPE, 'member')
   }
 
   async function bootstrap() {
     loading.value = true
+    syncMerchantLoggedIn()
     uiStep.value = 1
     try {
       baseSetting.value = await merchantSettlementApiClient.getBaseSetting()
-      // 站点会员已由 auth 中间件校验；入驻接口走会员 token
+      if (!getMerchantSessionToken()) {
+        await getCaptcha(MERCHANT_SMS_TYPE, 'member')
+        return
+      }
       await loadCategories()
       const detail = await merchantSettlementApiClient.getSettlementDetail()
       if (detail) applyDetailToForm(detail as Record<string, unknown>)
@@ -139,8 +231,87 @@ export function useMerchantSettlement() {
     }
   }
 
+  async function sendLoginCode() {
+    clearSmsError()
+    clearCaptchaError()
+    const mobile = loginMobile.value.trim()
+    if (!mobile) {
+      toast.show(t('merchantSettlement.mobilePlaceholder'))
+      return false
+    }
+    if (!/^1[3-9]\d{9}$/.test(mobile)) {
+      toast.show(t('merchantSettlement.mobileInvalid'))
+      return false
+    }
+    if (!captcha.value) {
+      const ok = await getCaptcha(MERCHANT_SMS_TYPE, 'member')
+      if (!ok) {
+        toast.show(captchaError.value || t('merchantSettlement.captchaFailed'))
+        return false
+      }
+    }
+    if (!loginCaptcha.value.trim()) {
+      toast.show(t('merchantSettlement.captchaRequired'))
+      return false
+    }
+    const success = await sendSmsCode(
+      mobile,
+      loginCaptcha.value.trim(),
+      captcha.value?.imageToken || '',
+      MERCHANT_SMS_TYPE
+    )
+    if (!success) {
+      toast.show(smsError.value || t('merchantSettlement.sendCodeFailed'))
+      await refreshMerchantCaptcha()
+      return false
+    }
+    toast.show(t('merchantSettlement.sendCodeSuccess'))
+    return true
+  }
+
+  async function login() {
+    if (!loginMobile.value.trim() || !loginVcode.value.trim()) {
+      toast.show(t('merchantSettlement.loginRequired'))
+      return false
+    }
+    loading.value = true
+    try {
+      await merchantSettlementApiClient.login({
+        mobile: loginMobile.value.trim(),
+        vcode: loginVcode.value.trim(),
+      })
+      syncMerchantLoggedIn()
+      await bootstrap()
+      return true
+    } catch (e: any) {
+      const key = e?.message
+      toast.show(
+        key && key.startsWith('merchantSettlement.')
+          ? t(key)
+          : e?.message || t('merchantSettlement.loginFailed')
+      )
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function logout() {
+    merchantSettlementApiClient.logout()
+    syncMerchantLoggedIn()
+    form.value = defaultForm()
+    categoryTree.value = []
+    categoryNameFallback.value = []
+    uiStep.value = 1
+    submitted.value = false
+    auditResult.value = null
+    loginVcode.value = ''
+    loginCaptcha.value = ''
+    void getCaptcha(MERCHANT_SMS_TYPE, 'member')
+  }
+
   function validateStep1(): boolean {
-    if (!form.value.merchant_type_id) {
+    if (!form.value.main_category_selection.length) {
       toast.show(t('merchantSettlement.categoryRequired'))
       return false
     }
@@ -237,7 +408,7 @@ export function useMerchantSettlement() {
       const settled = form.value.settled_type as MerchantSettledType
       await merchantSettlementApiClient.saveSettlementStep(
         1,
-        merchantSettlementApiClient.buildStep1Body(settled, Number(form.value.merchant_type_id))
+        merchantSettlementApiClient.buildStep1Body(settled, form.value.main_category_selection)
       )
       await merchantSettlementApiClient.saveSettlementStep(
         2,
@@ -263,16 +434,32 @@ export function useMerchantSettlement() {
     submitting,
     uiStep,
     baseSetting,
-    categories,
+    categoryTree,
+    selectedCategoryLabel,
     form,
     auditResult,
     submitted,
     confirmVisible,
     agreementVisible,
+    loginMobile,
+    loginCaptcha,
+    loginVcode,
+    isMerchantLoggedIn,
+    captcha,
+    captchaLoading,
+    countdown,
+    isSending,
+    canSend,
     settledTypeOptions,
     accountTypeOptions,
     bankOptions,
     bootstrap,
+    refreshMerchantCaptcha,
+    sendLoginCode,
+    login,
+    logout,
+    toggleLevel2,
+    toggleLevel3,
     goNext,
     goBack,
     requestSubmit,
