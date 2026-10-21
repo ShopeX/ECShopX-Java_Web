@@ -472,9 +472,18 @@ export class OrderTransformer {
       status === 'pending_payment' && offlinePayCheckStatus === '0'
     const isOfflineRejected = status === 'pending_payment' && offlinePayCheckStatus === '2'
 
+    const distributorId = String(
+      apiOrder.distributor_id ??
+        apiOrder.shop_id ??
+        apiOrder.team_id ??
+        apiOrder.distributorId ??
+        '0'
+    )
+
     return {
       orderId,
       orderTime,
+      distributorId,
       storeName: apiOrder.distributor_name || apiOrder.store_name || apiOrder.shop_name || '',
       payStatus,
       isPaid,

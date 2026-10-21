@@ -748,6 +748,7 @@ const {
   checkoutRecommendationMainItemIds,
   removingRecommendationItemId,
   createOrder,
+  resolveCheckoutDistributorId,
 } = useCheckout()
 
 const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
@@ -846,7 +847,11 @@ function isDoumenIntlPaymentMethod(method: { code?: string; id?: string; pay_typ
 
 async function loadCheckoutPaymentMethods() {
   try {
-    const response = await paymentApiClient.getPaymentMethodList({ platform: getPaymentPlatform() })
+    const distributorId = resolveCheckoutDistributorId()
+    const response = await paymentApiClient.getPaymentMethodList({
+      platform: getPaymentPlatform(),
+      ...(distributorId !== '0' ? { distributor_id: distributorId } : {}),
+    })
     const list = Array.isArray(response) ? response : (response?.data ?? [])
     return Array.isArray(list) ? list : []
   } catch {
@@ -1051,7 +1056,16 @@ async function handleSubmit() {
       return
     }
 
-    router.replace(localePath({ path: '/payment', query: { orderId: result.orderId } }))
+    const checkoutDistributorId = resolveCheckoutDistributorId()
+    router.replace(
+      localePath({
+        path: '/payment',
+        query: {
+          orderId: result.orderId,
+          ...(checkoutDistributorId !== '0' ? { distributor_id: checkoutDistributorId } : {}),
+        },
+      })
+    )
   }
 }
 </script>
