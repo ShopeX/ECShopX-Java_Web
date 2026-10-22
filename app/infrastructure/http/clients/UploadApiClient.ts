@@ -2,14 +2,11 @@
  * 图片上传客户端
  *
  * 对齐 vshop `src/utils/upload.js`：
- * 1) GET image_upload_token（商场 / 入驻路径可分，鉴权统一走商场会员 Bearer）
+ * 1) GET /wxapp/espier/image_upload_token（商场通用，含商家入驻证件）
  * 2) 按 driver（oss / local / qiniu / aws / cosv5）直传
  *
  * 当前 demo 为 OSS 时，禁止直接调 uploadlocal（会落到 OssUploadTokenService::uploadeImage 报错）。
  */
-
-/** 上传接口路径：商场通用 vs 入驻专用（鉴权均为商场会员 token） */
-export type UploadAuthMode = 'member' | 'merchant'
 
 export interface IUploadImageParams {
   file: File | Blob
@@ -17,11 +14,6 @@ export interface IUploadImageParams {
   filetype?: 'image' | 'videos' | string
   group?: string
   newfilename?: string
-  /**
-   * member：`/wxapp/espier/...`
-   * merchant：`/wxapp/merchant/espier/...`（入驻证件；Bearer 与商场一致）
-   */
-  authMode?: UploadAuthMode
 }
 
 export interface IUploadImageResult {
@@ -71,19 +63,10 @@ export class UploadApiClient {
   }
 
   /**
-   * GET 上传凭证（http 插件自动带商场会员 Bearer）
-   * - member：`/wxapp/espier/image_upload_token`
-   * - merchant：`/wxapp/merchant/espier/image_upload_token`
+   * GET /wxapp/espier/image_upload_token（商场会员 Bearer 由 http 插件附加）
    */
-  async getUploadToken(
-    filetype: string = 'image',
-    authMode: UploadAuthMode = 'member'
-  ): Promise<IUploadTokenResponse> {
-    const path =
-      authMode === 'merchant'
-        ? '/wxapp/merchant/espier/image_upload_token'
-        : '/wxapp/espier/image_upload_token'
-    return this.http(path, {
+  async getUploadToken(filetype: string = 'image'): Promise<IUploadTokenResponse> {
+    return this.http('/wxapp/espier/image_upload_token', {
       method: 'GET',
       query: { filetype },
     })
@@ -95,8 +78,7 @@ export class UploadApiClient {
   async uploadImage(params: IUploadImageParams): Promise<IUploadImageResult> {
     const filetype = normalizeUploadFiletype(params.filetype)
     const filename = resolveFilename(params.file, params.newfilename)
-    const authMode = params.authMode || 'member'
-    const tokenRes = await this.getUploadToken(filetype, authMode)
+    const tokenRes = await this.getUploadToken(filetype)
     const driver = String(tokenRes?.driver || 'local').toLowerCase()
     const tokenPayload = {
       ...(tokenRes?.token || tokenRes || {}),
@@ -112,15 +94,10 @@ export class UploadApiClient {
         return this.uploadToAws(params.file, filename, tokenPayload)
       case 'local':
       default:
-        return this.uploadToLocal(
-          params.file,
-          filename,
-          {
-            ...tokenPayload,
-            group: params.group,
-          },
-          authMode
-        )
+        return this.uploadToLocal(params.file, filename, {
+          ...tokenPayload,
+          group: params.group,
+        })
     }
   }
 
@@ -222,8 +199,7 @@ export class UploadApiClient {
   private async uploadToLocal(
     file: File | Blob,
     filename: string,
-    token: Record<string, any>,
-    authMode: UploadAuthMode = 'member'
+    token: Record<string, any>
   ): Promise<IUploadImageResult> {
     const formData = new FormData()
     formData.append('images', file, filename)
@@ -232,11 +208,7 @@ export class UploadApiClient {
     formData.append('group', token.group || 'aftersales')
     formData.append('newfilename', filename)
 
-    const uploadPath =
-      authMode === 'merchant'
-        ? '/wxapp/merchant/espier/uploadlocal'
-        : '/wxapp/espier/uploadlocal'
-    const response = await this.http(uploadPath, {
+    const response = await this.http('/wxapp/espier/uploadlocal', {
       method: 'POST',
       body: formData,
     })

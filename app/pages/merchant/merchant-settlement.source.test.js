@@ -68,7 +68,7 @@ test('merchant client uses mall member auth for settlement apply paths', () => {
   assert.doesNotMatch(clientSource, /merchant_settlement_token/)
 })
 
-test('merchant certificate upload uses merchant espier path with mall member token', () => {
+test('merchant certificate upload uses mall espier upload endpoints', () => {
   const uploadClientSource = readFileSync(
     path.resolve(cwd, 'app/infrastructure/http/clients/UploadApiClient.ts'),
     'utf8'
@@ -77,11 +77,11 @@ test('merchant certificate upload uses merchant espier path with mall member tok
     path.resolve(cwd, 'app/pages/merchant/components/MerchantImageUpload.vue'),
     'utf8'
   )
-  assert.match(uploadClientSource, /\/wxapp\/merchant\/espier\/image_upload_token/)
-  assert.match(uploadClientSource, /authMode === 'merchant'/)
-  assert.doesNotMatch(uploadClientSource, /getMerchantSessionToken/)
-  assert.doesNotMatch(uploadClientSource, /skipAuth:\s*true/)
-  assert.match(imageUploadSource, /authMode:\s*['"]merchant['"]/)
+  assert.match(uploadClientSource, /\/wxapp\/espier\/image_upload_token/)
+  assert.match(uploadClientSource, /\/wxapp\/espier\/uploadlocal/)
+  assert.doesNotMatch(uploadClientSource, /\/wxapp\/merchant\/espier\//)
+  assert.doesNotMatch(imageUploadSource, /authMode/)
+  assert.match(imageUploadSource, /uploadApiClient\.uploadImage/)
 })
 
 test('merchant page uses UTree for level 2/3 management categories', () => {

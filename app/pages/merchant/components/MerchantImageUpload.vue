@@ -126,11 +126,7 @@ async function onPick(event: Event) {
   if (!file) return
   uploading.value = true
   try {
-    const result = await uploadApiClient.uploadImage({
-      file,
-      group: 'merchant',
-      authMode: 'merchant',
-    })
+    const result = await uploadApiClient.uploadImage({ file, group: 'merchant' })
     emit('update:modelValue', result.url)
   } catch (error: any) {
     toast.show(error?.message || t('merchantSettlement.uploadFailed'))
