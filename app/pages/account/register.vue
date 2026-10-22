@@ -352,6 +352,21 @@ const router = useRouter()
 const localePath = useLocalePath()
 const { t } = useI18n()
 const { loginBackgroundUrl } = await useMallGlobalSetting()
+
+function getSafeRedirectPath() {
+  const redirect = router.currentRoute.value.query.redirect
+  if (typeof redirect !== 'string') return ''
+  if (redirect.startsWith('/') && !redirect.startsWith('//')) return redirect
+  return ''
+}
+
+function goToLoginWithRedirect() {
+  const redirect = getSafeRedirectPath()
+  router.push({
+    path: localePath('/account/login'),
+    ...(redirect ? { query: { redirect } } : {}),
+  })
+}
 const {
   captcha,
   captchaLoading,
@@ -525,9 +540,9 @@ async function completeRegister(params: { mobile?: string; password: string; vco
 
     successMessage.value = t('5a21f3db.d3f909')
 
-    // 延迟跳转到登录页
+    // 延迟跳转到登录页（保留 redirect，便于入驻等受保护页回跳）
     setTimeout(() => {
-      router.push(localePath('/account/login'))
+      goToLoginWithRedirect()
     }, 1500)
   } catch (err: any) {
     error.value = err.message || t('5a21f3db.bd5372')
@@ -552,9 +567,9 @@ async function completeEmailRegister(params: {
 
     successMessage.value = t('5a21f3db.d3f909')
 
-    // 延迟跳转到登录页
+    // 延迟跳转到登录页（保留 redirect，便于入驻等受保护页回跳）
     setTimeout(() => {
-      router.push(localePath('/account/login'))
+      goToLoginWithRedirect()
     }, 1500)
   } catch (err: any) {
     error.value = err.message || t('5a21f3db.bd5372')
@@ -648,7 +663,7 @@ async function handleEmailRegister() {
  * 前往登录页面
  */
 function goToLogin() {
-  router.push(localePath('/account/login'))
+  goToLoginWithRedirect()
 }
 
 /**

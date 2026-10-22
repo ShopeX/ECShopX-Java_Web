@@ -208,7 +208,6 @@ import { loadDepositAvailability } from '~/composables/useMemberDeposit'
 import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
 import { useMemberPoint } from '~/composables/useMemberPoint'
 import { useUserCoupons } from '~/composables/useUserCoupons'
-
 definePageMeta({ layout: 'default' })
 
 const router = useRouter()
