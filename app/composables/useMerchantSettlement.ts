@@ -1,5 +1,4 @@
 import { merchantSettlementApiClient } from '~/infrastructure/http/clients/MerchantSettlementApiClient'
-import { getMerchantSessionToken } from '~/utils/merchantAuth'
 import { formatSelectedCategoryLabels } from '~/utils/merchantMainCategory'
 import type {
   IMerchantBaseSetting,
@@ -8,8 +7,6 @@ import type {
   MerchantAccountType,
   MerchantSettledType,
 } from '~/types/api/merchant'
-
-const MERCHANT_SMS_TYPE = 'merchant_login'
 
 const defaultForm = (): IMerchantSettlementForm => ({
   settled_type: '',
@@ -37,22 +34,6 @@ export type MerchantUiStep = 1 | 2 | 3
 export function useMerchantSettlement() {
   const { t } = useI18n()
   const toast = useToastMessage()
-  const {
-    captcha,
-    captchaLoading,
-    getCaptcha,
-    refreshCaptcha,
-    error: captchaError,
-    clearError: clearCaptchaError,
-  } = useAuth()
-  const {
-    countdown,
-    isSending,
-    canSend,
-    sendCode: sendSmsCode,
-    error: smsError,
-    clearError: clearSmsError,
-  } = useSmsCode()
 
   const loading = ref(false)
   const submitting = ref(false)
@@ -73,17 +54,6 @@ export function useMerchantSettlement() {
       categoryNameFallback.value
     )
   )
-
-  const loginMobile = ref('')
-  const loginCaptcha = ref('')
-  const loginVcode = ref('')
-  const merchantLoggedIn = ref(false)
-
-  const isMerchantLoggedIn = computed(() => merchantLoggedIn.value)
-
-  function syncMerchantLoggedIn() {
-    merchantLoggedIn.value = Boolean(getMerchantSessionToken())
-  }
 
   const settledTypeOptions = computed(() => {
     const allowed = baseSetting.value?.settled_type ?? ['enterprise', 'soletrader']
@@ -188,21 +158,11 @@ export function useMerchantSettlement() {
     }
   }
 
-  async function refreshMerchantCaptcha() {
-    loginCaptcha.value = ''
-    await refreshCaptcha(MERCHANT_SMS_TYPE, 'member')
-  }
-
   async function bootstrap() {
     loading.value = true
-    syncMerchantLoggedIn()
     uiStep.value = 1
     try {
       baseSetting.value = await merchantSettlementApiClient.getBaseSetting()
-      if (!getMerchantSessionToken()) {
-        await getCaptcha(MERCHANT_SMS_TYPE, 'member')
-        return
-      }
       await loadCategories()
       const detail = await merchantSettlementApiClient.getSettlementDetail()
       if (detail) applyDetailToForm(detail as Record<string, unknown>)
@@ -215,85 +175,6 @@ export function useMerchantSettlement() {
     } finally {
       loading.value = false
     }
-  }
-
-  async function sendLoginCode() {
-    clearSmsError()
-    clearCaptchaError()
-    const mobile = loginMobile.value.trim()
-    if (!mobile) {
-      toast.show(t('merchantSettlement.mobilePlaceholder'))
-      return false
-    }
-    if (!/^1[3-9]\d{9}$/.test(mobile)) {
-      toast.show(t('merchantSettlement.mobileInvalid'))
-      return false
-    }
-    if (!captcha.value) {
-      const ok = await getCaptcha(MERCHANT_SMS_TYPE, 'member')
-      if (!ok) {
-        toast.show(captchaError.value || t('merchantSettlement.captchaFailed'))
-        return false
-      }
-    }
-    if (!loginCaptcha.value.trim()) {
-      toast.show(t('merchantSettlement.captchaRequired'))
-      return false
-    }
-    const success = await sendSmsCode(
-      mobile,
-      loginCaptcha.value.trim(),
-      captcha.value?.imageToken || '',
-      MERCHANT_SMS_TYPE
-    )
-    if (!success) {
-      toast.show(smsError.value || t('merchantSettlement.sendCodeFailed'))
-      await refreshMerchantCaptcha()
-      return false
-    }
-    toast.show(t('merchantSettlement.sendCodeSuccess'))
-    return true
-  }
-
-  async function login() {
-    if (!loginMobile.value.trim() || !loginVcode.value.trim()) {
-      toast.show(t('merchantSettlement.loginRequired'))
-      return false
-    }
-    loading.value = true
-    try {
-      await merchantSettlementApiClient.login({
-        mobile: loginMobile.value.trim(),
-        vcode: loginVcode.value.trim(),
-      })
-      syncMerchantLoggedIn()
-      await bootstrap()
-      return true
-    } catch (e: any) {
-      const key = e?.message
-      toast.show(
-        key && key.startsWith('merchantSettlement.')
-          ? t(key)
-          : e?.message || t('merchantSettlement.loginFailed')
-      )
-      return false
-    } finally {
-      loading.value = false
-    }
-  }
-
-  function logout() {
-    merchantSettlementApiClient.logout()
-    syncMerchantLoggedIn()
-    form.value = defaultForm()
-    categoryTree.value = []
-    categoryNameFallback.value = []
-    uiStep.value = 1
-    submitted.value = false
-    auditResult.value = null
-    loginVcode.value = ''
-    loginCaptcha.value = ''
-    void getCaptcha(MERCHANT_SMS_TYPE, 'member')
   }
 
   function validateStep1(): boolean {
@@ -427,23 +308,10 @@ export function useMerchantSettlement() {
     submitted,
     confirmVisible,
     agreementVisible,
-    loginMobile,
-    loginCaptcha,
-    loginVcode,
-    isMerchantLoggedIn,
-    captcha,
-    captchaLoading,
-    countdown,
-    isSending,
-    canSend,
     settledTypeOptions,
     accountTypeOptions,
     bankOptions,
     bootstrap,
-    refreshMerchantCaptcha,
-    sendLoginCode,
-    login,
-    logout,
     setMainCategorySelection,
     goNext,
     goBack,

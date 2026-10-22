@@ -2,15 +2,13 @@
  * 图片上传客户端
  *
  * 对齐 vshop `src/utils/upload.js`：
- * 1) GET image_upload_token（商场 / 商家入驻路径分开）
+ * 1) GET image_upload_token（商场 / 入驻路径可分，鉴权统一走商场会员 Bearer）
  * 2) 按 driver（oss / local / qiniu / aws / cosv5）直传
  *
  * 当前 demo 为 OSS 时，禁止直接调 uploadlocal（会落到 OssUploadTokenService::uploadeImage 报错）。
  */
 
-import { getMerchantSessionToken } from '~/utils/merchantAuth'
-
-/** 商场会员 token vs 商家入驻 JWT */
+/** 上传接口路径：商场通用 vs 入驻专用（鉴权均为商场会员 token） */
 export type UploadAuthMode = 'member' | 'merchant'
 
 export interface IUploadImageParams {
@@ -20,8 +18,8 @@ export interface IUploadImageParams {
   group?: string
   newfilename?: string
   /**
-   * member：商场 `/wxapp/espier/...` + 会员 Bearer
-   * merchant：入驻 `/wxapp/merchant/espier/...` + 商家入驻 JWT（与商场 token 分离）
+   * member：`/wxapp/espier/...`
+   * merchant：`/wxapp/merchant/espier/...`（入驻证件；Bearer 与商场一致）
    */
   authMode?: UploadAuthMode
 }
@@ -72,34 +70,20 @@ export class UploadApiClient {
     return this.$api
   }
 
-  private merchantRequestOptions(extra: Record<string, unknown> = {}) {
-    const token = getMerchantSessionToken()
-    const headers: Record<string, string> = {}
-    if (token) headers.Authorization = `Bearer ${token}`
-    return {
-      skipAuth: true,
-      headers,
-      ...extra,
-    }
-  }
-
   /**
-   * GET 上传凭证
+   * GET 上传凭证（http 插件自动带商场会员 Bearer）
    * - member：`/wxapp/espier/image_upload_token`
-   * - merchant：`/wxapp/merchant/espier/image_upload_token`（商家入驻 JWT）
+   * - merchant：`/wxapp/merchant/espier/image_upload_token`
    */
   async getUploadToken(
     filetype: string = 'image',
     authMode: UploadAuthMode = 'member'
   ): Promise<IUploadTokenResponse> {
-    if (authMode === 'merchant') {
-      return this.http('/wxapp/merchant/espier/image_upload_token', {
-        method: 'GET',
-        query: { filetype },
-        ...this.merchantRequestOptions(),
-      })
-    }
-    return this.http('/wxapp/espier/image_upload_token', {
+    const path =
+      authMode === 'merchant'
+        ? '/wxapp/merchant/espier/image_upload_token'
+        : '/wxapp/espier/image_upload_token'
+    return this.http(path, {
       method: 'GET',
       query: { filetype },
     })
@@ -255,7 +239,6 @@ export class UploadApiClient {
     const response = await this.http(uploadPath, {
       method: 'POST',
       body: formData,
-      ...(authMode === 'merchant' ? this.merchantRequestOptions() : {}),
     })
 
     const payload = response?.data ?? response
