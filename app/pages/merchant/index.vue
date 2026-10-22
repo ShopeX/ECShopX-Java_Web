@@ -9,100 +9,9 @@
       </p>
 
       <template v-else>
-        <!-- 未登录：入驻账号验证（商家 JWT，与站点会员 token 分离） -->
-        <section
-          v-if="!isMerchantLoggedIn"
-          class="mx-auto flex w-full max-w-[672px] flex-col gap-6 py-4 md:border md:border-[#e5e5e5] md:px-[30px] md:py-[20px]"
-        >
-          <div class="flex flex-col gap-2">
-            <h1 class="text-[14px] font-bold leading-5 text-[#191a1d]">
-              {{ t('merchantSettlement.loginTitle') }}
-            </h1>
-            <p class="text-[12px] leading-4 text-[#8f99aa]">
-              {{ t('merchantSettlement.loginHint') }}
-            </p>
-          </div>
-          <div class="flex flex-col gap-5">
-            <MerchantField
-              v-model="loginMobile"
-              type="tel"
-              required
-              :label="t('merchantSettlement.mobile')"
-              :placeholder="t('merchantSettlement.mobilePlaceholder')"
-            />
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-[3px] text-[14px] leading-5">
-                <span class="shrink-0 text-[#d0112f]">*</span>
-                <span class="truncate text-[#4a5565]">{{ t('merchantSettlement.captcha') }}</span>
-              </div>
-              <div class="flex items-center gap-3">
-                <input
-                  v-model="loginCaptcha"
-                  type="text"
-                  class="h-[42px] min-w-0 flex-1 border border-[#8f99aa] bg-white px-[14px] text-[14px] leading-5 text-[#191a1d] outline-none placeholder:text-[#8f99aa] focus:border-[#191a1d]"
-                  :placeholder="t('merchantSettlement.captchaPlaceholder')"
-                />
-                <button
-                  type="button"
-                  class="h-[42px] w-[101px] shrink-0 overflow-hidden border border-[#e5e5e5] bg-[#f8fafc] disabled:opacity-60"
-                  :disabled="captchaLoading"
-                  @click="refreshMerchantCaptcha"
-                >
-                  <img
-                    v-if="captcha?.imageData"
-                    :src="captcha.imageData"
-                    :alt="t('merchantSettlement.captcha')"
-                    class="h-full w-full object-contain"
-                  />
-                  <span
-                    v-else
-                    class="flex h-full w-full items-center justify-center px-2 text-[12px] text-[#4a5565]"
-                  >
-                    {{ captchaLoading ? t('a3f7c9d1.sending') : t('a3f7c9d1.getCode') }}
-                  </span>
-                </button>
-              </div>
-            </div>
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-[3px] text-[14px] leading-5">
-                <span class="shrink-0 text-[#d0112f]">*</span>
-                <span class="truncate text-[#4a5565]">{{ t('merchantSettlement.vcode') }}</span>
-              </div>
-              <div class="flex items-center gap-3">
-                <input
-                  v-model="loginVcode"
-                  type="text"
-                  class="h-[42px] min-w-0 flex-1 border border-[#8f99aa] bg-white px-[14px] text-[14px] leading-5 text-[#191a1d] outline-none placeholder:text-[#8f99aa] focus:border-[#191a1d]"
-                  :placeholder="t('merchantSettlement.vcodePlaceholder')"
-                />
-                <button
-                  type="button"
-                  class="h-[42px] shrink-0 whitespace-nowrap px-3 text-[14px] font-medium leading-5 text-[#191a1d] disabled:cursor-not-allowed disabled:opacity-50"
-                  :disabled="!canSend || isSending"
-                  @click="sendLoginCode"
-                >
-                  <template v-if="isSending">{{ t('a3f7c9d1.sending') }}</template>
-                  <template v-else-if="countdown > 0">
-                    {{ t('a3f7c9d1.countdown', { count: countdown }) }}
-                  </template>
-                  <template v-else>{{ t('a3f7c9d1.getCode') }}</template>
-                </button>
-              </div>
-            </div>
-            <button
-              type="button"
-              class="merchant-btn-primary h-[42px] w-full md:w-auto"
-              :disabled="loading"
-              @click="login"
-            >
-              {{ t('merchantSettlement.login') }}
-            </button>
-          </div>
-        </section>
-
         <!-- 提交完成 -->
         <section
-          v-else-if="submitted"
+          v-if="submitted"
           class="mx-auto flex w-full max-w-[672px] flex-col items-center gap-3 py-10 text-center md:border md:border-[#e5e5e5] md:px-[30px] md:py-[40px]"
         >
           <UIcon name="i-heroicons-check-circle" class="size-12 text-[#191a1d]" />
@@ -115,19 +24,6 @@
         </section>
 
         <template v-else>
-          <div class="mb-4 flex items-center justify-between md:mb-6">
-            <p class="truncate text-[12px] leading-4 text-[#8f99aa]">
-              {{ loginMobile || '—' }}
-            </p>
-            <button
-              type="button"
-              class="shrink-0 text-[12px] leading-4 text-[#4a5565] underline underline-offset-2"
-              @click="logout"
-            >
-              {{ t('merchantSettlement.logout') }}
-            </button>
-          </div>
-
           <MerchantStepNav
             :current="uiStep"
             :steps="stepItems"
@@ -566,23 +462,10 @@ const {
   submitted,
   confirmVisible,
   agreementVisible,
-  loginMobile,
-  loginCaptcha,
-  loginVcode,
-  isMerchantLoggedIn,
-  captcha,
-  captchaLoading,
-  countdown,
-  isSending,
-  canSend,
   settledTypeOptions,
   accountTypeOptions,
   bankOptions,
   bootstrap,
-  refreshMerchantCaptcha,
-  sendLoginCode,
-  login,
-  logout,
   setMainCategorySelection,
   goNext,
   goBack,
