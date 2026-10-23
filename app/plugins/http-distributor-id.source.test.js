@@ -28,14 +28,26 @@ const decorationDslFetchSource = readFileSync(
   'utf8'
 )
 
+test('http plugin sets default Content-Type for non-GET (form-urlencoded or useJson JSON)', () => {
+  assert.match(httpPluginSource, /applyDefaultContentType/)
+  assert.match(httpPluginSource, /ContentType\.FORM_URLENCODED/)
+  assert.match(httpPluginSource, /ContentType\.JSON/)
+  assert.match(httpPluginSource, /setDefaultRequestHeader/)
+})
+
+test('http plugin serializes non-GET form body via stringifyFormBody', () => {
+  assert.match(httpPluginSource, /stringifyFormBody/)
+  assert.match(httpPluginSource, /parseFormBody/)
+  assert.match(httpPluginSource, /injectGlobalRequestParams/)
+})
+
 test('http plugin injects distributor_id only in B2C and never auto-sends 0', () => {
   assert.match(httpPluginSource, /resolveDistributorId/)
   assert.match(httpPluginSource, /skipDistributorId/)
   assert.match(httpPluginSource, /applyDistributorId/)
   assert.match(httpPluginSource, /isB2cMode/)
   assert.match(httpPluginSource, /distributorId === '0'/)
-  assert.match(httpPluginSource, /applyDistributorId\(bodyData/)
-  assert.match(httpPluginSource, /applyDistributorId\(query/)
+  assert.match(httpPluginSource, /injectGlobalRequestParams\(query/)
 })
 
 test('resolveDistributorId falls back to default store only in B2C', () => {
