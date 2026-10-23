@@ -11,7 +11,11 @@
 
 import QRCode from 'qrcode'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { paymentApiClient, depositApiClient } from '~/infrastructure/http/clients'
+import { paymentApiClient, depositApiClient, orderApiClient } from '~/infrastructure/http/clients'
+import { extractOrderDistributorId } from '~/utils/extractOrderDistributorId'
+import { resolveDistributorId } from '~/utils/resolveDistributorId'
+
+export { extractOrderDistributorId } from '~/utils/extractOrderDistributorId'
 import type { IPaymentMethodItem } from '~/infrastructure/http/clients/PaymentApiClient'
 import type { IFrontendCommonSetting } from '~/types/api/common'
 import {
@@ -90,22 +94,6 @@ function isAlipayPayType(value: unknown) {
 
 function isDepositPayType(value: unknown) {
   return normalizePayType(value) === 'deposit'
-}
-
-export function extractOrderDistributorId(order: Record<string, any> | null | undefined): string {
-  if (!order || typeof order !== 'object') return '0'
-  const candidates = [
-    order.distributor_id,
-    order.distributorId,
-    order.orderInfo?.distributor_id,
-    order.orderInfo?.distributorId,
-    order.order_info?.distributor_id,
-  ]
-  for (const candidate of candidates) {
-    if (candidate == null || candidate === '') continue
-    return String(candidate)
-  }
-  return '0'
 }
 
 function resolveOrderFeeFen(order: Record<string, any> | null | undefined): number {
@@ -215,7 +203,7 @@ function submitPaymentForm(payment: string, target: '_self' | '_blank' = '_self'
 
   form.setAttribute('target', target)
   document.body.appendChild(container)
-  ;(form as HTMLFormElement).submit()
+    ; (form as HTMLFormElement).submit()
   window.setTimeout(() => {
     if (container.parentNode) {
       container.parentNode.removeChild(container)
@@ -287,6 +275,7 @@ function invokeWeChatJsapiPay(data: Record<string, any>): Promise<void> {
 
 export function usePayment(orderIdRef: Ref<string | undefined>) {
   const { t } = useI18n()
+  const route = useRoute()
   const orderIdValue = computed(() => {
     const v = orderIdRef.value
     return Array.isArray(v) ? v[0] : v
@@ -321,8 +310,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   const isExternalWaiting = ref(false)
   /** 储值余额（分）；null 表示尚未拉取 */
   const depositBalanceFen = ref<number | null>(null)
-  /** F-023：当前店铺不支持储值支付时的提示 */
-  const showDepositUnsupportedTip = ref(false)
 
   const hasOrderId = computed(() => !!orderIdValue.value)
   const isDepositSelected = computed(() => isDepositPayType(selectedPayType.value))
@@ -407,38 +394,28 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     return Array.isArray(list) ? list : []
   }
 
-  /**
-   * F-023：接口不返回 tip 文案时，用平台店（distributor_id=0）对照判断是否因店铺范围不可用。
-   * 储值总开关关闭时两边都不会有 deposit，不展示提示。
-   */
-  async function resolveDepositUnsupportedTip(
-    platform: PaymentClientPlatform,
-    distributorId: string,
-    currentHasDeposit: boolean
-  ) {
-    if (currentHasDeposit) return false
-    if (!distributorId || distributorId === '0') return false
-    try {
-      const res = await paymentApiClient.getPaymentMethodList({
-        platform,
-        distributor_id: '0',
-      })
-      return normalizePaymentList(res).some((item) =>
-        isDepositPayType(item.pay_type_code ?? item.code)
-      )
-    } catch {
-      return false
+  function resolvePaymentListDistributorId(): string {
+    const fromOrder = extractOrderDistributorId(orderInfo.value)
+    if (fromOrder !== '0') return fromOrder
+
+    const rawQuery =
+      route.query.distributor_id ?? route.query.shopid ?? route.query.shop_id
+    const queryShopId = Array.isArray(rawQuery) ? rawQuery[0] : rawQuery
+    if (queryShopId != null && String(queryShopId) !== '') {
+      const fromRoute = resolveDistributorId(String(queryShopId))
+      if (fromRoute !== '0') return fromRoute
     }
+
+    return fromOrder
   }
 
   async function loadPaymentMethods() {
     if (!orderIdValue.value) return
     loadingMethods.value = true
     error.value = null
-    showDepositUnsupportedTip.value = false
     try {
       const runtime = getPaymentClientRuntime()
-      const distributorId = extractOrderDistributorId(orderInfo.value)
+      const distributorId = resolvePaymentListDistributorId()
       const res = await paymentApiClient.getPaymentMethodList({
         platform: runtime.platform,
         distributor_id: distributorId,
@@ -459,14 +436,8 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       )
       if (hasDeposit) {
         await loadDepositBalance()
-        showDepositUnsupportedTip.value = false
       } else {
         depositBalanceFen.value = null
-        showDepositUnsupportedTip.value = await resolveDepositUnsupportedTip(
-          runtime.platform,
-          distributorId,
-          false
-        )
       }
     } catch (e: any) {
       error.value = e?.message ?? t('9233eff9.f7af5c')
@@ -484,6 +455,19 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     try {
       const res = await paymentApiClient.getOrderInfo(id, { pay_type: payType })
       orderInfo.value = res?.data ?? res ?? null
+
+      if (extractOrderDistributorId(orderInfo.value) === '0') {
+        try {
+          const detailRes = await orderApiClient.getOrderDetail(id)
+          const detail = (detailRes?.data ?? detailRes) as Record<string, any> | null
+          const fromDetail = extractOrderDistributorId(detail)
+          if (fromDetail !== '0' && orderInfo.value) {
+            orderInfo.value = { ...orderInfo.value, distributor_id: fromDetail }
+          }
+        } catch {
+          // 详情补店铺 ID 失败时不阻断支付页
+        }
+      }
     } catch (e: any) {
       error.value = e?.message ?? t('9233eff9.6331d2')
     } finally {
@@ -702,7 +686,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       paymentMethods.value = []
       orderInfo.value = null
       depositBalanceFen.value = null
-      showDepositUnsupportedTip.value = false
       paymentCode.value = ''
       paymentCodeImage.value = ''
       payResult.value = 'idle'
@@ -756,7 +739,6 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     isDepositInsufficient,
     depositBalanceFen,
     depositBalanceFormatted,
-    showDepositUnsupportedTip,
     orderAmountDisplay,
     orderAmountFormatted,
     remainingTimeText,

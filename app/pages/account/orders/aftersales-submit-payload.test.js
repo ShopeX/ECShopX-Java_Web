@@ -36,18 +36,18 @@ test('aftersales api client submits form body with detail item fields', () => {
 
 test('aftersales api client exposes local image upload endpoint', () => {
   assert.match(apiClientSource, /uploadLocalImage/)
-  assert.match(apiClientSource, /\/wxapp\/espier\/uploadlocal/)
+  assert.match(apiClientSource, /uploadApiClient\.uploadImage/)
   assert.doesNotMatch(apiClientSource, /getAftersalesItemPrice/)
 })
 
-test('aftersales panel submits selected item in detail payload', () => {
-  assert.match(panelSource, /detail:\s*\[/)
-  assert.match(panelSource, /id: selectedItem\.value\.detailId/)
-  assert.match(panelSource, /num: selectedQuantity\.value/)
+test('aftersales panel submits all checked items in detail payload', () => {
+  assert.match(panelSource, /detail: selectedItems\.value\.map/)
+  assert.match(panelSource, /id: item\.detailId/)
+  assert.match(panelSource, /num: refundQuantityFor\(item\)/)
   assert.match(panelSource, /freight: 0/)
-  assert.match(panelSource, /return_type: 'logistics'/)
+  assert.match(panelSource, /aftersales_type: aftersalesType\.value/)
+  assert.match(panelSource, /payload\.return_type = 'logistics'/)
   assert.match(panelSource, /uploadedImages\.value[\s\S]*item\.uploadedUrl/)
-  assert.match(panelSource, /readFileAsDataUrl/)
   assert.match(panelSource, /uploadLocalImage/)
   assert.doesNotMatch(panelSource, /refreshRefundAmount/)
 })

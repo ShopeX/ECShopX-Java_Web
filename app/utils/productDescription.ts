@@ -1,11 +1,16 @@
+/** 仅对字符串做 trim；非字符串（对象/数组等）视为无效描述 */
+function trimText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
 /** 商品描述取值：图文详情(intro) 优先，简介(brief) 兜底，占位文案再兜底 */
 export function resolveItemDescription(
-  data: { intro?: string | null; brief?: string | null } | null | undefined,
+  data: { intro?: unknown; brief?: unknown } | null | undefined,
   fallback: string
 ): string {
-  const intro = data?.intro?.trim()
+  const intro = trimText(data?.intro)
   if (intro) return intro
-  const brief = data?.brief?.trim()
+  const brief = trimText(data?.brief)
   if (brief) return brief
   return fallback
 }

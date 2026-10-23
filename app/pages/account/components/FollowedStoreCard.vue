@@ -32,7 +32,7 @@
               data-testid="follow-store-enter-button"
               @click="handleEnterStore"
             >
-              <UIcon name="i-heroicons-building-storefront" class="h-4 w-4" />
+              <UIcon name="i-icon-park-outline:shop" class="h-4 w-4" />
               <span class="text-[12px] font-medium leading-4">{{ t('38b40b9e.8f822c') }}</span>
             </button>
             <button
@@ -99,7 +99,7 @@
           data-testid="follow-store-enter-button"
           @click="handleEnterStore"
         >
-          <UIcon name="i-heroicons-building-storefront" class="h-4 w-4" />
+          <UIcon name="i-icon-park-outline:shop" class="h-4 w-4" />
           <span class="text-[12px] font-medium leading-4">{{ t('38b40b9e.8f822c') }}</span>
         </button>
         <button
