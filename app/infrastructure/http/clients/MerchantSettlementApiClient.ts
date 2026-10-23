@@ -94,6 +94,15 @@ export class MerchantSettlementApiClient {
     return ((res as any)?.data ?? res ?? {}) as Record<string, unknown>
   }
 
+  /** 与 Vshop `POST /merchant/password/reset` 一致：重新获取商户后台密码 */
+  async resetMerchantPassword(): Promise<Record<string, unknown>> {
+    const res = await this.http('/wxapp/merchant/password/reset', {
+      method: 'POST',
+      ...this.jsonOptions(),
+    })
+    return ((res as any)?.data ?? res ?? {}) as Record<string, unknown>
+  }
+
   buildStep1Body(
     settledType: MerchantSettledType,
     selection: IMerchantMainCategorySelection[]
@@ -107,52 +116,60 @@ export class MerchantSettlementApiClient {
     }
   }
 
-  buildStep2Body(form: {
-    merchant_name: string
-    social_credit_code_id: string
-    registered_address: string
-    legal_name: string
-    legal_cert_id: string
-    legal_mobile: string
-    contact_name: string
-    contact_mobile: string
-  }) {
-    const address = form.registered_address.trim()
-    return {
-      merchant_name: form.merchant_name.trim(),
-      social_credit_code_id: form.social_credit_code_id.trim(),
-      regions_id: '0',
-      regions: address ? [address] : [],
-      address,
-      legal_name: form.legal_name.trim(),
-      legal_cert_id: form.legal_cert_id.trim(),
-      legal_mobile: form.legal_mobile.trim(),
-      contact_name: form.contact_name.trim(),
-      contact_mobile: form.contact_mobile.trim(),
-    }
-  }
-
-  buildStep3Body(
+  /**
+   * POST /wxapp/merchant/settlementapply/2
+   * 资料、证照、结算账户一次带齐；不提交审核。
+   * bank_acct_type：1 对公（必填 bank_name），2 对私（必填 bank_mobile）。
+   */
+  buildStep2Body(
     form: Pick<
       IMerchantSettlementForm,
       | 'license_url'
+      | 'merchant_name'
+      | 'social_credit_code_id'
+      | 'registered_address'
+      | 'legal_name'
+      | 'legal_cert_id'
       | 'legal_certid_front_url'
       | 'legal_cert_id_back_url'
+      | 'contact_name'
+      | 'contact_mobile'
       | 'bank_card_front_url'
       | 'bank_account_type'
       | 'bank_name'
       | 'bank_account'
+      | 'bank_mobile'
     >
   ) {
-    return {
+    const bankAcctType = form.bank_account_type === 'public' ? '1' : '2'
+    const body: Record<string, string> = {
       license_url: form.license_url,
+      merchant_name: form.merchant_name.trim(),
+      social_credit_code_id: form.social_credit_code_id.trim(),
+      license_registered_address: form.registered_address.trim(),
+      license_legal_representative: form.legal_name.trim(),
+      legal_cert_id: form.legal_cert_id.trim(),
       legal_certid_front_url: form.legal_certid_front_url,
       legal_cert_id_back_url: form.legal_cert_id_back_url,
-      bank_card_front_url: form.bank_card_front_url,
-      bank_account_type: form.bank_account_type,
-      bank_name: form.bank_name.trim(),
-      bank_account: form.bank_account.trim(),
+      contact_name: form.contact_name.trim(),
+      contact_mobile: form.contact_mobile.trim(),
+      bank_acct_type: bankAcctType,
+      card_id_mask: form.bank_account.trim(),
     }
+    if (form.bank_card_front_url) {
+      body.bank_card_front_url = form.bank_card_front_url
+    }
+    if (bankAcctType === '1') {
+      body.bank_name = form.bank_name.trim()
+    } else {
+      body.bank_mobile = form.bank_mobile.trim()
+    }
+    return body
+  }
+
+  /** POST /wxapp/merchant/settlementapply/3：核对页只提交审核 */
+  buildStep3Body() {
+    return { submit: true }
   }
 }
 
