@@ -36,7 +36,7 @@ playwright/.cache
 # Generated AI assistant widget
 public/ai-assistant-embed/widget-h5.js
 
-.codegraph
 .cursor
 docs
 .apifox
+.github
