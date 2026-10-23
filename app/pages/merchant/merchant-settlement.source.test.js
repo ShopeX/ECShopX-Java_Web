@@ -22,6 +22,27 @@ const authMiddlewareSource = readFileSync(
   'utf8'
 )
 
+test('submitted applications show audit result instead of editable wizard', () => {
+  const auditPanelSource = readFileSync(
+    path.resolve(cwd, 'app/pages/merchant/components/MerchantSettlementAuditPanel.vue'),
+    'utf8'
+  )
+  assert.match(pageSource, /MerchantSettlementAuditPanel/)
+  assert.match(pageSource, /auditPanelVisible/)
+  assert.match(auditPanelSource, /i-icon-park-outline:hourglass-full/)
+  assert.match(auditPanelSource, /i-icon-park-outline:check-one/)
+  assert.match(auditPanelSource, /i-icon-park-outline:close-one/)
+  assert.match(auditPanelSource, /auditCopyLogin/)
+  assert.match(auditPanelSource, /auditMemoHeading/)
+  assert.match(pageSource, /copyAuditLoginInfo/)
+  assert.match(pageSource, /resetAuditLoginPassword/)
+  assert.match(clientSource, /\/wxapp\/merchant\/password\/reset/)
+  assert.match(pageSource, /startReapply/)
+  assert.match(composableSource, /shouldShowMerchantAuditView/)
+  assert.match(composableSource, /settlementStep\.value\s*=\s*4/)
+  assert.match(composableSource, /readMerchantReapplyMode/)
+})
+
 test('merchant page uses three-step wizard with preview on step 3', () => {
   assert.match(pageSource, /uiStep === 3/)
   assert.match(pageSource, /merchantSettlement\.step3/)
@@ -45,8 +66,23 @@ test('merchant form keeps license, legal, contact and settlement sections', () =
   assert.match(pageSource, /merchantSettlement\.sectionContact/)
   assert.match(pageSource, /merchantSettlement\.sectionBank/)
   assert.match(pageSource, /form\.legal_name/)
+  assert.doesNotMatch(pageSource, /legal_mobile/)
+  assert.doesNotMatch(composableSource, /legal_mobile/)
   assert.match(pageSource, /form\.contact_name/)
   assert.match(pageSource, /form\.bank_account/)
+})
+
+test('review page images can be opened larger', () => {
+  const previewImageSource = readFileSync(
+    path.resolve(cwd, 'app/pages/merchant/components/MerchantPreviewImage.vue'),
+    'utf8'
+  )
+  assert.match(pageSource, /MerchantPreviewImage/)
+  assert.match(pageSource, /form\.license_url/)
+  assert.match(pageSource, /form\.legal_certid_front_url/)
+  assert.match(pageSource, /form\.bank_card_front_url/)
+  assert.match(previewImageSource, /merchantSettlement\.viewImage/)
+  assert.match(previewImageSource, /max-h-\[90vh\]/)
 })
 
 test('merchant page asks for confirmation before submitting', () => {
@@ -61,8 +97,14 @@ test('merchant client uses mall member auth for settlement apply paths', () => {
   assert.match(clientSource, /is_main_category:\s*true/)
   assert.match(clientSource, /main_category_selection/)
   assert.match(clientSource, /\/wxapp\/merchant\/settlementapply\/\$\{step\}/)
-  assert.match(clientSource, /contact_name/)
-  assert.match(clientSource, /bank_account_type/)
+  assert.match(clientSource, /license_registered_address/)
+  assert.match(clientSource, /license_legal_representative/)
+  assert.match(clientSource, /bank_acct_type/)
+  assert.match(clientSource, /card_id_mask/)
+  assert.match(clientSource, /bank_mobile/)
+  assert.match(clientSource, /submit:\s*true/)
+  assert.doesNotMatch(clientSource, /regions_id/)
+  assert.doesNotMatch(clientSource, /legal_mobile/)
   assert.doesNotMatch(clientSource, /getMerchantSessionToken/)
   assert.doesNotMatch(clientSource, /setMerchantSessionToken/)
   assert.doesNotMatch(clientSource, /merchant_settlement_token/)
@@ -99,15 +141,26 @@ test('merchant category tree uses Nuxt UI UTree with propagate select', () => {
     'utf8'
   )
   assert.match(cascaderSource, /UTree/)
+  assert.doesNotMatch(cascaderSource, /default-expanded/)
   assert.match(cascaderSource, /propagate-select/)
   assert.match(cascaderSource, /bubble-select/)
   assert.match(cascaderSource, /selectionFromTreeItems/)
 })
 
-test('composable submits steps 1 through 3 sequentially', () => {
-  assert.match(composableSource, /saveSettlementStep\(\s*1/)
-  assert.match(composableSource, /saveSettlementStep\(\s*2/)
-  assert.match(composableSource, /saveSettlementStep\(\s*3/)
+test('each wizard step is saved before moving on', () => {
+  const goNextSource = composableSource.slice(
+    composableSource.indexOf('async function goNext'),
+    composableSource.indexOf('function goBack')
+  )
+  const submitSource = composableSource.slice(
+    composableSource.indexOf('async function submitApplication')
+  )
+  assert.match(goNextSource, /saveSettlementStep\(\s*1/)
+  assert.match(goNextSource, /saveSettlementStep\(\s*2/)
+  assert.doesNotMatch(goNextSource, /saveSettlementStep\(\s*3/)
+  assert.match(submitSource, /saveSettlementStep\(\s*3/)
+  assert.doesNotMatch(submitSource, /saveSettlementStep\(\s*1/)
+  assert.doesNotMatch(submitSource, /saveSettlementStep\(\s*2/)
 })
 
 test('merchant route requires site member login via auth middleware', () => {

@@ -1,5 +1,14 @@
 import { merchantSettlementApiClient } from '~/infrastructure/http/clients/MerchantSettlementApiClient'
 import { formatSelectedCategoryLabels } from '~/utils/merchantMainCategory'
+import {
+  clearMerchantReapplyMode,
+  markMerchantReapplyMode,
+  readMerchantAuditMemo,
+  readMerchantReapplyMode,
+  resolveMerchantAuditPhase,
+  shouldShowMerchantAuditView,
+  type MerchantAuditPhase,
+} from '~/utils/merchantSettlementAudit'
 import type {
   IMerchantBaseSetting,
   IMerchantCategoryNode,
@@ -16,7 +25,6 @@ const defaultForm = (): IMerchantSettlementForm => ({
   registered_address: '',
   legal_name: '',
   legal_cert_id: '',
-  legal_mobile: '',
   contact_name: '',
   contact_mobile: '',
   agreement_accepted: false,
@@ -27,6 +35,7 @@ const defaultForm = (): IMerchantSettlementForm => ({
   bank_account_type: '',
   bank_name: '',
   bank_account: '',
+  bank_mobile: '',
 })
 
 export type MerchantUiStep = 1 | 2 | 3
@@ -42,10 +51,15 @@ export function useMerchantSettlement() {
   const categoryTree = ref<IMerchantCategoryNode[]>([])
   const categoryNameFallback = ref<string[]>([])
   const form = ref<IMerchantSettlementForm>(defaultForm())
+  const settlementDetail = ref<Record<string, unknown> | null>(null)
   const auditResult = ref<Record<string, unknown> | null>(null)
-  const submitted = ref(false)
+  const settlementStep = ref(1)
+  const reapplyMode = ref(false)
+  const auditPhase = ref<MerchantAuditPhase | null>(null)
   const confirmVisible = ref(false)
   const agreementVisible = ref(false)
+  const resettingAuditPassword = ref(false)
+  const runtimeConfig = useRuntimeConfig()
 
   const selectedCategoryLabel = computed(() =>
     formatSelectedCategoryLabels(
@@ -65,6 +79,37 @@ export function useMerchantSettlement() {
       value: value as MerchantSettledType,
       label: labels[value as MerchantSettledType] ?? value,
     }))
+  })
+
+  const auditPanelVisible = computed(() =>
+    shouldShowMerchantAuditView(settlementStep.value, reapplyMode.value) &&
+    auditPhase.value !== null &&
+    auditPhase.value !== 'none'
+  )
+
+  const auditPanelStatus = computed(() => {
+    const phase = auditPhase.value
+    if (phase === 'approved' || phase === 'rejected' || phase === 'pending') return phase
+    return 'pending' as const
+  })
+
+  const auditMemo = computed(() => readMerchantAuditMemo(auditResult.value))
+
+  const auditLoginMobile = computed(() => {
+    const mobile = auditResult.value?.mobile
+    return mobile == null ? '' : String(mobile)
+  })
+
+  const auditLoginPassword = computed(() => {
+    const password = auditResult.value?.password
+    return password == null ? '' : String(password)
+  })
+
+  const auditMerchantLoginUrl = computed(() => {
+    const fromEnv = runtimeConfig.public.merchantAdminLoginUrl
+    if (fromEnv) return String(fromEnv).trim()
+    if (import.meta.client) return `${window.location.origin}/merchant/login`
+    return ''
   })
 
   const accountTypeOptions = computed(() => [
@@ -128,7 +173,6 @@ export function useMerchantSettlement() {
       text(detail.legal_name) ||
       form.value.legal_name
     form.value.legal_cert_id = text(detail.legal_cert_id) || form.value.legal_cert_id
-    form.value.legal_mobile = text(detail.legal_mobile) || form.value.legal_mobile
     form.value.contact_name = text(detail.contact_name) || form.value.contact_name
     form.value.contact_mobile = text(detail.contact_mobile) || form.value.contact_mobile
     form.value.license_url = text(detail.license_url) || form.value.license_url
@@ -138,12 +182,13 @@ export function useMerchantSettlement() {
       text(detail.legal_cert_id_back_url) || form.value.legal_cert_id_back_url
     form.value.bank_card_front_url =
       text(detail.bank_card_front_url) || form.value.bank_card_front_url
-    form.value.bank_account_type =
-      (text(detail.bank_account_type || detail.bank_acct_type) as MerchantAccountType) ||
-      form.value.bank_account_type
+    const accountType = text(detail.bank_acct_type || detail.bank_account_type)
+    if (accountType === '1' || accountType === 'public') form.value.bank_account_type = 'public'
+    if (accountType === '2' || accountType === 'private') form.value.bank_account_type = 'private'
     form.value.bank_name = text(detail.bank_name) || form.value.bank_name
     form.value.bank_account =
       text(detail.bank_account) || text(detail.card_id_mask) || form.value.bank_account
+    form.value.bank_mobile = text(detail.bank_mobile) || form.value.bank_mobile
   }
 
   function setMainCategorySelection(selection: IMerchantSettlementForm['main_category_selection']) {
@@ -158,17 +203,102 @@ export function useMerchantSettlement() {
     }
   }
 
+  async function loadAuditSnapshot() {
+    try {
+      auditResult.value = await merchantSettlementApiClient.getAuditStatus()
+    } catch {
+      auditResult.value = null
+    }
+  }
+
+  async function loadSettlementDetailIfNeeded(step: number) {
+    if (step <= 1) return
+    const detail = await merchantSettlementApiClient.getSettlementDetail()
+    const detailRecord = detail ? (detail as Record<string, unknown>) : null
+    settlementDetail.value = detailRecord
+    if (detailRecord) applyDetailToForm(detailRecord)
+  }
+
+  async function copyAuditLoginInfo() {
+    const url = auditMerchantLoginUrl.value
+    const mobile = auditLoginMobile.value
+    const password = auditLoginPassword.value
+    const text = `${t('merchantSettlement.auditLoginUrl')}${url}\n${t('merchantSettlement.auditLoginAccount')}${mobile}\n${t('merchantSettlement.auditLoginPasswordLabel')}${password}`
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text)
+      } else {
+        const area = document.createElement('textarea')
+        area.value = text
+        area.style.position = 'fixed'
+        area.style.left = '-9999px'
+        document.body.appendChild(area)
+        area.select()
+        document.execCommand('copy')
+        area.remove()
+      }
+      toast.show(t('merchantSettlement.auditCopySuccess'))
+    } catch {
+      toast.show(t('merchantSettlement.auditCopyFailed'))
+    }
+  }
+
+  async function resetAuditLoginPassword() {
+    resettingAuditPassword.value = true
+    try {
+      const res = await merchantSettlementApiClient.resetMerchantPassword()
+      const password = res?.password
+      if (password != null && auditResult.value) {
+        auditResult.value = { ...auditResult.value, password }
+      }
+      toast.show(t('merchantSettlement.auditResetPasswordSuccess'))
+    } catch (e: any) {
+      toast.show(e?.message || t('merchantSettlement.auditResetPasswordFailed'))
+    } finally {
+      resettingAuditPassword.value = false
+    }
+  }
+
+  async function startReapply() {
+    markMerchantReapplyMode()
+    reapplyMode.value = true
+    auditPhase.value = null
+    uiStep.value = 1
+    try {
+      await loadSettlementDetailIfNeeded(2)
+    } catch {
+      // 回显失败不阻断重新填写
+    }
+  }
+
   async function bootstrap() {
     loading.value = true
     uiStep.value = 1
+    auditPhase.value = null
+    settlementDetail.value = null
+    reapplyMode.value = readMerchantReapplyMode()
     try {
       baseSetting.value = await merchantSettlementApiClient.getBaseSetting()
       await loadCategories()
-      const detail = await merchantSettlementApiClient.getSettlementDetail()
-      if (detail) applyDetailToForm(detail as Record<string, unknown>)
+
       const step = await merchantSettlementApiClient.getSettlementStep()
-      if (step >= 1 && step <= 3) {
-        uiStep.value = Math.min(step, 3) as MerchantUiStep
+      settlementStep.value = Number.isFinite(step) ? step : 1
+
+      if (shouldShowMerchantAuditView(settlementStep.value, reapplyMode.value)) {
+        await loadAuditSnapshot()
+        auditPhase.value = resolveMerchantAuditPhase(auditResult.value)
+        await loadSettlementDetailIfNeeded(2)
+        return
+      }
+
+      if (settlementStep.value === 1) {
+        clearMerchantReapplyMode()
+        reapplyMode.value = false
+      }
+
+      await loadSettlementDetailIfNeeded(settlementStep.value)
+      if (settlementStep.value >= 1 && settlementStep.value <= 3) {
+        uiStep.value = settlementStep.value as MerchantUiStep
       }
     } catch (e: any) {
       toast.show(e?.message || t('merchantSettlement.loadFailed'))
@@ -207,7 +337,7 @@ export function useMerchantSettlement() {
       toast.show(t('merchantSettlement.addressRequired'))
       return false
     }
-    if (!f.legal_name.trim() || f.legal_cert_id.trim().length !== 18 || !f.legal_mobile.trim()) {
+    if (!f.legal_name.trim() || f.legal_cert_id.trim().length !== 18) {
       toast.show(t('merchantSettlement.legalRequired'))
       return false
     }
@@ -223,11 +353,13 @@ export function useMerchantSettlement() {
       toast.show(t('merchantSettlement.idCardRequired'))
       return false
     }
+    const bankIdentityMissing =
+      f.bank_account_type === 'private' ? !f.bank_mobile.trim() : !f.bank_name.trim()
     if (
       !f.bank_card_front_url ||
       !f.bank_account_type ||
-      !f.bank_name.trim() ||
-      !f.bank_account.trim()
+      !f.bank_account.trim() ||
+      bankIdentityMissing
     ) {
       toast.show(t('merchantSettlement.bankRequired'))
       return false
@@ -235,15 +367,39 @@ export function useMerchantSettlement() {
     return true
   }
 
-  function goNext() {
+  async function goNext() {
+    if (submitting.value) return
     if (uiStep.value === 1) {
       if (!validateStep1()) return
-      uiStep.value = 2
+      submitting.value = true
+      try {
+        const settled = form.value.settled_type as MerchantSettledType
+        await merchantSettlementApiClient.saveSettlementStep(
+          1,
+          merchantSettlementApiClient.buildStep1Body(settled, form.value.main_category_selection)
+        )
+        uiStep.value = 2
+      } catch (e: any) {
+        toast.show(e?.message || t('merchantSettlement.saveFailed'))
+      } finally {
+        submitting.value = false
+      }
       return
     }
     if (uiStep.value === 2) {
       if (!validateStep2()) return
-      uiStep.value = 3
+      submitting.value = true
+      try {
+        await merchantSettlementApiClient.saveSettlementStep(
+          2,
+          merchantSettlementApiClient.buildStep2Body(form.value)
+        )
+        uiStep.value = 3
+      } catch (e: any) {
+        toast.show(e?.message || t('merchantSettlement.saveFailed'))
+      } finally {
+        submitting.value = false
+      }
     }
   }
 
@@ -272,21 +428,15 @@ export function useMerchantSettlement() {
     }
     submitting.value = true
     try {
-      const settled = form.value.settled_type as MerchantSettledType
-      await merchantSettlementApiClient.saveSettlementStep(
-        1,
-        merchantSettlementApiClient.buildStep1Body(settled, form.value.main_category_selection)
-      )
-      await merchantSettlementApiClient.saveSettlementStep(
-        2,
-        merchantSettlementApiClient.buildStep2Body(form.value)
-      )
       await merchantSettlementApiClient.saveSettlementStep(
         3,
-        merchantSettlementApiClient.buildStep3Body(form.value)
+        merchantSettlementApiClient.buildStep3Body()
       )
-      auditResult.value = await merchantSettlementApiClient.getAuditStatus()
-      submitted.value = true
+      clearMerchantReapplyMode()
+      reapplyMode.value = false
+      settlementStep.value = 4
+      await loadAuditSnapshot()
+      auditPhase.value = resolveMerchantAuditPhase(auditResult.value)
       toast.show(t('merchantSettlement.submitSuccess'))
     } catch (e: any) {
       toast.show(e?.message || t('merchantSettlement.submitFailed'))
@@ -305,7 +455,16 @@ export function useMerchantSettlement() {
     selectedCategoryLabel,
     form,
     auditResult,
-    submitted,
+    auditPanelVisible,
+    auditPanelStatus,
+    auditMemo,
+    auditLoginMobile,
+    auditLoginPassword,
+    auditMerchantLoginUrl,
+    resettingAuditPassword,
+    copyAuditLoginInfo,
+    resetAuditLoginPassword,
+    startReapply,
     confirmVisible,
     agreementVisible,
     settledTypeOptions,

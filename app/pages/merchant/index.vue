@@ -9,19 +9,18 @@
       </p>
 
       <template v-else>
-        <!-- 提交完成 -->
-        <section
-          v-if="submitted"
-          class="mx-auto flex w-full max-w-[672px] flex-col items-center gap-3 py-10 text-center md:border md:border-[#e5e5e5] md:px-[30px] md:py-[40px]"
-        >
-          <UIcon name="i-heroicons-check-circle" class="size-12 text-[#191a1d]" />
-          <p class="text-[14px] font-bold leading-5 text-[#191a1d]">
-            {{ t('merchantSettlement.submittedTitle') }}
-          </p>
-          <p class="text-[12px] leading-4 text-[#8f99aa]">
-            {{ t('merchantSettlement.submittedHint') }}
-          </p>
-        </section>
+        <MerchantSettlementAuditPanel
+          v-if="auditPanelVisible"
+          :status="auditPanelStatus"
+          :memo="auditMemo"
+          :login-url="auditMerchantLoginUrl"
+          :login-mobile="auditLoginMobile"
+          :login-password="auditLoginPassword"
+          :resetting-password="resettingAuditPassword"
+          @reapply="startReapply"
+          @copy-login="copyAuditLoginInfo"
+          @reset-password="resetAuditLoginPassword"
+        />
 
         <template v-else>
           <MerchantStepNav
@@ -172,13 +171,6 @@
                   :label="t('merchantSettlement.legalCertIdLabel')"
                   :placeholder="t('merchantSettlement.legalCertIdPlaceholder')"
                 />
-                <MerchantField
-                  v-model="form.legal_mobile"
-                  type="tel"
-                  required
-                  :label="t('merchantSettlement.legalMobileLabel')"
-                  :placeholder="t('merchantSettlement.legalMobilePlaceholder')"
-                />
               </div>
             </MerchantSection>
 
@@ -227,6 +219,7 @@
               </div>
               <div class="flex flex-col gap-5 md:flex-row">
                 <MerchantField
+                  v-if="form.bank_account_type !== 'private'"
                   class="md:!w-[200px]"
                   v-model="form.bank_name"
                   kind="select"
@@ -234,6 +227,15 @@
                   :options="bankSelectOptions"
                   :label="t('merchantSettlement.bankNameLabel')"
                   :placeholder="t('merchantSettlement.bankNamePlaceholder')"
+                />
+                <MerchantField
+                  v-else
+                  class="md:!w-[200px]"
+                  v-model="form.bank_mobile"
+                  type="tel"
+                  required
+                  :label="t('merchantSettlement.bankMobileLabel')"
+                  :placeholder="t('merchantSettlement.bankMobilePlaceholder')"
                 />
                 <MerchantField
                   class="md:!w-[395px]"
@@ -270,11 +272,11 @@
                 <span class="text-[14px] leading-5 text-[#4a5565]">
                   {{ t('merchantSettlement.licenseLabel') }}
                 </span>
-                <img
+                <MerchantPreviewImage
                   v-if="form.license_url"
                   :src="form.license_url"
-                  alt=""
-                  class="h-[113px] w-[160px] border border-[#e5e5e5] object-cover"
+                  :label="t('merchantSettlement.licenseLabel')"
+                  thumb-class="h-[113px] w-[160px]"
                 />
               </div>
               <div class="merchant-field-grid">
@@ -303,17 +305,17 @@
                   {{ t('merchantSettlement.idCardLabel') }}
                 </span>
                 <div class="flex flex-wrap gap-5">
-                  <img
+                  <MerchantPreviewImage
                     v-if="form.legal_certid_front_url"
                     :src="form.legal_certid_front_url"
-                    alt=""
-                    class="h-[113px] w-[160px] border border-[#e5e5e5] object-cover"
+                    :label="t('merchantSettlement.idFront')"
+                    thumb-class="h-[113px] w-[160px]"
                   />
-                  <img
+                  <MerchantPreviewImage
                     v-if="form.legal_cert_id_back_url"
                     :src="form.legal_cert_id_back_url"
-                    alt=""
-                    class="h-[113px] w-[160px] border border-[#e5e5e5] object-cover"
+                    :label="t('merchantSettlement.idBack')"
+                    thumb-class="h-[113px] w-[160px]"
                   />
                 </div>
               </div>
@@ -321,10 +323,6 @@
                 <MerchantPreviewField
                   :label="t('merchantSettlement.legalCertIdLabel')"
                   :value="form.legal_cert_id"
-                />
-                <MerchantPreviewField
-                  :label="t('merchantSettlement.legalMobileLabel')"
-                  :value="form.legal_mobile"
                 />
               </div>
             </MerchantSection>
@@ -347,11 +345,11 @@
                 <span class="text-[14px] leading-5 text-[#4a5565]">
                   {{ t('merchantSettlement.bankCardLabel') }}
                 </span>
-                <img
+                <MerchantPreviewImage
                   v-if="form.bank_card_front_url"
                   :src="form.bank_card_front_url"
-                  alt=""
-                  class="h-[110px] w-[201px] border border-[#e5e5e5] object-cover"
+                  :label="t('merchantSettlement.bankCardLabel')"
+                  thumb-class="h-[110px] w-[201px]"
                 />
               </div>
               <MerchantPreviewField
@@ -360,9 +358,16 @@
               />
               <div class="flex flex-col gap-5 md:flex-row">
                 <MerchantPreviewField
+                  v-if="form.bank_account_type !== 'private'"
                   class="md:!w-[64px]"
                   :label="t('merchantSettlement.bankCardBankLabel')"
                   :value="form.bank_name"
+                />
+                <MerchantPreviewField
+                  v-else
+                  class="md:!w-[200px]"
+                  :label="t('merchantSettlement.bankMobileLabel')"
+                  :value="form.bank_mobile"
                 />
                 <MerchantPreviewField
                   class="md:!w-[395px]"
@@ -381,6 +386,7 @@
               v-if="uiStep > 1"
               type="button"
               class="merchant-btn-secondary h-[50px] flex-1 md:w-[126px] md:flex-none"
+              :disabled="submitting"
               @click="goBack"
             >
               {{ t('merchantSettlement.prev') }}
@@ -389,6 +395,7 @@
               v-if="uiStep < 3"
               type="button"
               class="merchant-btn-primary h-[50px] flex-1 md:w-[100px] md:flex-none"
+              :disabled="submitting"
               @click="goNext"
             >
               {{ t('merchantSettlement.next') }}
@@ -443,7 +450,9 @@ import MerchantCheckbox from '~/pages/merchant/components/MerchantCheckbox.vue'
 import MerchantField from '~/pages/merchant/components/MerchantField.vue'
 import MerchantImageUpload from '~/pages/merchant/components/MerchantImageUpload.vue'
 import MerchantPreviewField from '~/pages/merchant/components/MerchantPreviewField.vue'
+import MerchantPreviewImage from '~/pages/merchant/components/MerchantPreviewImage.vue'
 import MerchantSection from '~/pages/merchant/components/MerchantSection.vue'
+import MerchantSettlementAuditPanel from '~/pages/merchant/components/MerchantSettlementAuditPanel.vue'
 import MerchantStepNav from '~/pages/merchant/components/MerchantStepNav.vue'
 import { useMerchantSettlement } from '~/composables/useMerchantSettlement'
 
@@ -459,7 +468,16 @@ const {
   categoryTree,
   selectedCategoryLabel,
   form,
-  submitted,
+  auditPanelVisible,
+  auditPanelStatus,
+  auditMemo,
+  auditLoginMobile,
+  auditLoginPassword,
+  auditMerchantLoginUrl,
+  resettingAuditPassword,
+  copyAuditLoginInfo,
+  resetAuditLoginPassword,
+  startReapply,
   confirmVisible,
   agreementVisible,
   settledTypeOptions,
@@ -515,7 +533,8 @@ onMounted(() => {
   padding: 0 24px;
 }
 
-.merchant-btn-primary:disabled {
+.merchant-btn-primary:disabled,
+.merchant-btn-secondary:disabled {
   opacity: 0.5;
 }
 

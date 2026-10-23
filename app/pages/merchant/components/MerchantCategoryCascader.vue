@@ -8,7 +8,6 @@
         v-model="treeValue"
         :items="treeItems"
         :get-key="categoryTreeItemKey"
-        :default-expanded="expandedKeys"
         multiple
         propagate-select
         bubble-select
@@ -70,21 +69,6 @@ const emit = defineEmits<{
 }>()
 
 const treeItems = computed(() => toMerchantCategoryTreeItems(props.tree))
-
-/** 默认全部展开（所有带 children 的节点） */
-const expandedKeys = computed(() => {
-  const keys: string[] = []
-  const walk = (nodes: MerchantCategoryTreeItem[]) => {
-    for (const node of nodes) {
-      if (node.children?.length) {
-        keys.push(categoryTreeItemKey(node))
-        walk(node.children)
-      }
-    }
-  }
-  walk(treeItems.value)
-  return keys
-})
 
 const treeValue = ref<MerchantCategoryTreeItem[]>([])
 const syncingFromProps = ref(false)
