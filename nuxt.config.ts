@@ -140,6 +140,8 @@ export default defineNuxtConfig({
       aiAssistantBackendUrl: process.env.NUXT_PUBLIC_AI_ASSISTANT_BACKEND_URL || '',
       aiEmbedPageUrl: process.env.NUXT_PUBLIC_AI_EMBED_PAGE_URL || '',
       aiTenantId: process.env.NUXT_PUBLIC_AI_TENANT_ID || '',
+      /** 入驻审核通过页展示的商户后台登录地址（完整 URL，如 https://shop.example.com/merchant/login） */
+      merchantAdminLoginUrl: process.env.NUXT_PUBLIC_MERCHANT_ADMIN_LOGIN_URL || '',
     },
   },
 

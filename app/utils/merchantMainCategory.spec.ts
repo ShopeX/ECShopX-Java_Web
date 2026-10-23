@@ -37,6 +37,16 @@ describe('merchantMainCategory tree mapping', () => {
   const level2Leaf = tree[0]!.children![1]!
   const items = toMerchantCategoryTreeItems(tree)
 
+  it('keeps every category node collapsed by default', () => {
+    const walk = (nodes: ReturnType<typeof toMerchantCategoryTreeItems>) => {
+      for (const node of nodes) {
+        expect(node.defaultExpanded).toBeUndefined()
+        if (node.children?.length) walk(node.children)
+      }
+    }
+    walk(items)
+  })
+
   it('selecting level2 with children defaults to all level3', () => {
     expect(selectionsForLevel2Node(level2WithChildren)).toEqual([
       { category_id: 3, level: 3, name: '三级A1', parent_id: 2 },

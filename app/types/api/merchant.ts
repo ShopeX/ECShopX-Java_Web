@@ -43,8 +43,6 @@ export interface IMerchantSettlementForm {
   legal_name: string
   /** 法人身份证号码 */
   legal_cert_id: string
-  /** 法人手机号 */
-  legal_mobile: string
   /** 联系人姓名 */
   contact_name: string
   /** 联系人手机号 */
@@ -61,10 +59,12 @@ export interface IMerchantSettlementForm {
   bank_card_front_url: string
   /** 结算银行账号类型 */
   bank_account_type: MerchantAccountType | ''
-  /** 结算银行（开户银行） */
+  /** 结算银行（开户银行）；对公时提交为 bank_name */
   bank_name: string
-  /** 结算银行账号 */
+  /** 结算银行账号；提交为 card_id_mask */
   bank_account: string
+  /** 对私时的银行预留手机号 */
+  bank_mobile: string
 }
 
 export interface IMerchantSettlementDetail {
@@ -76,7 +76,6 @@ export interface IMerchantSettlementDetail {
   address?: string
   legal_name?: string
   legal_cert_id?: string
-  legal_mobile?: string
   contact_name?: string
   contact_mobile?: string
   license_url?: string
@@ -86,6 +85,12 @@ export interface IMerchantSettlementDetail {
   bank_account_type?: string
   bank_name?: string
   bank_account?: string
+  bank_mobile?: string
+  bank_acct_type?: string
+  card_id_mask?: string
   audit_status?: string
+  audit_memo?: string
+  /** false 表示已提交审核，前端应展示审核结果而非编辑表单 */
+  disabled?: boolean
   [key: string]: unknown
 }

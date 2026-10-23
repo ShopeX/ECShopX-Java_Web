@@ -210,7 +210,7 @@ export function categoryTreeItemKey(
   return `${item.category_id}:${item.category_level}`
 }
 
-/** 分类树 → UTree items（有子节点的默认全部展开） */
+/** 分类树 → UTree items（默认全部收起，由用户自行展开） */
 export function toMerchantCategoryTreeItems(
   tree: IMerchantCategoryNode[]
 ): MerchantCategoryTreeItem[] {
@@ -223,7 +223,6 @@ export function toMerchantCategoryTreeItems(
       category_id: node.category_id,
       category_level: node.category_level,
       parent_id: node.parent_id,
-      defaultExpanded: Boolean(children?.length),
       children,
     }
   })
