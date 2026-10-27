@@ -17,10 +17,14 @@ import {
   addressApiClient,
   couponApiClient,
   storeApiClient,
-  itemApiClient,
 } from '~/infrastructure/http/clients'
 import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
-import { resolveDistributorId, resolveDistributorIdNumber } from '~/utils/resolveDistributorId'
+import { getBusinessMode } from '~/composables/useTemplate'
+import { resolveDistributorId } from '~/utils/resolveDistributorId'
+import {
+  hasMultipleCheckoutStores,
+  resolveSelectedCheckoutStoreId,
+} from '~/utils/checkoutStoreSelection'
 import {
   OrderTransformer,
   type IOrderCalculateModel,
@@ -31,11 +35,16 @@ import { useCart } from './useCart'
 import { useRegion } from './useRegion'
 import { MoneyValueObject } from '~/shared/value-objects'
 import type {
+  ICalculateOrderRecommendItem,
   ICalculateOrderRequest,
   ICreateOrderRequest,
 } from '~/infrastructure/http/clients/OrderApiClient'
 import type { IStoreItem } from '~/infrastructure/http/clients/StoreApiClient'
 import { HttpStatus } from '~/types/http'
+import {
+  normalizeRecommendationItemIds,
+  resolveRecommendationMainItemId,
+} from '~/utils/normalizeRecommendationItemIds'
 
 interface ICheckoutCalculateParams {
   distributor_id: string
@@ -52,6 +61,7 @@ interface ICheckoutCalculateParams {
   receiver_address?: string
   pickup_location?: string
   coupon_discount?: string
+  recommend_item_id?: ICalculateOrderRecommendItem[]
 }
 
 export interface IPickupStore {
@@ -89,7 +99,7 @@ export function useCheckout() {
   const { t } = useI18n()
   const route = useRoute()
   const toast = useToastMessage()
-  const { cartUI, items } = useCart()
+  const { cartUI, items, loadCart } = useCart()
 
   // 状态
   const loading = ref(false)
@@ -114,6 +124,10 @@ export function useCheckout() {
   const calculateResult = ref<IOrderCalculateModel | null>(null)
   // 结算错误
   const checkoutError = ref<{ code: number; message: string } | null>(null)
+  // 结算页推荐匹配主商品（固定为进入结算时的主商品，不含后续加购的推荐品）
+  const checkoutRecommendationMainItemIds = ref<number[]>([])
+  const checkoutRecommendItems = ref<ICalculateOrderRecommendItem[]>([])
+  const removingRecommendationItemId = ref<string | null>(null)
 
   // 表单数据
   const form = ref<ICheckoutForm>({
@@ -288,11 +302,81 @@ export function useCheckout() {
     calculateOrderAmount()
   }
 
+  /**
+   * 结算类型：cart-购物车结算，fastbuy-立即购买，cxd-导购
+   * 只有 cart 模式下，购物车已选项才等于本次结算的商品
+   */
+  const resolveCheckoutCartType = () => (route.query.mode as string) || 'cart'
+
+  /**
+   * 结算店铺 ID：
+   * - 购物车结算：必须用已选商品所属店铺（BBC 非自营不能再落到 0）
+   * - fastbuy / 其他：优先路由 shopid / distributor_id（立即购买从 PDP 带入）
+   * - 再尝试已选商品店铺，最后回退 resolveDistributorId
+   */
+  const resolveCheckoutDistributorId = (): string => {
+    const cartType = resolveCheckoutCartType()
+    if (cartType === 'cart') {
+      const fromSelected = resolveSelectedCheckoutStoreId(items.value)
+      if (fromSelected != null) {
+        return fromSelected
+      }
+    }
+
+    const routeShopId =
+      (route.query.shopid as string | undefined) ||
+      (route.query.distributor_id as string | undefined)
+    if (routeShopId != null && String(routeShopId).trim() !== '') {
+      return resolveDistributorId(routeShopId)
+    }
+
+    // fastbuy 不会 loadCart，items 可能仍是普通购物袋；仅在能唯一解析时采用
+    const fromSelected = resolveSelectedCheckoutStoreId(items.value)
+    if (fromSelected != null && fromSelected !== '0') {
+      return fromSelected
+    }
+
+    return resolveDistributorId()
+  }
+
+  /** BBC 购物车结算：多门店已选时拦截 */
+  const assertSingleStoreCheckout = (): boolean => {
+    if (getBusinessMode() !== 'bbc' || resolveCheckoutCartType() !== 'cart') {
+      return true
+    }
+    if (!hasMultipleCheckoutStores(items.value)) {
+      return true
+    }
+    const message = t('5e601ea3.4616cf')
+    toast.show(message)
+    checkoutError.value = { code: 0, message }
+    return false
+  }
+
+  /** 清空上次结算结果，避免 keepalive / 二次进入展示旧商品 */
+  const resetCheckoutCalculationState = () => {
+    calculateResult.value = null
+    checkoutRecommendItems.value = []
+    checkoutRecommendationMainItemIds.value = []
+    checkoutError.value = null
+    error.value = null
+  }
+
+  /**
+   * 进入结算页时刷新：先同步购物车勾选，再重新算价
+   */
+  const refreshCheckoutSession = async () => {
+    resetCheckoutCalculationState()
+    if (resolveCheckoutCartType() === 'cart') {
+      await loadCart({ silent: true })
+    }
+    await calculateOrderAmount()
+  }
+
   const buildCalculateParams = (): ICheckoutCalculateParams => {
-    const mode = (route.query.mode as string) || 'cart'
     const params: ICheckoutCalculateParams = {
-      distributor_id: resolveDistributorId(),
-      cart_type: mode,
+      distributor_id: resolveCheckoutDistributorId(),
+      cart_type: resolveCheckoutCartType(),
       order_type: 'normal',
       receipt_type: form.value.receiptType,
       not_use_coupon: form.value.notUseCoupon ? 1 : 0,
@@ -318,24 +402,57 @@ export function useCheckout() {
       params.coupon_discount = form.value.couponCode
     }
 
+    if (checkoutRecommendItems.value.length > 0) {
+      params.recommend_item_id = checkoutRecommendItems.value
+    }
+
     return params
   }
 
-  const buildCheckoutSnapshotItems = () => {
-    return checkoutItems.value
-      .map((item) => {
-        const itemId = Number(item.productId)
-        if (!Number.isFinite(itemId) || itemId <= 0) {
-          return null
-        }
+  function upsertCheckoutRecommendItem(itemId: number, num: number) {
+    const existing = checkoutRecommendItems.value.find((item) => item.item_id === itemId)
+    if (existing) {
+      checkoutRecommendItems.value = checkoutRecommendItems.value.map((item) =>
+        item.item_id === itemId ? { ...item, num: item.num + num } : item
+      )
+      return
+    }
 
-        return {
-          item_id: itemId,
-          num: item.quantity,
-          ...(item.activityType ? { activity_type: item.activityType } : {}),
-        }
-      })
-      .filter(Boolean)
+    checkoutRecommendItems.value = [...checkoutRecommendItems.value, { item_id: itemId, num }]
+  }
+
+  function removeCheckoutRecommendItem(itemId: number) {
+    checkoutRecommendItems.value = checkoutRecommendItems.value.filter(
+      (item) => item.item_id !== itemId
+    )
+  }
+
+  function ensureCheckoutRecommendationMainItemIds() {
+    if (checkoutRecommendationMainItemIds.value.length > 0) {
+      return
+    }
+
+    // 仅购物车结算可用「购物车已选项」作为主商品；
+    // fastbuy/cxd 结算的商品不在购物车里，必须取结算结果，否则会按无关商品匹配推荐
+    if (resolveCheckoutCartType() === 'cart') {
+      const fromCart = normalizeRecommendationItemIds(
+        items.value.filter((item) => item.selected).map(resolveRecommendationMainItemId)
+      )
+      if (fromCart.length > 0) {
+        checkoutRecommendationMainItemIds.value = fromCart
+        return
+      }
+    }
+
+    const calcItems = calculateResult.value?.items || []
+    const fromCheckout = normalizeRecommendationItemIds(
+      calcItems
+        .filter((item) => !item.isCheckoutRecommendation)
+        .map(resolveRecommendationMainItemId)
+    )
+    if (fromCheckout.length > 0) {
+      checkoutRecommendationMainItemIds.value = fromCheckout
+    }
   }
 
   /**
@@ -346,12 +463,20 @@ export function useCheckout() {
       calculating.value = true
       error.value = null
 
+      if (!assertSingleStoreCheckout()) {
+        calculateResult.value = null
+        return
+      }
+
       const params = buildCalculateParams()
 
       const response = await orderApiClient.calculateOrder(params as ICalculateOrderRequest, {
         skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
       })
       calculateResult.value = OrderTransformer.toCalculateModel(response)
+      // 每次算价后按当前勾选重算推荐主商品，避免沿用上一次结算缓存
+      checkoutRecommendationMainItemIds.value = []
+      ensureCheckoutRecommendationMainItemIds()
 
       // 如果开启了积分抵扣，更新最大可用积分
       if (calculateResult.value.isOpenDeductPoint) {
@@ -386,49 +511,26 @@ export function useCheckout() {
   ) => {
     const recommendItemId = Number(payload?.itemId || product.id)
     const mainItemId = Number(product.matchedMainItemId || 0)
-    const snapshotItems = buildCheckoutSnapshotItems()
+    const num = payload?.num ?? 1
 
-    if (!recommendItemId || !mainItemId || snapshotItems.length === 0) {
+    if (!recommendItemId || !mainItemId) {
       toast.show(t('c23b194b.addInvalid'))
       return false
     }
 
+    const previousRecommendItems = [...checkoutRecommendItems.value]
+
     try {
       checkoutError.value = null
+      upsertCheckoutRecommendItem(recommendItemId, num)
 
-      const baseParams = buildCalculateParams()
-      const response = await itemApiClient.checkoutAddRecommendation({
-        order_type: String(baseParams.order_type || 'normal'),
-        distributor_id: resolveDistributorIdNumber(
-          payload?.distributorId ?? product.distributorId ?? baseParams.distributor_id
-        ),
-        cart_type: baseParams.cart_type,
-        receipt_type: baseParams.receipt_type,
-        not_use_coupon: baseParams.not_use_coupon,
-        point_use: baseParams.point_use,
-        coupon_discount: baseParams.coupon_discount,
-        receiver_name: baseParams.receiver_name,
-        receiver_mobile: baseParams.receiver_mobile,
-        receiver_state: baseParams.receiver_state,
-        receiver_city: baseParams.receiver_city,
-        receiver_district: baseParams.receiver_district,
-        receiver_address: baseParams.receiver_address,
-        pickup_location: baseParams.pickup_location,
-        items: snapshotItems as Array<{
-          item_id: number
-          num: number
-          activity_type?: string
-        }>,
-        main_item_id: mainItemId,
-        recommend_item_id: recommendItemId,
-        num: payload?.num ?? 1,
-        client_request_id:
-          typeof crypto !== 'undefined' && crypto.randomUUID
-            ? crypto.randomUUID()
-            : `${Date.now()}-${recommendItemId}`,
+      const params = buildCalculateParams()
+      const response = await orderApiClient.calculateOrder(params as ICalculateOrderRequest, {
+        skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
       })
 
       calculateResult.value = OrderTransformer.toCalculateModel(response)
+      ensureCheckoutRecommendationMainItemIds()
 
       if (calculateResult.value.isOpenDeductPoint && form.value.useFullPoint) {
         form.value.pointUse = calculateResult.value.maxPoint
@@ -438,9 +540,56 @@ export function useCheckout() {
       toast.show(t('c23b194b.addSuccess'))
       return true
     } catch (err: any) {
+      checkoutRecommendItems.value = previousRecommendItems
       const message = err?.message || err?.data?.message || t('c23b194b.addFailed')
       toast.show(message)
       return false
+    }
+  }
+
+  /**
+   * 结算页移除已加购的推荐商品
+   */
+  const removeRecommendationFromCheckout = async (recommendItemId: string) => {
+    const normalizedRecommendItemId = Number(recommendItemId)
+
+    if (!Number.isFinite(normalizedRecommendItemId) || normalizedRecommendItemId <= 0) {
+      toast.show(t('c23b194b.addInvalid'))
+      return false
+    }
+
+    if (removingRecommendationItemId.value) {
+      return false
+    }
+
+    const previousRecommendItems = [...checkoutRecommendItems.value]
+
+    try {
+      removingRecommendationItemId.value = String(recommendItemId)
+      checkoutError.value = null
+      removeCheckoutRecommendItem(normalizedRecommendItemId)
+
+      const params = buildCalculateParams()
+      const response = await orderApiClient.calculateOrder(params as ICalculateOrderRequest, {
+        skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
+      })
+
+      calculateResult.value = OrderTransformer.toCalculateModel(response)
+
+      if (calculateResult.value.isOpenDeductPoint && form.value.useFullPoint) {
+        form.value.pointUse = calculateResult.value.maxPoint
+      }
+
+      await loadCoupons()
+      return true
+    } catch (err: any) {
+      checkoutRecommendItems.value = previousRecommendItems
+
+      const message = err?.message || err?.data?.message || t('5e601ea3.acf066')
+      toast.show(message)
+      return false
+    } finally {
+      removingRecommendationItemId.value = null
     }
   }
 
@@ -454,21 +603,30 @@ export function useCheckout() {
       return { success: false, error: t('ab027ee5.4a0460') }
     }
 
+    if (!assertSingleStoreCheckout()) {
+      return { success: false, error: t('5e601ea3.4616cf') }
+    }
+
     try {
       loading.value = true
       error.value = null
       checkoutError.value = null
 
       // 构建创建订单参数
-      const mode = (route.query.mode as string) || 'cart'
       const params: ICreateOrderRequest = {
-        distributor_id: resolveDistributorId(),
-        cart_type: mode as any,
+        distributor_id: resolveCheckoutDistributorId(),
+        cart_type: resolveCheckoutCartType() as any,
         order_type: 'normal',
         receipt_type: form.value.receiptType,
         pay_type: payType as any,
         not_use_coupon: form.value.notUseCoupon ? 1 : 0,
         point_use: form.value.usePoint ? form.value.pointUse : 0,
+      }
+
+      // 推荐加购商品不会进购物车，必须随下单一起提交，
+      // 否则 getFreightFee 算出的金额会与实际创建的订单不一致（漏掉推荐品）
+      if (checkoutRecommendItems.value.length > 0) {
+        params.recommend_item_id = checkoutRecommendItems.value
       }
 
       // 快递配送需要地址信息
@@ -636,6 +794,8 @@ export function useCheckout() {
     selectedStore: readonly(selectedStore),
     calculateResult: readonly(calculateResult),
     checkoutItems,
+    checkoutRecommendationMainItemIds: readonly(checkoutRecommendationMainItemIds),
+    removingRecommendationItemId: readonly(removingRecommendationItemId),
     form,
 
     // 计算属性
@@ -657,8 +817,12 @@ export function useCheckout() {
     toggleUsePoint,
     toggleUseFullPoint,
     calculateOrderAmount,
+    refreshCheckoutSession,
+    resetCheckoutCalculationState,
     addRecommendationToCheckout,
+    removeRecommendationFromCheckout,
     createOrder,
+    resolveCheckoutDistributorId,
   }
 }
 

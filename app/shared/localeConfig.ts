@@ -26,6 +26,20 @@ export const LOCALE_DEFINITIONS = [
     language: 'zh-TW',
     apiCountryCode: 'zh-TW',
   },
+  {
+    code: 'ja',
+    file: 'ja-JP.json',
+    name: '日本語',
+    language: 'ja-JP',
+    apiCountryCode: 'ja-JP',
+  },
+  {
+    code: 'ru',
+    file: 'ru-RU.json',
+    name: 'Русский',
+    language: 'ru-RU',
+    apiCountryCode: 'ru-RU',
+  },
 ] as const
 
 export type AppLocaleDefinition = (typeof LOCALE_DEFINITIONS)[number]

@@ -1,15 +1,20 @@
 <template>
-  <div class="flex flex-col items-start gap-0.5">
+  <div class="flex flex-col items-start" :class="variant === 'detail' ? 'gap-1' : 'gap-0.5'">
     <template v-if="hasMemberPrice">
-      <div class="flex items-baseline gap-1.5">
+      <div class="flex items-center gap-1">
+        <span :class="primaryPriceClass">{{ formatMoneyFen(memberPriceCents) }}</span>
         <span
-          class="text-xs text-[#191a1d] border border-[#191a1d] px-1 leading-4 shrink-0"
+          class="shrink-0 border border-[#fd9c00] bg-[#fff5e1] px-[3px] py-[3px] font-['Noto_Sans_SC'] text-[9px] font-normal leading-[9px] text-[#fd9c00]"
         >
           {{ t('464b6330.8fdd6f') }}
         </span>
-        <span :class="primaryPriceClass">{{ formatMoneyFen(memberPriceCents) }}</span>
       </div>
-      <span :class="secondaryPriceClass">{{ formatMoneyFen(salePriceCents) }}</span>
+      <span v-if="showNonMemberPrice" :class="memberSecondaryPriceClass">
+        <template v-if="variant === 'detail'">
+          {{ t('c23b194b.nonMemberPrice') }}
+        </template>
+        {{ formatMoneyFen(salePriceCents) }}
+      </span>
     </template>
     <div
       v-else
@@ -38,6 +43,8 @@ interface Props {
   size?: 'lg' | 'sm'
   /** inline：销售价与划线价同一行；stack：上下排列 */
   layout?: 'inline' | 'stack'
+  /** detail：详情页 / SKU 抽屉样式（会员价标签在价格右侧） */
+  variant?: 'default' | 'detail'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -45,6 +52,7 @@ const props = withDefaults(defineProps<Props>(), {
   memberPriceCents: 0,
   size: 'lg',
   layout: undefined,
+  variant: 'default',
 })
 
 const { t } = useI18n()
@@ -53,7 +61,7 @@ const salePriceCents = computed(() => props.salePriceCents)
 const marketPriceCents = computed(() => props.marketPriceCents)
 const memberPriceCents = computed(() => props.memberPriceCents)
 
-const { hasMemberPrice, showMarketPrice } = useProductPriceDisplay({
+const { hasMemberPrice, showMarketPrice, showNonMemberPrice } = useProductPriceDisplay({
   salePriceCents,
   marketPriceCents,
   memberPriceCents,
@@ -74,6 +82,12 @@ const secondaryPriceClass = computed(() =>
   props.size === 'lg'
     ? 'text-base font-normal text-[#4a5565] leading-6'
     : 'text-xs font-normal text-[#4a5565] leading-4'
+)
+
+const memberSecondaryPriceClass = computed(() =>
+  props.variant === 'detail'
+    ? "font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa]"
+    : secondaryPriceClass.value
 )
 
 const marketPriceClass = computed(() =>

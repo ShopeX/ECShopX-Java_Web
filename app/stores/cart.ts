@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { cartApiClient } from '~/infrastructure/http/clients'
 import { CartTransformer } from '~/infrastructure/transformers/cartTransformer'
-import type { ICartItemModel } from '~/types/cart'
+import type { ICartItemModel, ICartStoreGroupMeta } from '~/types/cart'
 import type { IAddCartRequest } from '~/types/api/cart'
 import { useCartUIStore } from './cartUI'
 import { MoneyValueObject, QuantityValueObject } from '~/shared/value-objects'
@@ -9,6 +9,8 @@ import { MoneyValueObject, QuantityValueObject } from '~/shared/value-objects'
 interface CartState {
   /** 有效商品列表 */
   items: ICartItemModel[]
+  /** 按店铺分组顺序（来自 valid_cart） */
+  storeGroups: ICartStoreGroupMeta[]
   /** 失效商品列表 */
   invalidItems: ICartItemModel[]
   /** 购物车商品总计（单位：分），由后端返回 */
@@ -24,6 +26,7 @@ export const useCartStore = defineStore('cart', {
     // 尝试从本地缓存恢复购物车（包含有效和失效两部分）
     let initialItems: ICartItemModel[] = []
     let initialInvalidItems: ICartItemModel[] = []
+    let initialStoreGroups: ICartStoreGroupMeta[] = []
 
     if (import.meta.client) {
       try {
@@ -39,6 +42,16 @@ export const useCartStore = defineStore('cart', {
           } else {
             rawItems = parsed.items || []
             rawInvalidItems = parsed.invalidItems || []
+            if (Array.isArray(parsed.storeGroups)) {
+              initialStoreGroups = parsed.storeGroups
+                .filter((group: unknown) => group && typeof group === 'object')
+                .map((group: any) => ({
+                  id: String(group.id ?? ''),
+                  storeName: String(group.storeName ?? ''),
+                  ...(group.storeLogo ? { storeLogo: String(group.storeLogo) } : {}),
+                }))
+                .filter((group: ICartStoreGroupMeta) => group.id)
+            }
           }
 
           // ✅ 恢复为包含值对象的模型（因为 JSON.parse 丢失了类实例信息）
@@ -97,6 +110,7 @@ export const useCartStore = defineStore('cart', {
 
     return {
       items: initialItems,
+      storeGroups: initialStoreGroups,
       invalidItems: initialInvalidItems,
       cartTotalPrice: 0,
       discountFee: 0,
@@ -139,12 +153,23 @@ export const useCartStore = defineStore('cart', {
 
         // ✅ 根据模式决定是否更新商品列表
         if (!summaryOnly) {
-          // 从每个分组中提取 list 数组，然后合并
-          const rawItems = validCartGroups.flatMap((group: any) => group.list || [])
-          const rawInvalidItems = invalidCartGroups.flatMap((group: any) => group.list || [])
+          // 从每个分组中提取 list，并回填分组上的店铺信息（shop_id / 店名）
+          const rawItems = validCartGroups.flatMap((group: any) =>
+            (group.list || []).map((item: any) =>
+              CartTransformer.enrichItemWithGroup(item, group)
+            )
+          )
+          const rawInvalidItems = invalidCartGroups.flatMap((group: any) =>
+            (group.list || []).map((item: any) =>
+              CartTransformer.enrichItemWithGroup(item, group)
+            )
+          )
 
           this.items = CartTransformer.toModelList(rawItems)
           this.invalidItems = CartTransformer.toModelList(rawInvalidItems)
+          this.storeGroups = validCartGroups.map((group: any, index: number) =>
+            CartTransformer.toStoreGroupMeta(group, index)
+          )
         }
 
         // ✅ 提取 API 返回的汇总数据（始终更新）
@@ -381,6 +406,7 @@ export const useCartStore = defineStore('cart', {
       try {
         await cartApiClient.clearCart()
         this.items = []
+        this.storeGroups = []
         this.invalidItems = []
         this.syncToCache()
       } catch (error) {
@@ -393,6 +419,7 @@ export const useCartStore = defineStore('cart', {
 
     resetLocalCart() {
       this.items = []
+      this.storeGroups = []
       this.invalidItems = []
       this.cartTotalPrice = 0
       this.discountFee = 0
@@ -407,7 +434,7 @@ export const useCartStore = defineStore('cart', {
     },
 
     /**
-     * 将当前购物车状态同步到本地缓存（包含有效和无效两部分）
+     * 将当前购物车状态同步到本地缓存（商品列表 + 店铺分组 + 失效商品）
      */
     syncToCache() {
       if (import.meta.client) {
@@ -416,6 +443,7 @@ export const useCartStore = defineStore('cart', {
           JSON.stringify({
             items: this.items,
             invalidItems: this.invalidItems,
+            storeGroups: this.storeGroups,
           })
         )
       }

@@ -32,6 +32,11 @@ export function normalizeDecorationLink(raw: DecorationLinkValue): Record<string
   }
 }
 
+/** admin CompPickerLink「页面」类：linkPage=link + id=页面标识（对齐 vshop memberSetting） */
+const INTERNAL_LINK_PAGES: Record<string, string> = {
+  memberSign: '/account/sign-in',
+}
+
 export function createDecorationLinkResolver(localePath: LocalePath) {
   function normalizeLinkPath(path: string) {
     const value = String(path || '').trim()
@@ -39,6 +44,11 @@ export function createDecorationLinkResolver(localePath: LocalePath) {
     if (/^(https?:)?\/\//i.test(value)) return value
     if (value.startsWith('/')) return localePath(value)
     return localePath(`/${value}`)
+  }
+
+  function resolveInternalPageHref(pageId: string) {
+    const path = INTERNAL_LINK_PAGES[pageId]
+    return path ? localePath(path) : undefined
   }
 
   function resolveInternalHref(link: Record<string, unknown>) {
@@ -77,8 +87,18 @@ export function createDecorationLinkResolver(localePath: LocalePath) {
         return rawId ? localePath(`/shop/${rawId}`) : undefined
       case 'regactivity':
         return rawId ? localePath(`/registration/${rawId}`) : undefined
+      // 页面类：admin 存 linkPage=link + id=memberSign 等
+      case 'link':
+        return rawId
+          ? resolveInternalPageHref(rawId) || normalizeLinkPath(rawId)
+          : undefined
+      case 'memberSign':
+        return resolveInternalPageHref('memberSign')
       default:
-        return rawId ? normalizeLinkPath(rawId) : undefined
+        return (
+          resolveInternalPageHref(linkPage) ||
+          (rawId ? resolveInternalPageHref(rawId) || normalizeLinkPath(rawId) : undefined)
+        )
     }
   }
 

@@ -107,13 +107,6 @@
                   >
                     {{ $t('eab46cc2.depositInsufficient') }}
                   </p>
-                  <p
-                    v-if="showDepositUnsupportedTip"
-                    class="pt-3 text-[13px] leading-5 text-[#dc2626]"
-                    data-testid="payment-deposit-unsupported"
-                  >
-                    {{ $t('eab46cc2.depositUnsupported') }}
-                  </p>
                 </div>
               </div>
             </section>
@@ -634,7 +627,6 @@ const {
   isDepositSelected,
   isDepositInsufficient,
   depositBalanceFormatted,
-  showDepositUnsupportedTip,
   loadPaymentMethods,
   loadOrderInfo,
   payNow,

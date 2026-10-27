@@ -1,5 +1,5 @@
 import type { ICartItem } from '~/types/api/cart'
-import type { ICartItemModel } from '~/types/cart'
+import type { ICartItemModel, ICartStoreGroupMeta } from '~/types/cart'
 import { MoneyValueObject, QuantityValueObject } from '~/shared/value-objects'
 import {
   parseCartPriceCents,
@@ -87,6 +87,101 @@ export class CartTransformer {
       selected: apiItem.is_checked ?? false,
       // 对齐 vshop cart：promotions / activity_info → marketingTags
       marketingTags: mapPromotionTags(apiItem),
+      distributorId: this.resolveStoreId(apiItem),
+      storeName: this.resolveStoreName(apiItem),
+      storeLogo: this.resolveStoreLogo(apiItem),
+    }
+  }
+
+  /** 解析店铺 ID（cart 分组多为 shop_id，行项目可能为 distributor_id） */
+  static resolveStoreId(source: Record<string, any>): string {
+    const raw =
+      source.distributor_id ??
+      source.shop_id ??
+      source.store_id ??
+      source.distributor_info?.distributor_id ??
+      source.shop_info?.shop_id ??
+      source.shopInfo?.shop_id ??
+      ''
+    if (raw === '' || raw == null) return ''
+    return String(raw)
+  }
+
+  static resolveStoreName(source: Record<string, any>): string {
+    return String(
+      source.store_name ??
+        source.storeName ??
+        source.distributor_name ??
+        source.distributorName ??
+        source.shop_name ??
+        source.shopName ??
+        source.merchant_name ??
+        source.name ??
+        source.shop_info?.store_name ??
+        source.shop_info?.name ??
+        source.shop_info?.shop_name ??
+        source.shopInfo?.store_name ??
+        source.shopInfo?.name ??
+        source.shopInfo?.shop_name ??
+        source.shop?.store_name ??
+        source.shop?.name ??
+        source.shop?.shop_name ??
+        source.distributor_info?.store_name ??
+        source.distributor_info?.name ??
+        source.distributor?.store_name ??
+        source.distributor?.name ??
+        ''
+    )
+  }
+
+  static resolveStoreLogo(source: Record<string, any>): string {
+    return String(
+      source.store_logo ??
+        source.shop_logo ??
+        source.logo ??
+        source.shop_info?.logo ??
+        source.shop_info?.image_url ??
+        source.shopInfo?.logo ??
+        source.distributor_info?.logo ??
+        source.distributor_info?.image_url ??
+        source.distributor?.logo ??
+        ''
+    )
+  }
+
+  /**
+   * 将 valid_cart 分组上的店铺信息回填到行项目，保证分组匹配与店铺名可用
+   */
+  static enrichItemWithGroup(
+    item: Record<string, any>,
+    group: Record<string, any>
+  ): Record<string, any> {
+    const groupId = this.resolveStoreId(group)
+    const groupName = this.resolveStoreName(group)
+    const groupLogo = this.resolveStoreLogo(group)
+
+    return {
+      ...item,
+      distributor_id: item.distributor_id ?? item.shop_id ?? groupId,
+      shop_id: item.shop_id ?? group.shop_id ?? groupId,
+      store_name: item.store_name ?? item.shop_name ?? item.distributor_name ?? groupName,
+      store_logo: item.store_logo ?? item.shop_logo ?? groupLogo,
+    }
+  }
+
+  /** valid_cart 分组 → 店铺元信息 */
+  static toStoreGroupMeta(group: Record<string, any>, index: number): ICartStoreGroupMeta {
+    const firstItem = Array.isArray(group.list) ? group.list[0] : null
+    const id = this.resolveStoreId(group) || String(index)
+    return {
+      id,
+      storeName:
+        this.resolveStoreName(group) ||
+        (firstItem ? this.resolveStoreName(firstItem) : ''),
+      storeLogo:
+        this.resolveStoreLogo(group) ||
+        (firstItem ? this.resolveStoreLogo(firstItem) : '') ||
+        undefined,
     }
   }
 

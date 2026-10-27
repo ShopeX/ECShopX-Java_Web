@@ -2,9 +2,9 @@ import type { MaybeRefOrGetter } from 'vue'
 import { computed, ref, toValue, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
+import { getBusinessMode } from '~/composables/useTemplate'
 import { itemApiClient } from '~/infrastructure/http/clients/ItemApiClient'
 import { RecommendationMatchTransformer } from '~/infrastructure/transformers/recommendationMatchTransformer'
-import { getBusinessMode } from '~/composables/useTemplate'
 import type { ItemRecommendationScene } from '~/types/api/item'
 import { logger } from '~/utils/log'
 import { useDistributorStore } from '~/stores/distributor'
@@ -13,9 +13,9 @@ import { resolveDistributorIdNumber } from '~/utils/resolveDistributorId'
 
 export interface UseProductRecommendationsOptions {
   scene: ItemRecommendationScene
-  mainItemIds: MaybeRefOrGetter<Array<string | number>>
+  mainItemIds: MaybeRefOrGetter<ReadonlyArray<string | number>>
   distributorId?: MaybeRefOrGetter<string | number>
-  excludeItemIds?: MaybeRefOrGetter<Array<string | number>>
+  excludeItemIds?: MaybeRefOrGetter<ReadonlyArray<string | number>>
   enabled?: MaybeRefOrGetter<boolean>
 }
 
@@ -44,8 +44,10 @@ export function useProductRecommendations(options: UseProductRecommendationsOpti
       return
     }
 
+    const isB2c = getBusinessMode() === 'b2c'
     const resolvedDistributorId = resolveDistributorIdNumber(toValue(options.distributorId))
-    if (getBusinessMode() === 'b2c' && resolvedDistributorId <= 0) {
+    // B2C：默认店未就绪时不请求；BBC：不依赖店铺 ID
+    if (isB2c && resolvedDistributorId <= 0) {
       products.value = []
       return
     }
@@ -57,7 +59,7 @@ export function useProductRecommendations(options: UseProductRecommendationsOpti
     try {
       const response = await itemApiClient.matchRecommendations({
         scene: options.scene,
-        distributor_id: resolvedDistributorId,
+        ...(resolvedDistributorId > 0 ? { distributor_id: resolvedDistributorId } : {}),
         main_item_ids: mainItemIds,
         ...(excludeItemIds.length ? { exclude_item_ids: excludeItemIds } : {}),
       })

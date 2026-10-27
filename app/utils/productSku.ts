@@ -123,6 +123,18 @@ export function isMultiSpecProduct(data: ProductSkuData | null | undefined): boo
   return parseProductSpecs(data.item_spec_desc).length > 0
 }
 
+/** 商品仅有一个可售 SKU（多维度各一选项时仍视为单 SKU） */
+export function isSingleSkuProduct(data: ProductSkuData | null | undefined): boolean {
+  if (!data || Number(data.nospec) === 1) return false
+
+  if (Array.isArray(data.spec_items) && data.spec_items.length === 1) {
+    return true
+  }
+
+  const specs = parseProductSpecs(data.item_spec_desc)
+  return specs.length > 0 && specs.every((spec) => spec.spec_values?.length === 1)
+}
+
 export function resolveSkuItemId(
   data: ProductSkuData | null | undefined,
   specIdString: string
@@ -142,6 +154,63 @@ export function resolveSkuItemId(
   return String(matchedSpecItem.item_id ?? '')
 }
 
+function resolveSpecItemStore(item: ProductSpecItem | null | undefined): number {
+  if (!item) return 0
+
+  const record = item as Record<string, unknown>
+  const store = item.store ?? record.stock ?? record.goods_store
+
+  return Number(store) || 0
+}
+
+function specItemContainsValue(item: ProductSpecItem, specValueId: number): boolean {
+  const customIds = String(item.custom_spec_id ?? '')
+    .split('-')
+    .filter(Boolean)
+
+  return customIds.includes(String(specValueId))
+}
+
+/**
+ * 判断规格值在当前选中组合下是否可售。
+ * 会结合其它维度已选规格，仅当存在包含「候选值 + 已选值」且 store > 0 的 SKU 时视为有货。
+ */
+export function isSpecValueInStock(
+  data: ProductSkuData | null | undefined,
+  specs: ProductSpec[],
+  selectedSpecs: Record<string, number>,
+  specName: string,
+  specValueId: number
+): boolean {
+  if (!data) return false
+
+  if (Number(data.nospec) === 1) {
+    return resolveSpecItemStore({ store: data.store }) > 0
+  }
+
+  const specItems = data.spec_items
+  if (!specItems?.length) {
+    return resolveSpecItemStore({ store: data.store }) > 0
+  }
+
+  const requiredValueIds = [specValueId]
+
+  specs.forEach((spec) => {
+    if (spec.spec_name === specName) return
+
+    const selectedId = selectedSpecs[spec.spec_name]
+    if (selectedId !== undefined) {
+      requiredValueIds.push(selectedId)
+    }
+  })
+
+  return specItems.some((item) => {
+    if (resolveSpecItemStore(item) <= 0) return false
+
+    return requiredValueIds.every((valueId) => specItemContainsValue(item, valueId))
+  })
+}
+
 export function resolveProductStock(
   data: ProductSkuData | null | undefined,
   specIdString: string
@@ -154,7 +223,11 @@ export function resolveProductStock(
 
   const matchedSpecItem = findMatchedSpecItem(data.spec_items, specIdString)
 
-  return Number(matchedSpecItem?.store ?? data.store) || 0
+  if (matchedSpecItem) {
+    return resolveSpecItemStore(matchedSpecItem)
+  }
+
+  return resolveSpecItemStore({ store: data.store })
 }
 
 export function resolveProductStartNum(data: ProductSkuData | null | undefined): number {

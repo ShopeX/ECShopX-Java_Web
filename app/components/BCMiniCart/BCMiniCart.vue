@@ -1,89 +1,105 @@
 <template>
   <div
-    class="relative flex size-full flex-col items-start justify-between bg-white px-4 py-8 lg:px-8 lg:py-0"
+    class="relative flex h-full min-h-0 flex-col overflow-hidden bg-white px-4 py-8 lg:px-8 lg:py-0"
   >
-    <!-- 顶部区域 -->
-    <div class="relative w-full shrink-0 lg:pt-8">
-      <div
-        class="bg-clip-padding border-0 border-transparent border-solid content-stretch flex flex-col gap-[16px] items-start relative w-full"
+    <!-- 标题栏 -->
+    <div class="relative flex w-full shrink-0 items-center justify-between px-0 py-[16px] lg:pt-8">
+      <p
+        class="font-['Noto_Sans_SC'] text-[20px] font-medium leading-[20px] text-[#191a1d] text-nowrap"
       >
-        <!-- 标题栏 -->
-        <div
-          class="content-stretch flex items-center justify-between px-0 py-[16px] relative shrink-0 w-full"
+        {{ t('b60e45d1.346eab', { count: cartUI.itemCount }) }}
+      </p>
+      <button
+        type="button"
+        class="relative size-[24px] shrink-0 transition-opacity hover:opacity-70"
+        @click="handleClose"
+      >
+        <UIcon name="i-heroicons-x-mark" class="h-6 w-6 text-[#191a1d]" />
+      </button>
+    </div>
+
+    <!-- 可滚动内容：商品列表 + 推荐 -->
+    <div
+      class="mini-cart-scroll flex min-h-0 flex-1 flex-col gap-[32px] overflow-y-auto overscroll-contain pt-[16px] pb-6"
+    >
+      <!-- 加载状态 -->
+      <div v-if="!initialized" class="flex w-full justify-center py-10">
+        <ECLoading />
+      </div>
+
+      <!-- 空购物车状态 -->
+      <div
+        v-else-if="initialized && cartUI.isEmpty"
+        class="flex w-full flex-col items-center justify-center py-10"
+      >
+        <svg
+          class="mb-4 h-16 w-16 text-gray-300"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
         >
-          <div class="relative shrink-0">
-            <div
-              class="bg-clip-padding border-0 border-transparent border-solid content-stretch flex items-center justify-center relative"
-            >
-              <p
-                class="font-['Noto_Sans_SC'] font-medium leading-[20px] relative shrink-0 text-[20px] text-[#191a1d] text-nowrap"
-              >
-                {{ t('b60e45d1.346eab', { count: cartUI.itemCount }) }}
-              </p>
-            </div>
-          </div>
-          <!-- 关闭按钮 -->
-          <button
-            class="relative shrink-0 size-[24px] hover:opacity-70 transition-opacity"
-            @click="handleClose"
-          >
-            <UIcon name="i-heroicons-x-mark" class="w-6 h-6 text-[#191a1d]" />
-          </button>
-        </div>
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+          />
+        </svg>
+        <p class="mb-2 text-base text-gray-600">{{ t('b60e45d1.fa0a45') }}</p>
+        <p class="text-sm text-gray-400">{{ t('b60e45d1.723c28') }}</p>
+      </div>
 
-        <!-- 商品列表容器 -->
-        <div
-          class="content-stretch flex flex-col gap-[32px] items-start overflow-auto pb-0 pt-[16px] px-0 relative shrink-0 w-full max-h-[calc(100vh-400px)]"
+      <!-- 商品列表（按店铺分组） -->
+      <template v-else>
+        <section
+          v-for="group in cartStoreGroupsUI"
+          :key="group.id"
+          class="flex w-full flex-col gap-8"
         >
-          <!-- 加载状态 -->
-          <div v-if="!initialized || loading" class="flex justify-center py-10 w-full">
-            <ECLoading />
-          </div>
+          <BCMiniCartStoreHeader
+            v-if="group.storeName || cartStoreGroupsUI.length > 1"
+            :store-name="group.storeName || t('b60e45d1.491c0c')"
+            :store-logo="group.storeLogo"
+          />
 
-          <!-- 空购物车状态 -->
-          <div
-            v-else-if="initialized && cartUI.isEmpty"
-            class="flex flex-col items-center justify-center py-10 w-full"
-          >
-            <svg
-              class="w-16 h-16 mb-4 text-gray-300"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.5"
-                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-              />
-            </svg>
-            <p class="text-base text-gray-600 mb-2">{{ t('b60e45d1.fa0a45') }}</p>
-            <p class="text-sm text-gray-400">{{ t('b60e45d1.723c28') }}</p>
-          </div>
-
-          <!-- 商品列表 -->
           <BCMiniCartItem
-            v-for="item in cartUI.items"
-            v-else
+            v-for="item in group.items"
             :key="item.id"
             :item="item"
             :loading="loading"
+            display-mode="drawer"
             show-remove
             external-remove-confirm
             @toggle-selection="handleToggleSelection"
             @quantity-change="handleQuantityChange"
             @request-remove="handleRequestRemove"
           />
+        </section>
+
+        <div
+          v-if="recommendationsVisible"
+          class="mini-cart-recommendations relative z-0 w-full shrink-0 pb-2"
+        >
+          <BCProductRecommendations
+            layout="drawer"
+            :page-size="2"
+            :recommended-products="recommendedProducts"
+            :show-recent-tab="false"
+            :adding-product-id="recommendationAddingId"
+            show-add-to-cart
+            @add-to-cart="handleRecommendationAdd"
+          />
         </div>
-      </div>
+      </template>
     </div>
 
-    <!-- 底部区域 -->
-    <div v-if="!cartUI.isEmpty" class="relative w-full shrink-0 lg:pb-8">
-      <div
-        class="relative flex w-full flex-col items-start gap-4 px-0 pb-0 pt-6 lg:gap-4 lg:pt-4"
-      >
+    <!-- 底部区域：sticky + 较高层级，避免与推荐区点击重叠 -->
+    <div
+      v-if="!cartUI.isEmpty"
+      class="relative z-30 w-full shrink-0 border-t border-[#e5e7eb] bg-white pt-4 lg:pb-8"
+      :class="{ 'pointer-events-none opacity-70': isRecommendationActionActive }"
+    >
+      <div class="relative flex w-full flex-col items-start gap-4 px-0 pb-0 lg:gap-4">
         <!-- 全选 -->
         <div
           class="border-[0px_0px_1px] border-[#e5e7eb] border-solid content-stretch flex gap-[8px] items-center pb-[17px] pt-0 px-0 relative shrink-0 w-full"
@@ -216,6 +232,13 @@
 
 import { ECLoading } from '~/components/ECLoading'
 import BCMiniCartItem from '~/components/BCMiniCartItem/BCMiniCartItem.vue'
+import BCMiniCartStoreHeader from '~/components/BCMiniCart/BCMiniCartStoreHeader.vue'
+import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
+import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
+import {
+  normalizeRecommendationItemIds,
+  resolveRecommendationMainItemId,
+} from '~/utils/normalizeRecommendationItemIds'
 
 defineOptions({
   name: 'MiniCart',
@@ -241,13 +264,54 @@ const router = useRouter()
 const route = useRoute()
 const localePath = useLocalePath()
 const { t } = useI18n()
-const { cartUI, loading, loadCart, toggleItemSelection, toggleAllSelection, updateQuantity, removeItem } =
-  useCart()
+const toast = useToastMessage()
+const {
+  cartUI,
+  cartStoreGroupsUI,
+  loading,
+  loadCart,
+  toggleItemSelection,
+  toggleAllSelection,
+  updateQuantity,
+  removeItem,
+  validateCheckoutSelection,
+} = useCart()
 
 // 追踪是否完成首次加载
 const initialized = ref(false)
 const showRemoveConfirm = ref(false)
 const removingItemId = ref<string | null>(null)
+
+const cartMainItemIds = computed(() =>
+  normalizeRecommendationItemIds(
+    cartUI.value.items.filter((item) => item.selected).map(resolveRecommendationMainItemId)
+  )
+)
+
+const { products: recommendedProducts, visible: recommendationsVisible } =
+  useProductRecommendations({
+    scene: 'cart',
+    mainItemIds: cartMainItemIds,
+    enabled: computed(
+      () => props.modelValue && initialized.value && cartMainItemIds.value.length > 0
+    ),
+  })
+
+const {
+  addingProductId: recommendationAddingId,
+  skuDrawerOpen,
+  skuConfirmLoading,
+  handleRecommendationAdd,
+} = useRecommendationAddToCart({
+  mode: 'cart',
+  onAddSuccess: async () => {
+    await loadCart({ silent: true })
+  },
+})
+
+const isRecommendationActionActive = computed(
+  () => Boolean(recommendationAddingId.value) || skuConfirmLoading.value || skuDrawerOpen.value
+)
 
 /**
  * 监听 modelValue 变化，打开时加载购物车数据
@@ -255,10 +319,9 @@ const removingItemId = ref<string | null>(null)
 watch(
   () => props.modelValue,
   async (newValue) => {
-    if (newValue && !initialized.value) {
-      await loadCart()
-      initialized.value = true
-    }
+    if (!newValue) return
+    await loadCart()
+    initialized.value = true
   },
   { immediate: true }
 )
@@ -319,16 +382,23 @@ async function handleConfirmRemove() {
 }
 
 /**
- * 前往结算
+ * 前往结算（BBC 不支持多门店一起结算）
  */
 function handleCheckout() {
   if (!cartUI.value.canCheckout) return
+  const validation = validateCheckoutSelection()
+  if (!validation.ok) {
+    if (validation.message) toast.show(validation.message)
+    return
+  }
   handleClose()
   const checkoutPath = localePath('/checkout')
+  const checkoutQuery = { t: Date.now().toString() }
+  // 始终带 t，强制结算页刷新勾选与算价
   if (route.path === checkoutPath) {
-    router.replace({ path: checkoutPath, query: { t: Date.now().toString() } })
+    router.replace({ path: checkoutPath, query: checkoutQuery })
   } else {
-    router.push(checkoutPath)
+    router.push({ path: checkoutPath, query: checkoutQuery })
   }
 }
 
@@ -342,21 +412,20 @@ function handleViewCart() {
 </script>
 
 <style scoped>
-/* 自定义滚动条 */
-.overflow-auto::-webkit-scrollbar {
+.mini-cart-scroll::-webkit-scrollbar {
   width: 4px;
 }
 
-.overflow-auto::-webkit-scrollbar-track {
+.mini-cart-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.overflow-auto::-webkit-scrollbar-thumb {
+.mini-cart-scroll::-webkit-scrollbar-thumb {
   background: #e5e7eb;
   border-radius: 2px;
 }
 
-.overflow-auto::-webkit-scrollbar-thumb:hover {
+.mini-cart-scroll::-webkit-scrollbar-thumb:hover {
   background: #d1d5db;
 }
 </style>

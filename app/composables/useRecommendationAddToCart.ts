@@ -1,6 +1,8 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { readonly, ref, toValue, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
+import type { IMarketingTag } from '~/utils/promotionTags'
 import { itemApiClient } from '~/infrastructure/http/clients/ItemApiClient'
 import { useAuthGuard } from '~/composables/useAuthGuard'
 import { useCart } from '~/composables/useCart'
@@ -24,6 +26,61 @@ export interface UseRecommendationAddToCartOptions {
     product: ProductRecommendation,
     payload: RecommendationAddPayload
   ) => Promise<boolean>
+  /** 加购成功后回调（如 Mini Cart 内刷新列表且保持抽屉打开） */
+  onAddSuccess?: () => void | Promise<void>
+}
+
+type SkuConfirmExecutor = (payload: RecommendationAddPayload) => Promise<boolean>
+
+/** 全局唯一 SKU 抽屉状态，避免多页面多实例层叠导致点击失效 */
+const skuDrawerOpen = ref(false)
+const skuConfirmLoading = ref(false)
+const skuProductData = ref<ProductSkuData | null>(null)
+const skuMarketingTags = ref<IMarketingTag[]>([])
+let skuConfirmExecutor: SkuConfirmExecutor | null = null
+
+watch(skuDrawerOpen, (open) => {
+  if (!open) {
+    skuProductData.value = null
+    skuMarketingTags.value = []
+    skuConfirmExecutor = null
+  }
+})
+
+export function useRecommendationSkuDrawer() {
+  const { t } = useI18n()
+  const toast = useToastMessage()
+
+  async function handleSkuConfirm(payload: RecommendationAddPayload) {
+    if (skuConfirmLoading.value) {
+      return
+    }
+
+    if (!skuConfirmExecutor) {
+      logger.warn('[recommendation-add-to-cart] sku confirm without active session')
+      toast.show(t('c23b194b.addFailed'))
+      return
+    }
+
+    skuConfirmLoading.value = true
+
+    try {
+      const success = await skuConfirmExecutor(payload)
+      if (success) {
+        skuDrawerOpen.value = false
+      }
+    } finally {
+      skuConfirmLoading.value = false
+    }
+  }
+
+  return {
+    skuDrawerOpen,
+    skuConfirmLoading: readonly(skuConfirmLoading),
+    skuProductData,
+    skuMarketingTags: readonly(skuMarketingTags),
+    handleSkuConfirm,
+  }
 }
 
 export function useRecommendationAddToCart(options: UseRecommendationAddToCartOptions) {
@@ -33,17 +90,6 @@ export function useRecommendationAddToCart(options: UseRecommendationAddToCartOp
   const toast = useToastMessage()
 
   const addingProductId = ref<string | null>(null)
-  const skuDrawerOpen = ref(false)
-  const skuConfirmLoading = ref(false)
-  const skuProductData = ref<ProductSkuData | null>(null)
-  const pendingProduct = ref<ProductRecommendation | null>(null)
-
-  watch(skuDrawerOpen, (open) => {
-    if (!open) {
-      skuProductData.value = null
-      pendingProduct.value = null
-    }
-  })
 
   async function executeAdd(
     product: ProductRecommendation,
@@ -62,6 +108,10 @@ export function useRecommendationAddToCart(options: UseRecommendationAddToCartOp
       shop_type: 'distributor',
     })
 
+    if (result.success) {
+      await options.onAddSuccess?.()
+    }
+
     return result.success
   }
 
@@ -75,11 +125,15 @@ export function useRecommendationAddToCart(options: UseRecommendationAddToCartOp
         addingProductId.value = product.id
 
         try {
-          const data = await itemApiClient.getItemDetail({ id: product.id })
+          const data = await itemApiClient.getItemDetail({
+            id: product.id,
+            distributor_id: resolveDistributorId(product.distributorId),
+          })
 
           if (isMultiSpecProduct(data)) {
-            pendingProduct.value = product
+            skuConfirmExecutor = (payload) => executeAdd(product, payload)
             skuProductData.value = data
+            skuMarketingTags.value = product.marketingTags ?? []
             skuDrawerOpen.value = true
             return
           }
@@ -105,30 +159,11 @@ export function useRecommendationAddToCart(options: UseRecommendationAddToCartOp
     )
   }
 
-  async function handleSkuConfirm(payload: RecommendationAddPayload) {
-    if (!pendingProduct.value || skuConfirmLoading.value) {
-      return
-    }
-
-    skuConfirmLoading.value = true
-
-    try {
-      const success = await executeAdd(pendingProduct.value, payload)
-      if (success) {
-        skuDrawerOpen.value = false
-      }
-    } finally {
-      skuConfirmLoading.value = false
-      addingProductId.value = null
-    }
-  }
-
   return {
     addingProductId: readonly(addingProductId),
     skuDrawerOpen,
     skuConfirmLoading: readonly(skuConfirmLoading),
     skuProductData,
     handleRecommendationAdd,
-    handleSkuConfirm,
   }
 }

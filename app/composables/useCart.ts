@@ -35,9 +35,12 @@ import { useCartUIStore } from '~/stores/cartUI'
 import { cartApiClient } from '~/infrastructure/http/clients'
 import { CartTransformer } from '~/infrastructure/transformers/cartTransformer'
 import type { IAddCartRequest, IUpdateCartRequest } from '~/types/api/cart'
-import type { ICartItemModel, ICartModel } from '~/types/cart'
+import type { ICartItemModel, ICartModel, ICartStoreGroupMeta } from '~/types/cart'
+import { getBusinessMode } from '~/composables/useTemplate'
 import { useToastMessage } from '~/composables/useToastMessage'
+import { useItemPriceSettingState } from '~/composables/useItemPriceSetting'
 import { logger } from '~/utils/log'
+import { hasMultipleCheckoutStores } from '~/utils/checkoutStoreSelection'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
 
 /**
@@ -98,6 +101,14 @@ export interface ICartUI {
   isEmpty: boolean
 }
 
+/** 购物袋按店铺分组的 UI 结构 */
+export interface ICartStoreGroupUI {
+  id: string
+  storeName: string
+  storeLogo?: string
+  items: ICartUI['items']
+}
+
 /**
  * 购物车业务组合式函数
  */
@@ -105,6 +116,7 @@ export function useCart() {
   // ✅ 使用自定义 Toast 消息提示
   const toast = useToastMessage()
   const { t } = useI18n()
+  const { allowCartMarketPrice } = useItemPriceSettingState()
 
   // ✅ Pinia Store 完全支持 SSR，可以直接调用
   const cartStore = useCartStore()
@@ -242,7 +254,8 @@ export function useCart() {
       salePriceCents,
       memberPriceCentsForLayout
     )
-    const hasMarketDiscount = !hasMemberPriceLayout && discount.hasDiscount()
+    const hasMarketDiscount =
+      allowCartMarketPrice.value && !hasMemberPriceLayout && discount.hasDiscount()
 
     return {
       id: item.id,
@@ -274,7 +287,55 @@ export function useCart() {
       hasDiscount: hasMemberPriceLayout || hasMarketDiscount,
       discountPercent: discount.percent,
       marketingTags: item.marketingTags || [],
+      distributorId: item.distributorId || '',
+      storeName: item.storeName || '',
+      storeLogo: item.storeLogo || '',
     }
+  }
+
+  const buildCartStoreGroupsUI = (
+    uiItems: ICartUI['items'],
+    groups: ICartStoreGroupMeta[]
+  ): ICartStoreGroupUI[] => {
+    if (!groups.length) {
+      return [{ id: 'default', storeName: '', items: uiItems }]
+    }
+
+    const assigned = new Set<string>()
+    const grouped = groups
+      .map((group) => {
+        const groupItems = uiItems.filter((item) => {
+          const distributorId =
+            item.distributorId === '' || item.distributorId == null
+              ? '0'
+              : String(item.distributorId)
+          const matched = distributorId === String(group.id)
+          if (matched) {
+            assigned.add(item.id)
+          }
+          return matched
+        })
+
+        return {
+          id: group.id,
+          storeName: group.storeName || groupItems[0]?.storeName || '',
+          storeLogo: group.storeLogo || groupItems[0]?.storeLogo,
+          items: groupItems,
+        }
+      })
+      .filter((group) => group.items.length > 0)
+
+    const orphanItems = uiItems.filter((item) => !assigned.has(item.id))
+    if (orphanItems.length > 0) {
+      grouped.push({
+        id: 'orphan',
+        storeName: orphanItems[0]?.storeName || '',
+        storeLogo: orphanItems[0]?.storeLogo,
+        items: orphanItems,
+      })
+    }
+
+    return grouped.length > 0 ? grouped : [{ id: 'default', storeName: '', items: uiItems }]
   }
 
   /**
@@ -315,6 +376,13 @@ export function useCart() {
       finalTotalDisplay: MoneyValueObject.of(finalTotal).display, // 最终总计
     }
   })
+
+  const cartStoreGroupsUI = computed(() =>
+    buildCartStoreGroupsUI(
+      getCartItems().map(mapToUIItem),
+      cartStore.storeGroups
+    )
+  )
 
   // ==================== API 操作（委托给 Store） ====================
 
@@ -477,11 +545,32 @@ export function useCart() {
     return cartUIStore.isActionLoading(key)
   }
 
+  /**
+   * BBC：购物袋不支持多门店一起结算
+   */
+  const validateCheckoutSelection = (): { ok: boolean; message?: string } => {
+    if (getBusinessMode() !== 'bbc') {
+      return { ok: true }
+    }
+
+    const selectedItems = getCartItems().filter((item) => item.selected)
+    if (selectedItems.length === 0) {
+      return { ok: false }
+    }
+
+    if (hasMultipleCheckoutStores(selectedItems)) {
+      return { ok: false, message: t('5e601ea3.4616cf') }
+    }
+
+    return { ok: true }
+  }
+
   return {
     // 响应式状态
     items,
     invalidItems,
     cartUI,
+    cartStoreGroupsUI,
     loading,
     error,
 
@@ -495,6 +584,7 @@ export function useCart() {
     removeItem,
     clearCart,
     isItemLoading,
+    validateCheckoutSelection,
 
     // 兼容原有接口（如果其他地方在用）
     cart: computed(() => ({

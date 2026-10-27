@@ -7,7 +7,8 @@
         {{ t('8b2de97c.c71d77') }}
       </p>
       <h2
-        class="mt-2 font-['Noto_Sans_SC:Medium',sans-serif] font-medium leading-5 text-[16px] text-[#191a1d] whitespace-nowrap"
+        class="mt-2 w-full truncate font-['Noto_Sans_SC:Medium',sans-serif] text-[16px] font-medium leading-5 text-[#191a1d]"
+        :title="welcomeLabel"
       >
         {{ welcomeLabel }}
       </h2>
@@ -23,7 +24,8 @@
           @click="handleMenuClick(item.key, item.path)"
         >
           <span
-            class="font-['Noto_Sans_SC:Regular',sans-serif] font-normal leading-5 relative shrink-0 text-[14px] text-[#364153] whitespace-nowrap"
+            class="font-['Noto_Sans_SC:Regular',sans-serif] leading-5 relative shrink-0 text-[14px] text-[#364153] whitespace-nowrap"
+            :class="item.key === resolvedActiveMenu ? 'font-medium' : 'font-normal'"
             >{{ item.label }}</span
           >
           <UIcon name="i-heroicons-chevron-right" class="h-4 w-4 text-[#364153]" />

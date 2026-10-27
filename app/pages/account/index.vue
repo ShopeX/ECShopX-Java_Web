@@ -35,15 +35,32 @@
                 </span>
               </div>
             </div>
-            <button
-              type="button"
-              class="flex shrink-0 items-center gap-1 text-[14px] font-normal leading-5 text-[#4a5565] underline transition-colors hover:text-[#191a1d]"
-              data-testid="account-profile-link"
-              @click="showProfileNotice"
-            >
-              个人信息
-              <UIcon name="i-heroicons-pencil-square" class="h-4 w-4" />
-            </button>
+            <div class="flex shrink-0 items-center gap-4">
+              <button
+                type="button"
+                class="flex shrink-0 items-center gap-1 text-[14px] font-normal leading-5 text-[#4a5565] underline transition-colors hover:text-[#191a1d]"
+                data-testid="account-profile-link"
+                @click="showProfileNotice"
+              >
+                个人信息
+                <UIcon name="i-heroicons-pencil-square" class="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                class="flex shrink-0 flex-col items-center justify-center gap-1 px-5 text-[#4a5565] transition-colors hover:text-[#191a1d]"
+                data-testid="account-signin-entry"
+                @click="goSignIn"
+              >
+                <UIcon
+                  name="i-icon-park-outline:plan"
+                  class="h-[38px] w-[38px] shrink-0 text-current"
+                  aria-hidden="true"
+                />
+                <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
+                  {{ t('a8f9884.entry') }}
+                </span>
+              </button>
+            </div>
           </section>
 
           <section
@@ -114,14 +131,31 @@
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            class="flex shrink-0 items-center gap-1 text-[14px] font-normal leading-5 text-[#4a5565] underline"
-            @click="showProfileNotice"
-          >
-            个人信息
-            <UIcon name="i-heroicons-pencil-square" class="h-4 w-4" />
-          </button>
+          <div class="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              class="flex shrink-0 items-center gap-1 text-[14px] font-normal leading-5 text-[#4a5565] underline"
+              @click="showProfileNotice"
+            >
+              个人信息
+              <UIcon name="i-heroicons-pencil-square" class="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              class="flex shrink-0 flex-col items-center justify-center gap-1 px-[10px] text-[#4a5565]"
+              data-testid="account-signin-entry-h5"
+              @click="goSignIn"
+            >
+              <UIcon
+                name="i-icon-park-outline:plan"
+                class="h-[26px] w-[26px] shrink-0 text-current"
+                aria-hidden="true"
+              />
+              <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
+                {{ t('a8f9884.entry') }}
+              </span>
+            </button>
+          </div>
         </section>
 
         <section
@@ -170,15 +204,14 @@ import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
 import { useAuth } from '~/composables/useAuth'
 import { loadDepositAvailability } from '~/composables/useMemberDeposit'
-import {
-  formatFenToYuan,
-  resolveDepositFen,
-} from '~/utils/memberDeposit'
+import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
 import { useMemberPoint } from '~/composables/useMemberPoint'
 import { useUserCoupons } from '~/composables/useUserCoupons'
 
 definePageMeta({ layout: 'default' })
 
+const router = useRouter()
+const { t } = useI18n()
 const { userInfo } = useAuth()
 const localePath = useLocalePath()
 const activeMenu = ref('profile')
@@ -205,6 +238,10 @@ async function loadDepositEntry() {
   const { enabled, info } = await loadDepositAvailability()
   depositEnabled.value = enabled
   balanceFen.value = info ? resolveDepositFen(info) : 0
+}
+
+function goSignIn() {
+  router.push(localePath('/account/sign-in'))
 }
 
 function showProfileNotice() {

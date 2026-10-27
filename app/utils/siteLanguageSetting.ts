@@ -34,6 +34,12 @@ const API_CODE_TO_LOCALE: Record<string, AppLocaleCode> = {
   'ar-SA': 'ar',
   'ar-sa': 'ar',
   ar: 'ar',
+  'ja-JP': 'ja',
+  'ja-jp': 'ja',
+  ja: 'ja',
+  'ru-RU': 'ru',
+  'ru-ru': 'ru',
+  ru: 'ru',
 }
 
 export type SiteLanguageItem = {

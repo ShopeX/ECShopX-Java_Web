@@ -1,13 +1,18 @@
 <template>
-  <!-- 会员价：复用 BCProductPrice（与 collections / 详情页一致） -->
-  <BCProductPrice
-    v-if="hasMemberPriceLayout"
-    :sale-price-cents="salePriceCents"
-    :member-price-cents="memberPriceCents"
-    :market-price-cents="0"
-    size="sm"
-    :layout="productPriceLayout"
-  />
+  <!-- 购物袋页 / 抽屉：会员价 + 橙色标签 + 非会员价 -->
+  <div v-if="hasMemberPriceLayout" class="flex flex-col items-start gap-1">
+    <div class="flex items-center gap-1">
+      <span :class="memberPrimaryPriceClass">{{ effectivePriceDisplay }}</span>
+      <span
+        class="shrink-0 border border-[#fd9c00] bg-[#fff5e1] px-[3px] py-[3px] font-['Noto_Sans_SC'] text-[9px] font-normal leading-[9px] text-[#fd9c00]"
+      >
+        {{ t('464b6330.8fdd6f') }}
+      </span>
+    </div>
+    <span v-if="memberPriceStrikethroughDisplay" :class="memberSecondaryPriceClass">
+      {{ t('c23b194b.nonMemberPrice') }} {{ memberPriceStrikethroughDisplay }}
+    </span>
+  </div>
 
   <!-- 市场价折扣：购物袋 PC 行内样式 -->
   <p
@@ -21,6 +26,19 @@
     <span class="font-['Inter'] text-[#d0112f]">{{ effectivePriceDisplay }}</span>
   </p>
 
+  <!-- 购物袋抽屉：普通价 + 划线市场价 -->
+  <div v-else-if="variant === 'mini-cart'" class="flex flex-col items-start">
+    <span class="font-['Noto_Sans_SC'] text-base font-medium leading-6 text-[#191a1d]">
+      {{ effectivePriceDisplay }}
+    </span>
+    <span
+      v-if="hasMarketDiscount"
+      class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa] line-through"
+    >
+      {{ marketPriceDisplay }}
+    </span>
+  </div>
+
   <!-- 单行单价 -->
   <p
     v-else
@@ -33,7 +51,8 @@
 </template>
 
 <script setup lang="ts">
-import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
+import { useItemPriceSettingState } from '~/composables/useItemPriceSetting'
+import { formatMoneyFen } from '~/utils/currencyFormat'
 
 interface Props {
   salePriceCents: number
@@ -43,8 +62,8 @@ interface Props {
   marketPriceDisplay: string
   hasMemberPriceLayout: boolean
   hasMarketDiscount: boolean
-  /** mini-h5 | mini-pc | cart-page */
-  variant?: 'mini-h5' | 'mini-pc' | 'cart-page'
+  /** mini-h5 | mini-pc | mini-cart | cart-page */
+  variant?: 'mini-h5' | 'mini-pc' | 'mini-cart' | 'cart-page'
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -52,10 +71,31 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { t } = useI18n()
+const { allowCartMarketPrice } = useItemPriceSettingState()
 
-const productPriceLayout = computed(() =>
-  props.variant === 'mini-pc' ? 'stack' : 'inline'
-)
+const memberPrimaryPriceClass = computed(() => {
+  if (props.variant === 'cart-page' || props.variant === 'mini-h5') {
+    return "font-['Inter'] text-base font-medium leading-5 text-[#191a1d]"
+  }
+
+  return "font-['Noto_Sans_SC'] text-base font-medium leading-6 text-[#191a1d]"
+})
+
+const memberSecondaryPriceClass =
+  "font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa]"
+
+const memberPriceStrikethroughDisplay = computed(() => {
+  // cart_page.market_price 关闭时不展示「非会员价」对比行
+  if (!props.hasMemberPriceLayout || !allowCartMarketPrice.value) {
+    return ''
+  }
+
+  if (props.salePriceCents > props.memberPriceCents) {
+    return formatMoneyFen(props.salePriceCents)
+  }
+
+  return props.marketPriceDisplay
+})
 
 const unitLabel = computed(() => {
   if (props.variant === 'mini-pc') {
