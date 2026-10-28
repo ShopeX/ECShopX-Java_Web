@@ -1340,5 +1340,6 @@
   "merchantSettlement.auditResetPasswordSuccess": "Password updated",
   "merchantSettlement.auditResetPasswordFailed": "Could not fetch password. Please try again later.",
   "merchantSettlement.auditMemoHeading": "Review comments:",
-  "merchantSettlement.auditMerchantLabel": "Merchant: "
+  "merchantSettlement.auditMerchantLabel": "Merchant: ",
+  "m10435.noJumpPage": "No destination page configured"
 }

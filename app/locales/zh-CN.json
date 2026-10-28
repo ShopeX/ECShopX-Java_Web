@@ -1340,5 +1340,6 @@
   "merchantSettlement.auditResetPasswordSuccess": "密码已更新",
   "merchantSettlement.auditResetPasswordFailed": "获取密码失败，请稍后重试",
   "merchantSettlement.auditMemoHeading": "审核意见：",
-  "merchantSettlement.auditMerchantLabel": "申请商户："
+  "merchantSettlement.auditMerchantLabel": "申请商户：",
+  "m10435.noJumpPage": "未配置跳转页面"
 }

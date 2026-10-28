@@ -1206,5 +1206,6 @@
   "m10435.empty": "No tasks",
   "m10435.close": "Close",
   "m10435.shareCopied": "Copied successfully",
-  "m10435.shareFailed": "Copy failed, please share manually"
+  "m10435.shareFailed": "Copy failed, please share manually",
+  "m10435.noJumpPage": "No destination page configured"
 }

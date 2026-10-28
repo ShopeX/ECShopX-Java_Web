@@ -1220,5 +1220,6 @@
   "m10435.empty": "暫無任務",
   "m10435.close": "關閉",
   "m10435.shareCopied": "複製成功",
-  "m10435.shareFailed": "複製失敗，請手動分享"
+  "m10435.shareFailed": "複製失敗，請手動分享",
+  "m10435.noJumpPage": "未配置跳轉頁面"
 }
