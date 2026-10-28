@@ -8,7 +8,9 @@ WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
 
-RUN pnpm install --frozen-lockfile
+# RUN pnpm install --frozen-lockfile
+RUN id && node -v && pnpm -v && ls -ld /app /tmp
+RUN pnpm install --frozen-lockfile --reporter=append-only
 
 FROM base AS builder
 
