@@ -1200,5 +1200,6 @@
   "a8f9884.alreadySigned": "今日已簽到",
   "a8f9884.signFailed": "簽到失敗，請重試",
   "a8f9884.reminderUnavailable": "當前環境不支援通知提醒",
-  "a8f9884.reminderDenied": "未授權通知，提醒保持關閉"
+  "a8f9884.reminderDenied": "未授權通知，提醒保持關閉",
+  "ecx10674.materials": "其他產品資料"
 }
