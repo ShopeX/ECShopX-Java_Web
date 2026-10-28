@@ -1204,5 +1204,6 @@
   "m10435.empty": "暂无任务",
   "m10435.close": "关闭",
   "m10435.shareCopied": "复制成功",
-  "m10435.shareFailed": "复制失败，请手动分享"
+  "m10435.shareFailed": "复制失败，请手动分享",
+  "m10435.noJumpPage": "未配置跳转页面"
 }

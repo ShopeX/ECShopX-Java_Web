@@ -1,6 +1,6 @@
 /**
  * 会员任务中心（ECX-10435）+ 去完成分发（ECX-10430）
- * type_detail / 列表字段对齐 Admin + Apifox，不做映射层。
+ * type_detail 对齐 Admin。去完成按 linkPage 映射：有页面则跳转，没有则复制。
  */
 
 import { memberTaskApiClient } from '~/infrastructure/http/clients/MemberTaskApiClient'
@@ -10,6 +10,7 @@ import type {
   IMemberTaskParticipationsData,
   MemberTaskUserStatus,
 } from '~/types/memberTask'
+import { resolveMemberTaskGoAction } from '~/utils/memberTaskJump'
 import { logger } from '~/utils/log'
 
 /** 与 Figma 历史弹层分页密度一致 */
@@ -34,13 +35,47 @@ function unwrapParticipations(raw: any): IMemberTaskParticipationsData {
   }
 }
 
-function toAbsoluteShareUrl(pathOrUrl: string): string {
-  const raw = pathOrUrl.trim()
-  if (!raw) return ''
-  if (/^https?:\/\//i.test(raw)) return raw
-  if (typeof window === 'undefined') return raw
-  const path = raw.startsWith('/') ? raw : `/${raw}`
-  return `${window.location.origin}${path}`
+function readJumpField(value: unknown): string {
+  if (typeof value === 'string') return value.trim()
+  if (value && typeof value === 'object') {
+    try {
+      return JSON.stringify(value)
+    } catch {
+      return ''
+    }
+  }
+  return ''
+}
+
+/**
+ * 路径选填且未配置时，只有系统里已有落地页的任务才给默认跳转。
+ * 购买类没有默认页；浏览/分享路径必填，缺配置时不猜首页。
+ */
+function emptyFallbackPath(typeDetail: string): string | null {
+  switch (typeDetail) {
+    case 'sign_in':
+      return '/account/sign-in'
+    case 'profile':
+      return '/account'
+    case 'favorite':
+      return '/account/favorites'
+    case 'first_order':
+    case 'single_spend':
+    case 'total_spend':
+    case 'browse':
+    case 'share_order':
+    case 'invite_register':
+      return null
+    default:
+      return null
+  }
+}
+
+function pickConfiguredJump(task: IMemberTaskItem): string {
+  if (task.type_detail === 'invite_register' || task.type_detail === 'share_order') {
+    return readJumpField(task.share_jump_page) || readJumpField(task.jump_page)
+  }
+  return readJumpField(task.jump_page)
 }
 
 export function useMemberTasks() {
@@ -104,53 +139,14 @@ export function useMemberTasks() {
     historyOpen.value = false
   }
 
-  function resolveJumpPath(task: IMemberTaskItem): string | null {
-    const jump = task.jump_page?.trim()
-    if (jump) {
-      if (/^https?:\/\//i.test(jump)) return jump
-      return localePath(jump.startsWith('/') ? jump : `/${jump}`)
-    }
-
-    switch (task.type_detail) {
-      case 'sign_in':
-        return localePath('/account/sign-in')
-      case 'favorite':
-        return localePath('/account/favorites')
-      case 'profile':
-        return localePath('/account')
-      case 'first_order':
-      case 'single_spend':
-      case 'total_spend':
-      case 'browse':
-        return localePath('/collections')
-      default:
-        return null
-    }
-  }
-
-  /**
-   * 分享/邀请「去完成」：
-   * - 有 share_jump_page 或 jump_page → 复制 path&参数，成功提示「复制成功」
-   * - 都未配置 → 跳转首页
-   */
-  async function handleShareGoComplete(task: IMemberTaskItem) {
-    const configured =
-      task.share_jump_page?.trim() || task.jump_page?.trim() || ''
-
-    if (!configured) {
-      await router.push(localePath('/'))
-      return
-    }
-
-    const clipboardText = toAbsoluteShareUrl(configured)
-    if (!clipboardText) {
+  async function copyConfiguredText(text: string) {
+    if (!text) {
       toast.show(t('m10435.shareFailed'))
       return
     }
-
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(clipboardText)
+        await navigator.clipboard.writeText(text)
         toast.show(t('m10435.shareCopied'))
         return
       }
@@ -163,21 +159,31 @@ export function useMemberTasks() {
   async function goComplete(task: IMemberTaskItem) {
     if (task.user_task_status !== 'todo') return
 
-    if (task.type_detail === 'invite_register' || task.type_detail === 'share_order') {
-      await handleShareGoComplete(task)
+    const configured = pickConfiguredJump(task)
+    if (!configured) {
+      const fallback = emptyFallbackPath(task.type_detail)
+      if (!fallback) {
+        toast.show(t('m10435.noJumpPage'))
+        return
+      }
+      await router.push(localePath(fallback))
       return
     }
 
-    const path = resolveJumpPath(task)
-    if (!path) {
-      await router.push(localePath('/'))
+    const action = resolveMemberTaskGoAction(configured, localePath)
+    if (!action) {
+      toast.show(t('m10435.noJumpPage'))
       return
     }
-    if (/^https?:\/\//i.test(path)) {
-      window.location.href = path
+    if (action.type === 'copy') {
+      await copyConfiguredText(action.text)
       return
     }
-    await router.push(path)
+    if (/^https?:\/\//i.test(action.href)) {
+      window.location.href = action.href
+      return
+    }
+    await router.push(action.href)
   }
 
   function statusLabel(status: MemberTaskUserStatus) {
