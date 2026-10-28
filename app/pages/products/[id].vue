@@ -146,6 +146,7 @@
                 variant="desktop"
                 :item-id="id"
                 :description="product.description"
+                :materials="product.materials"
                 :reviews="productReviews"
                 :reviews-total="productReviewsTotal"
                 :reviews-loading="productReviewsLoading"
@@ -257,6 +258,7 @@
           variant="mobile"
           :item-id="id"
           :description="product.description"
+          :materials="product.materials"
           :reviews="productReviews"
           :reviews-total="productReviewsTotal"
           :reviews-loading="productReviewsLoading"
@@ -317,6 +319,7 @@ import { collectApiClient } from '~/infrastructure/http/clients/CollectApiClient
 import type { IItem } from '~/types/api/item'
 import { logger } from '~/utils/log'
 import { resolveItemDescription } from '~/utils/productDescription'
+import { resolveProductMaterials } from '~/utils/productMaterials'
 import { mapPromotionTags } from '~/utils/promotionTags'
 import { getBusinessMode } from '~/composables/useTemplate'
 import { useDistributorStore } from '~/stores/distributor'
@@ -442,6 +445,7 @@ const product = computed(() => {
       title: '',
       price: 0,
       description: '',
+      materials: [],
       images: [],
       specs: [] as ISpec[],
       marketingTags: [],
@@ -476,6 +480,7 @@ const product = computed(() => {
     title: data.itemName,
     price: data.price / 100, // 转换为元
     description: resolveItemDescription(data, t('464b6330.415547')),
+    materials: resolveProductMaterials(data.other_product_materials),
     images: data.pics || [],
     specs,
     marketingTags: mapPromotionTags(data),

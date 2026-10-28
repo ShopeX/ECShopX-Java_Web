@@ -1341,5 +1341,6 @@
   "merchantSettlement.auditResetPasswordFailed": "Could not fetch password. Please try again later.",
   "merchantSettlement.auditMemoHeading": "Review comments:",
   "merchantSettlement.auditMerchantLabel": "Merchant: ",
-  "m10435.noJumpPage": "No destination page configured"
+  "m10435.noJumpPage": "No destination page configured",
+  "ecx10674.materials": "Other product materials"
 }

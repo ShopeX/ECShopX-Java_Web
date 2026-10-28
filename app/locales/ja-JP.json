@@ -1207,5 +1207,6 @@
   "m10435.close": "Close",
   "m10435.shareCopied": "Copied successfully",
   "m10435.shareFailed": "Copy failed, please share manually",
-  "m10435.noJumpPage": "No destination page configured"
+  "m10435.noJumpPage": "No destination page configured",
+  "ecx10674.materials": "その他の製品資料"
 }
