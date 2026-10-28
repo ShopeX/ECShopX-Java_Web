@@ -8,8 +8,10 @@ WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
 
-# Atlas/CI overlayfs often rejects pnpm hardlink/clone → EPERM write; force copy.
-ENV PNPM_PACKAGE_IMPORT_METHOD=copy
+# Node 22 + Atlas overlay rejects pnpm's default hardlink/symlink layout (EPERM).
+ENV CI=true \
+    PNPM_PACKAGE_IMPORT_METHOD=copy \
+    PNPM_NODE_LINKER=hoisted
 RUN pnpm install --frozen-lockfile --reporter=append-only
 
 FROM base AS builder
