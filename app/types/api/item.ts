@@ -8,6 +8,8 @@ export interface IItem {
   itemName: string
   brief: string
   intro?: string | null
+  /** 其他产品资料，详情页按 url 新窗口打开 */
+  other_product_materials?: Array<{ name?: string; url?: string }>
 
 
   // 图片信息
