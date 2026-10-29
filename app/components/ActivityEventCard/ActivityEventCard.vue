@@ -1,8 +1,11 @@
 <template>
-  <article class="w-full overflow-hidden bg-white" data-testid="activity-event-card">
-    <div class="relative w-full">
+  <article
+    class="flex w-full flex-col overflow-hidden bg-white md:h-full"
+    data-testid="activity-event-card"
+  >
+    <div class="relative w-full shrink-0">
       <img
-        class="h-[200px] w-full object-cover"
+        class="aspect-[4/3] h-auto w-full object-cover"
         :src="cover"
         :alt="item.activityName"
       />
@@ -14,8 +17,8 @@
       </span>
     </div>
 
-    <div class="flex items-start gap-4 border border-[#e5e7eb] p-[17px]">
-      <div class="flex min-w-0 flex-1 flex-col gap-2">
+    <div class="flex min-h-0 flex-col border border-[#e5e7eb] p-4 md:flex-1">
+      <div class="flex min-h-0 flex-col gap-2 md:flex-1">
         <div class="flex flex-wrap items-center gap-2">
           <span
             v-if="displayTag"
@@ -27,28 +30,37 @@
             {{ item.activityName }}
           </h3>
         </div>
-        <div v-if="item.showTime !== false && item.activityStartTime" class="flex items-center gap-2">
+        <div
+          v-if="item.showTime !== false && item.activityStartTime"
+          class="flex items-center gap-2 md:min-h-5"
+        >
           <UIcon name="i-heroicons-calendar-days" class="h-4 w-4 shrink-0 text-[#4a5565]" />
-          <span class="text-sm leading-5 text-[#4a5565]">{{ item.activityStartTime }}</span>
+          <span class="truncate text-sm leading-5 text-[#4a5565]">{{ item.activityStartTime }}</span>
         </div>
         <div
           v-if="(item.showCity || item.showPlace) && item.areaName"
           class="flex items-center gap-2"
         >
           <UIcon name="i-heroicons-map-pin" class="h-4 w-4 shrink-0 text-[#4a5565]" />
-          <span class="text-sm leading-5 text-[#4a5565]">{{ item.areaName }}</span>
+          <span class="truncate text-sm leading-5 text-[#4a5565]">{{ item.areaName }}</span>
         </div>
+        <div v-else class="hidden md:block md:min-h-5" aria-hidden="true" />
       </div>
 
-      <div v-if="showApply" class="shrink-0 self-start md:self-start">
+      <div
+        class="md:mt-auto md:pt-3"
+        :class="showApply ? 'mt-3' : 'hidden md:block'"
+      >
         <button
+          v-if="showApply"
           type="button"
-          class="bg-[#0f0f10] px-5 py-2 text-sm font-medium leading-5 text-white"
+          class="w-full bg-[#0f0f10] px-5 py-2 text-sm font-medium leading-5 text-white"
           data-testid="activity-apply-btn"
           @click.stop="$emit('apply', item)"
         >
           {{ t('registration.applyNow') }}
         </button>
+        <div v-else class="h-9" aria-hidden="true" />
       </div>
     </div>
   </article>
@@ -56,6 +68,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { IRegistrationActivityListItem } from '~/infrastructure/transformers'
 
 const props = defineProps<{
