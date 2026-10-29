@@ -49,7 +49,11 @@
             >
               {{ t('registration.emptyRecords') }}
             </div>
-            <div v-else class="mx-auto flex w-full max-w-[530px] flex-col gap-4">
+            <div
+              v-else
+              class="grid w-full grid-cols-2 gap-4"
+              data-testid="registration-records-pc-grid"
+            >
               <RegistrationRecordCard
                 v-for="item in list"
                 :key="item.recordId"

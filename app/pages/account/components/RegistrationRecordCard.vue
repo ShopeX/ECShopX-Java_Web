@@ -1,6 +1,9 @@
 <template>
-  <article class="w-full overflow-hidden bg-white" data-testid="registration-record-card">
-    <div class="relative w-full">
+  <article
+    class="flex h-full w-full flex-col overflow-hidden bg-white"
+    data-testid="registration-record-card"
+  >
+    <div class="relative w-full shrink-0">
       <img
         class="h-[200px] w-full object-cover"
         :src="cover"
@@ -15,8 +18,8 @@
       </span>
     </div>
 
-    <div class="border border-[#e5e7eb] p-[17px]">
-      <div class="flex flex-col gap-2">
+    <div class="flex min-h-0 flex-1 flex-col border border-[#e5e7eb] p-[17px]">
+      <div class="flex min-h-0 flex-1 flex-col gap-2">
         <div class="flex items-start justify-between gap-3">
           <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <span
@@ -50,7 +53,7 @@
           <span class="text-[#191a1d]">{{ item.reason }}</span>
         </p>
 
-        <div class="mt-2 flex items-center justify-between gap-3">
+        <div class="mt-auto flex items-center justify-between gap-3 pt-2">
           <div class="flex flex-wrap gap-2">
             <button
               v-if="item.actionEdit"
