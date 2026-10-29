@@ -40,6 +40,9 @@
               v-model="productFilterValue"
               :filter-groups="filterGroups"
               :show-filter-panel="showFilterPanel"
+              :keyword="filterParams.keyword"
+              :collection-title="filterParams.collectionTitle"
+              :total="pagination.total"
               data-testid="collections-filter"
               @update:show-filter-panel="showFilterPanel = $event"
               @change="handleFilterChange"
@@ -345,6 +348,7 @@ const filterParams = ref({
   startPrice: undefined as number | undefined,
   endPrice: undefined as number | undefined,
   keyword: '', // 搜索关键词
+  collectionTitle: '', // 系列/分类名称（导航菜单 title）
 })
 
 // ProductFilter 组件筛选值
@@ -627,6 +631,10 @@ const updateUrlParams = () => {
     query.keyword = filterParams.value.keyword
   }
 
+  if (filterParams.value.collectionTitle) {
+    query.title = filterParams.value.collectionTitle
+  }
+
   router.replace({ query })
 }
 
@@ -665,6 +673,12 @@ const restoreFromUrl = () => {
     filterParams.value.keyword = query.keyword as string
   } else {
     filterParams.value.keyword = ''
+  }
+
+  if (query.title) {
+    filterParams.value.collectionTitle = String(query.title)
+  } else {
+    filterParams.value.collectionTitle = ''
   }
 }
 
