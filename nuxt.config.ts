@@ -49,6 +49,11 @@ export default defineNuxtConfig({
   // 源码目录
   srcDir: 'app',
 
+  // pages/ 下 components 目录不当路由扫描（否则会把卡片组件注册成页面并触发 SSR 异常）
+  pages: {
+    pattern: ['**/*.vue', '!**/components/**'],
+  },
+
   // 类型检查配置
   typescript: {
     strict: true,
