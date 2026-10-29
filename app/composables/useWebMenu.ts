@@ -30,17 +30,27 @@ export function resolveWebMenuRequestValue(menu: unknown): string {
   return String(normalized?.id || normalized?.key || '').trim()
 }
 
+function appendQueryParam(path: string, key: string, value: string): string {
+  const trimmed = String(value || '').trim()
+  if (!trimmed) return path
+  const separator = path.includes('?') ? '&' : '?'
+  return `${path}${separator}${encodeURIComponent(key)}=${encodeURIComponent(trimmed)}`
+}
+
 export function resolveWebMenuItemLink(item: WebMenuItem): string {
+  const itemName = String(item.name || '').trim()
+
   switch (item.link_type) {
     // 管理分类 / 销售分类：同一商品列表页，query.link_type 区分接口传参
     // - category      → main_category
     // - sale_category → category_id
+    // title 用于列表页展示系列/分类名称
     case 'category':
     case 'sale_category': {
       const value = String(item.link_value ?? '').trim()
       const basePath = value ? `/collections/${encodeURIComponent(value)}` : '/collections/all'
-      const separator = basePath.includes('?') ? '&' : '?'
-      return `${basePath}${separator}link_type=${encodeURIComponent(item.link_type)}`
+      const withType = appendQueryParam(basePath, 'link_type', item.link_type)
+      return appendQueryParam(withType, 'title', itemName)
     }
     case 'custom_page':
       return `/custom/${item.link_value ?? ''}`
@@ -50,8 +60,17 @@ export function resolveWebMenuItemLink(item: WebMenuItem): string {
       return `/article/${item.link_value ?? ''}`
     case 'goods':
       return `/products/${item.link_value ?? ''}`
-    case 'url':
-      return item.link_value || '#'
+    case 'url': {
+      const link = item.link_value || '#'
+      if (link === '#' || /^https?:\/\//i.test(link) || link.startsWith('//')) {
+        return link
+      }
+      // 系列导航兜底链到 /collections/* 时也带上名称
+      if (link.includes('/collections')) {
+        return appendQueryParam(link, 'title', itemName)
+      }
+      return link
+    }
     default:
       return '#'
   }
