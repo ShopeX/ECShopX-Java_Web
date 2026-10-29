@@ -2,12 +2,18 @@
   <div class="w-full bg-white">
     <!-- 内容容器 -->
     <div class="w-full max-w-[1440px] mx-auto px-4 lg:px-32 py-4 lg:py-16">
-      <!-- 标题 -->
+      <!-- 标题：有搜索词展示关键词，否则「全部商品」；后跟商品总数 -->
       <div
-        class="flex flex-col font-medium justify-center leading-none w-full text-2xl text-[#191a1d] mb-2 lg:mb-8"
+        class="mb-2 flex w-full flex-wrap items-baseline gap-x-2 gap-y-1 text-[#191a1d] lg:mb-8"
         data-testid="filter-title"
       >
-        <h2 class="block leading-[48px]">{{ t('9e569ba6.794a4e') }}</h2>
+        <h2 class="text-2xl font-medium leading-[48px]">{{ listTitle }}</h2>
+        <span
+          class="text-sm font-normal leading-5 text-[#99a1af]"
+          data-testid="filter-title-total"
+        >
+          {{ t('9e569ba6.7c1e90', { count: props.total ?? 0 }) }}
+        </span>
       </div>
 
       <!-- 筛选栏：排序和筛选按钮 -->
@@ -268,6 +274,9 @@ import { ESortOption } from './types'
 // Props
 const props = withDefaults(defineProps<IProductFilterProps>(), {
   showFilterPanel: false,
+  keyword: '',
+  collectionTitle: '',
+  total: 0,
 })
 
 // Emits
@@ -287,6 +296,14 @@ const expandedGroups = ref<string[]>([])
 
 // i18n
 const { t } = useI18n()
+
+const listTitle = computed(() => {
+  const keyword = props.keyword?.trim()
+  if (keyword) return keyword
+  const collectionTitle = props.collectionTitle?.trim()
+  if (collectionTitle) return collectionTitle
+  return t('9e569ba6.794a4e')
+})
 
 // 排序选项（按 Figma 设计调整顺序和名称）
 const sortOptions = computed(() => [
