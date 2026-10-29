@@ -9,6 +9,7 @@ export enum OrderStatus {
   ALL = 'all', // 全部
   PENDING_PAYMENT = 'pending_payment', // 待付款
   PENDING_SHIPMENT = 'pending_shipment', // 待发货
+  PARTIAL_SHIPMENT = 'partial_shipment', // 部分发货，列表筛选 status=8
   SHIPPED = 'shipped', // 待收货
   COMPLETED = 'completed', // 已完成
   CANCELLED = 'cancelled', // 已取消
