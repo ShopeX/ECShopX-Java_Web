@@ -87,6 +87,34 @@
           v-html="description"
         />
       </section>
+
+      <section
+        v-if="materials.length"
+        :id="sectionIds.materials"
+        class="scroll-mt-[calc(var(--layout-header-height,68px)+48px)] border-t border-[#e5e5e5]"
+        data-testid="product-materials"
+        :data-pdp-tab-instance="instanceId"
+      >
+        <div class="flex items-center justify-between py-4">
+          <h2 class="text-base font-medium leading-6 text-[#364153]">
+            {{ $t('ecx10674.materials') }}
+          </h2>
+        </div>
+        <ul class="flex flex-col pb-8">
+          <li v-for="(file, index) in materials" :key="`${file.url}-${index}`">
+            <a
+              :href="file.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-between gap-3 py-3 text-sm leading-5 text-[#191a1d]"
+              :data-testid="`product-material-${index}`"
+            >
+              <span class="min-w-0 truncate underline underline-offset-2">{{ file.name }}</span>
+              <UIcon name="i-heroicons-arrow-top-right-on-square" class="size-4 shrink-0" />
+            </a>
+          </li>
+        </ul>
+      </section>
     </div>
 
     <BCProductReviewsModal
@@ -100,6 +128,7 @@
 import BCProductReviewItem from '~/components/BCProductReviewItem/BCProductReviewItem.vue'
 import BCProductReviewsModal from '~/components/BCProductReviewsModal/BCProductReviewsModal.vue'
 import type { ProductReviewItem } from '~/composables/useProductReviews'
+import type { ProductMaterialLink } from '~/utils/productMaterials'
 import {
   useProductDetailTabs,
   type ProductDetailTabId,
@@ -108,6 +137,7 @@ import {
 interface Props {
   itemId: string
   description: string
+  materials?: ProductMaterialLink[]
   reviews: ProductReviewItem[]
   reviewsTotal: number
   reviewsLoading?: boolean
@@ -117,6 +147,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  materials: () => [],
   reviewsLoading: false,
   variant: 'desktop',
   previewCount: 2,
@@ -127,6 +158,7 @@ const { t } = useI18n()
 const sectionIds = computed(() => ({
   reviews: `pdp-section-reviews-${props.instanceId}`,
   details: `pdp-section-details-${props.instanceId}`,
+  materials: `pdp-section-materials-${props.instanceId}`,
 }))
 
 const reviewsModalOpen = ref(false)
@@ -164,7 +196,7 @@ watch(
 )
 
 watch(
-  () => props.reviews.length,
+  () => [props.reviews.length, props.materials.length],
   () => {
     nextTick(() => setupObserver())
   }
@@ -174,8 +206,14 @@ watch(sectionIds, () => {
   nextTick(() => setupObserver())
 })
 
-const tabs = computed(() => [
-  { id: 'reviews' as ProductDetailTabId, label: t('464b6330.e2a91c') },
-  { id: 'details' as ProductDetailTabId, label: t('464b6330.b4f5db') },
-])
+const tabs = computed(() => {
+  const items: Array<{ id: ProductDetailTabId; label: string }> = [
+    { id: 'reviews', label: t('464b6330.e2a91c') },
+    { id: 'details', label: t('464b6330.b4f5db') },
+  ]
+  if (props.materials.length) {
+    items.push({ id: 'materials', label: t('ecx10674.materials') })
+  }
+  return items
+})
 </script>

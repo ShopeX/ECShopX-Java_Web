@@ -644,6 +644,7 @@
   "9e569ba6.166f85": "价格由高到低",
   "9e569ba6.2d1887": "价格由低到高",
   "9e569ba6.88e7de": "综合",
+  "9e569ba6.7c1e90": "共 {count} 个商品",
   "0747dfee.45eb0c": "申请售后",
   "0747dfee.924f67": "服务类型",
   "0747dfee.1e2355": "退款理由",
@@ -1200,5 +1201,6 @@
   "a8f9884.alreadySigned": "今日已签到",
   "a8f9884.signFailed": "签到失败，请重试",
   "a8f9884.reminderUnavailable": "当前环境不支持通知提醒",
-  "a8f9884.reminderDenied": "未授权通知，提醒保持关闭"
+  "a8f9884.reminderDenied": "未授权通知，提醒保持关闭",
+  "ecx10674.materials": "其他产品资料"
 }

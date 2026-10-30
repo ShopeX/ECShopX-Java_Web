@@ -1,6 +1,6 @@
 import { nextTick, onMounted, onUnmounted, ref, toValue, type MaybeRefOrGetter } from 'vue'
 
-export type ProductDetailTabId = 'reviews' | 'details'
+export type ProductDetailTabId = 'reviews' | 'details' | 'materials'
 
 export interface UseProductDetailTabsOptions {
   sectionIds: MaybeRefOrGetter<Record<ProductDetailTabId, string>>
