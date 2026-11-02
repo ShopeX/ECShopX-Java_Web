@@ -51,7 +51,7 @@ export default {
 
 ```bash
 # 启动项目
-pnpm dev
+npm run dev
 
 # 访问页面
 # - API 成功：显示 CMS 配置的样式
