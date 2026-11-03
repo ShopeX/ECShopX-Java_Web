@@ -11,7 +11,8 @@ import { useCartStore } from '~/stores/cart'
  */
 export default defineNuxtPlugin({
   name: 'auth-init',
-  dependsOn: ['http'],
+  // B2C 购物车要按 is_valid 店铺过滤，需等默认店就绪后再拉购物车
+  dependsOn: ['http', 'distributor-init'],
   async setup(nuxtApp) {
     const userStore = useUserStore()
     const cartStore = useCartStore()

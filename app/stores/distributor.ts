@@ -4,6 +4,8 @@ import { DistributorTransformer } from '~/infrastructure/transformers/distributo
 import type { IDefaultDistributor } from '~/types/api/distributor'
 import { logger } from '~/utils/log'
 
+let pendingDefaultDistributor: Promise<IDefaultDistributor | null> | null = null
+
 interface DistributorState {
   defaultDistributor: IDefaultDistributor | null
   loaded: boolean
@@ -37,7 +39,7 @@ export const useDistributorStore = defineStore('distributor', {
     },
 
     async fetchDefaultDistributor(force = false) {
-      if (this.loading) return this.defaultDistributor
+      if (pendingDefaultDistributor) return pendingDefaultDistributor
       if (this.loaded && !force && this.defaultDistributor) {
         return this.defaultDistributor
       }
@@ -45,18 +47,23 @@ export const useDistributorStore = defineStore('distributor', {
       this.loading = true
       this.error = null
 
-      try {
-        const response = await distributorApiClient.getDefaultDistributor()
-        this.defaultDistributor = DistributorTransformer.toDefaultDistributor(response)
-        return this.defaultDistributor
-      } catch (error) {
-        logger.warn('[distributor-store] fetch default distributor failed', error)
-        this.error = 'fetch_failed'
-        throw error
-      } finally {
-        this.loading = false
-        this.loaded = true
-      }
+      pendingDefaultDistributor = (async () => {
+        try {
+          const response = await distributorApiClient.getDefaultDistributor()
+          this.defaultDistributor = DistributorTransformer.toDefaultDistributor(response)
+          return this.defaultDistributor
+        } catch (error) {
+          logger.warn('[distributor-store] fetch default distributor failed', error)
+          this.error = 'fetch_failed'
+          throw error
+        } finally {
+          this.loading = false
+          this.loaded = true
+          pendingDefaultDistributor = null
+        }
+      })()
+
+      return pendingDefaultDistributor
     },
   },
 })
