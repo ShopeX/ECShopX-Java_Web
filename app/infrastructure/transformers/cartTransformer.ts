@@ -6,6 +6,7 @@ import {
   resolveCartEffectivePriceCents,
   type CartItemPriceRaw,
 } from '~/utils/cartItemPrice'
+import { normalizeCartQuantityParts } from '~/utils/cartQuantity'
 import { mapPromotionTags } from '~/utils/promotionTags'
 
 /**
@@ -63,7 +64,8 @@ export class CartTransformer {
     const packagePrice = this.toMoneyFromCents(priceRaw.package_price)
     const effectivePrice =
       this.toMoneyFromCents(resolveCartEffectivePriceCents(priceRaw)) ?? salePrice
-    const quantity = QuantityValueObject.of(apiItem.num || 1, 1, apiItem.store || 0)
+    const { num, store, max } = normalizeCartQuantityParts(apiItem.num, apiItem.store)
+    const quantity = QuantityValueObject.of(num, 1, max)
 
     return {
       id: apiItem.cart_id || apiItem.id,
@@ -83,7 +85,7 @@ export class CartTransformer {
       packagePrice,
       effectivePrice,
       quantity,
-      stock: apiItem.store || 0,
+      stock: store,
       selected: apiItem.is_checked ?? false,
       // 对齐 vshop cart：promotions / activity_info → marketingTags
       marketingTags: mapPromotionTags(apiItem),
