@@ -38,3 +38,15 @@ test('cart store enriches line items with group shop fields', () => {
   assert.match(transformerSource, /resolveStoreName/)
   assert.match(transformerSource, /shop_id/)
 })
+
+test('B2C cart list is scoped to the is_valid distributor', () => {
+  const authInitSource = readFileSync(
+    path.resolve(process.cwd(), 'app/plugins/auth-init.ts'),
+    'utf8'
+  )
+  assert.match(cartStoreSource, /scopeCartGroupsToDistributor/)
+  assert.match(cartStoreSource, /resolveB2cCartDistributorId/)
+  assert.match(cartStoreSource, /getCartList\(\s*businessMode === 'b2c' \? distributorId : undefined\s*\)/)
+  assert.match(cartStoreSource, /businessMode === 'b2c'/)
+  assert.match(authInitSource, /distributor-init/)
+})
