@@ -69,6 +69,18 @@ test('resolveHref maps regactivity linkPage to registration page', () => {
   assert.equal(href, '/zh-CN/registration/56')
 })
 
+test('resolveHref maps admin activityList page to activity booking list', () => {
+  assert.equal(
+    resolver.resolveHref({
+      linkType: 0,
+      linkPage: 'link',
+      id: 'activityList',
+      title: '活动列表',
+    }),
+    '/zh-CN/account/activity-booking'
+  )
+})
+
 test('resolveHref maps admin memberSign page to account sign-in', () => {
   assert.equal(
     resolver.resolveHref({

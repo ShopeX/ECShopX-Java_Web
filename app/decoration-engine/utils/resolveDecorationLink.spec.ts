@@ -86,6 +86,17 @@ describe('resolveDecorationLink', () => {
     ).toBe('/zh-CN/registration/56')
   })
 
+  it('maps admin activityList page link to activity booking list', () => {
+    expect(
+      resolver.resolveHref({
+        linkType: 0,
+        linkPage: 'link',
+        id: 'activityList',
+        title: '活动列表',
+      })
+    ).toBe('/zh-CN/account/activity-booking')
+  })
+
   it('maps admin memberSign page link to account sign-in', () => {
     expect(
       resolver.resolveHref({
