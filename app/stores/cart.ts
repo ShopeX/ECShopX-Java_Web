@@ -4,7 +4,11 @@ import { CartTransformer } from '~/infrastructure/transformers/cartTransformer'
 import type { ICartItemModel, ICartStoreGroupMeta } from '~/types/cart'
 import type { IAddCartRequest } from '~/types/api/cart'
 import { useCartUIStore } from './cartUI'
+import { useDistributorStore } from './distributor'
 import { MoneyValueObject, QuantityValueObject } from '~/shared/value-objects'
+import { normalizeCartQuantityParts } from '~/utils/cartQuantity'
+import { getBusinessMode } from '~/composables/useTemplate'
+import { scopeCachedCartState, scopeCartGroupsToDistributor } from '~/utils/b2cCartScope'
 
 interface CartState {
   /** 有效商品列表 */
@@ -58,10 +62,14 @@ export const useCartStore = defineStore('cart', {
           // 我们使用 CartTransformer 的逻辑，但由于它是从已经转换过的缓存恢复，
           // 我们需要小心处理，或者直接再次通过 Transformer
           // 最安全的方法是把缓存中的数据当做 Partial<ICartItem> 再次处理
-          initialItems = rawItems.map((item) => {
+          initialItems = rawItems.map((item: any) => {
             const salePrice = MoneyValueObject.of(item.price.amount || item.price)
             const effectivePrice = MoneyValueObject.of(
               item.effectivePrice?.amount ?? (item.price.amount || item.price)
+            )
+            const { num, store, max } = normalizeCartQuantityParts(
+              item.quantity?.value ?? item.quantity,
+              item.stock
             )
             return {
               ...item,
@@ -77,13 +85,18 @@ export const useCartStore = defineStore('cart', {
                 ? MoneyValueObject.of(item.packagePrice.amount || item.packagePrice)
                 : null,
               effectivePrice,
-              quantity: QuantityValueObject.of(item.quantity.value || item.quantity, 1, item.stock),
+              stock: store,
+              quantity: QuantityValueObject.of(num, 1, max),
             }
           })
-          initialInvalidItems = rawInvalidItems.map((item) => {
+          initialInvalidItems = rawInvalidItems.map((item: any) => {
             const salePrice = MoneyValueObject.of(item.price.amount || item.price)
             const effectivePrice = MoneyValueObject.of(
               item.effectivePrice?.amount ?? (item.price.amount || item.price)
+            )
+            const { num, store, max } = normalizeCartQuantityParts(
+              item.quantity?.value ?? item.quantity,
+              item.stock
             )
             return {
               ...item,
@@ -99,9 +112,25 @@ export const useCartStore = defineStore('cart', {
                 ? MoneyValueObject.of(item.packagePrice.amount || item.packagePrice)
                 : null,
               effectivePrice,
-              quantity: QuantityValueObject.of(item.quantity.value || item.quantity, 1, item.stock),
+              stock: store,
+              quantity: QuantityValueObject.of(num, 1, max),
             }
           })
+        }
+
+        // B2C 本地缓存也只保留 is_valid 店铺，避免角标先闪出其他店
+        if (getBusinessMode() === 'b2c') {
+          const scoped = scopeCachedCartState(
+            {
+              items: initialItems,
+              invalidItems: initialInvalidItems,
+              storeGroups: initialStoreGroups,
+            },
+            { businessMode: 'b2c', distributorId: readCachedDefaultDistributorId() }
+          )
+          initialItems = scoped.items
+          initialInvalidItems = scoped.invalidItems
+          initialStoreGroups = scoped.storeGroups
         }
       } catch (e) {
         console.warn('Failed to parse cart cache', e)
@@ -145,11 +174,24 @@ export const useCartStore = defineStore('cart', {
       }
 
       try {
-        const data = await cartApiClient.getCartList()
+        // B2C 先取 is_valid 店铺再拉购物车；BBC 仍跨店聚合
+        const businessMode = getBusinessMode()
+        const distributorId =
+          businessMode === 'b2c' ? await resolveB2cCartDistributorId() : '0'
+        const data = await cartApiClient.getCartList(
+          businessMode === 'b2c' ? distributorId : undefined
+        )
 
         // ✅ 修复：API 返回的是分组结构，需要从 list 中提取所有商品
-        const validCartGroups = data?.valid_cart || []
-        const invalidCartGroups = data?.invalid_cart || []
+        // 接口若仍返回其他店铺，B2C 再按 is_valid 店铺裁剪
+        const validCartGroups = scopeCartGroupsToDistributor(data?.valid_cart || [], {
+          businessMode,
+          distributorId,
+        })
+        const invalidCartGroups = scopeCartGroupsToDistributor(data?.invalid_cart || [], {
+          businessMode,
+          distributorId,
+        })
 
         // ✅ 根据模式决定是否更新商品列表
         if (!summaryOnly) {
@@ -450,3 +492,37 @@ export const useCartStore = defineStore('cart', {
     },
   },
 })
+
+/** 读取 is_valid 写入的默认店 cookie，供购物车缓存按店铺裁剪 */
+function readCachedDefaultDistributorId(): string {
+  if (!import.meta.client) return '0'
+
+  const read = (name: string): string => {
+    const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))
+    if (!match?.[1]) return '0'
+    try {
+      const parsed = JSON.parse(decodeURIComponent(match[1]))
+      const id = Number(parsed?.distributorId ?? 0)
+      if (!Number.isFinite(id) || id <= 0) return '0'
+      return String(id)
+    } catch {
+      return '0'
+    }
+  }
+
+  const current = read('default-distributor')
+  return current !== '0' ? current : read('b2c-default-distributor')
+}
+
+/** B2C 购物车店铺以 is_valid 为准；接口未就绪时等待同一条请求 */
+async function resolveB2cCartDistributorId(): Promise<string> {
+  const distributorStore = useDistributorStore()
+  if (!distributorStore.isReady) {
+    try {
+      await distributorStore.fetchDefaultDistributor()
+    } catch {
+      // is_valid 失败时不回退到其他店铺
+    }
+  }
+  return distributorStore.distributorId
+}
