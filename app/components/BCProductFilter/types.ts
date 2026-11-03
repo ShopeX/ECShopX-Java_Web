@@ -70,7 +70,7 @@ export interface IProductFilterProps {
   filterGroups: IFilterGroup[]
   /** 是否显示筛选面板 */
   showFilterPanel?: boolean
-  /** 搜索关键词；有值时标题展示关键词，否则展示「全部商品」 */
+  /** 搜索关键词；有值时标题展示「“关键词”的搜索结果」，否则展示分类名或「全部商品」 */
   keyword?: string
   /** 系列/分类名称（从导航进入时带入） */
   collectionTitle?: string
