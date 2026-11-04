@@ -85,9 +85,10 @@ const localePath = useLocalePath()
 const { logout } = useAuth()
 const { confirm } = useModal()
 const isBBC = computed(() => getBusinessMode() === 'bbc')
-const welcomeLabel = computed(
-  () => `欢迎回来，${userInfo.value?.username || userInfo.value?.mobile || 'nini'}`
-)
+const welcomeLabel = computed(() => {
+  const name = userInfo.value?.username || userInfo.value?.mobile
+  return name ? `欢迎回来，${name}` : '欢迎回来'
+})
 
 const menuItems = computed(() => {
   const items = [
