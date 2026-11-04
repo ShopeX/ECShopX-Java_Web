@@ -223,7 +223,10 @@ const notice = ref('')
 const { availableList, fetchCoupons } = useUserCoupons()
 const { pointTotal, loadPointInfo } = useMemberPoint()
 
-const username = computed(() => userInfo.value?.username || userInfo.value?.mobile || '暂无')
+const username = computed(() => {
+  if (!userInfo.value) return ''
+  return userInfo.value.username || userInfo.value.mobile || '暂无'
+})
 const memberLabel = computed(() => (userInfo.value?.isPlusVip ? 'VIP会员' : '会员'))
 const couponCount = computed(() => availableList.value.length)
 // const balance = computed(() => formatFenToYuan(balanceFen.value))

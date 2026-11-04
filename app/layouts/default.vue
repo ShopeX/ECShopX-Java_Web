@@ -51,7 +51,7 @@
       @section-click="emit('section-click', $event)"
     />
 
-    <template v-if="!isDecorationRouteDesignMode">
+    <div v-if="!isDecorationRouteDesignMode">
       <div
         v-if="!shouldRenderFooterDecoration && !isDecorationPreview"
         :class="hideMobileFooter ? 'hidden lg:block' : ''"
@@ -60,79 +60,7 @@
       </div>
 
       <BCAiAssistantFab v-if="shouldRenderAiAssistantFab" @open="handleOpenAiAssistant" />
-
-      <USlideover v-model:open="showSearchDrawer" side="left">
-        <template #content>
-          <BCSearchDrawer
-            v-model="showSearchDrawer"
-            :hot-keywords="hotKeywords"
-            @close="showSearchDrawer = false"
-            @search="handleSearch"
-          />
-        </template>
-      </USlideover>
-
-      <USlideover
-        v-model:open="showCategoryNav"
-        side="left"
-        :content="{ style: { width: 'min(100vw, 720px)', maxWidth: '720px' } }"
-        :ui="{
-          content:
-            'left-0 inset-y-0 !w-screen md:!w-[720px] !max-w-[720px] bg-default divide-y divide-default sm:ring ring-default sm:shadow-lg flex flex-col focus:outline-none',
-        }"
-      >
-        <template #content>
-          <BCCategoryNav
-            v-model="showCategoryNav"
-            :menu-id="headerMenuId"
-            @close="showCategoryNav = false"
-            @search="handleCategorySearch"
-            @change-region="handleChangeRegion"
-          />
-        </template>
-      </USlideover>
-
-      <USlideover
-        v-model:open="showMiniCart"
-        side="right"
-        :content="{ style: { width: 'min(100vw, 560px)', maxWidth: '560px' } }"
-        :ui="{
-          content:
-            'right-0 inset-y-0 !w-screen lg:!w-[560px] !max-w-[560px] bg-default divide-y divide-default sm:ring ring-default sm:shadow-lg flex flex-col focus:outline-none',
-        }"
-      >
-        <template #content>
-          <div class="flex h-full min-h-0 flex-col">
-            <BCMiniCart v-model="showMiniCart" @close="showMiniCart = false" />
-          </div>
-        </template>
-      </USlideover>
-
-      <USlideover
-        v-if="isAiAssistantFeatureEnabled"
-        v-model:open="showAiAssistantDrawer"
-        :title="aiAssistantTitle"
-        :description="aiAssistantDescription"
-        side="right"
-        :content="{ style: { width: 'min(100vw, 560px)', maxWidth: '560px' } }"
-        :ui="{
-          content:
-            'right-0 inset-y-0 !w-screen md:!w-[560px] !max-w-[560px] bg-default sm:ring ring-default sm:shadow-lg flex flex-col focus:outline-none',
-        }"
-      >
-        <template #content>
-          <BCAiAssistantDrawer v-model="showAiAssistantDrawer" />
-        </template>
-      </USlideover>
-
-      <BCProductSkuDrawer
-        v-model="recommendationSkuDrawerOpen"
-        :product-data="recommendationSkuProductData"
-        :fallback-marketing-tags="recommendationSkuMarketingTags"
-        :confirm-loading="recommendationSkuConfirmLoading"
-        @confirm="handleRecommendationSkuConfirm"
-      />
-    </template>
+    </div>
 
     <!-- designMode=1：区块选中 overlay -->
     <div
@@ -174,13 +102,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import BCFooter from '~/components/BCFooter/BCFooter.vue'
-import BCProductSkuDrawer from '~/components/BCProductSkuDrawer/BCProductSkuDrawer.vue'
-import BCAiAssistantDrawer from '~/components/BCAiAssistantDrawer/BCAiAssistantDrawer.vue'
 import BCAiAssistantFab from '~/components/BCAiAssistantFab/BCAiAssistantFab.vue'
-import BCCategoryNav from '~/components/BCCategoryNav/BCCategoryNav.vue'
-import BCMiniCart from '~/components/BCMiniCart/BCMiniCart.vue'
-import { useRecommendationSkuDrawer } from '~/composables/useRecommendationAddToCart'
-import BCSearchDrawer from '~/components/BCSearchDrawer/BCSearchDrawer.vue'
+import { useMallOverlays } from '~/composables/useMallOverlays'
 import { resolveWebMenuRequestValue } from '~/composables/useWebMenu'
 import { useDesignMode } from '~/composables/useDesignMode'
 import {
@@ -289,24 +212,18 @@ const headerMenuId = computed(() => {
   return resolveWebMenuRequestValue(dsl.sections?.[sectionId]?.settings?.menu)
 })
 
-const showCategoryNav = ref(false)
-const showMiniCart = ref(false)
-
 const {
-  skuDrawerOpen: recommendationSkuDrawerOpen,
-  skuProductData: recommendationSkuProductData,
-  skuMarketingTags: recommendationSkuMarketingTags,
-  skuConfirmLoading: recommendationSkuConfirmLoading,
-  handleSkuConfirm: handleRecommendationSkuConfirm,
-} = useRecommendationSkuDrawer()
+  showSearchDrawer,
+  showCategoryNav,
+  showMiniCart,
+  showAiAssistantDrawer,
+  headerMenuId: overlayHeaderMenuId,
+} = useMallOverlays()
 
-watch(recommendationSkuDrawerOpen, (open) => {
-  if (open) {
-    showMiniCart.value = false
-  }
-})
-const showSearchDrawer = ref(false)
-const showAiAssistantDrawer = ref(false)
+watch(headerMenuId, (id) => {
+  overlayHeaderMenuId.value = id
+}, { immediate: true })
+
 const runtimeConfig = useRuntimeConfig()
 const isAiAssistantFeatureEnabled = computed(() =>
   isAiAssistantEnabled((runtimeConfig.public as AiAssistantPublicConfig).aiAssistant)
@@ -322,19 +239,6 @@ const shouldRenderAiAssistantFab = computed(
     String(route.query.designMode || '') !== '1' &&
     !isAiAssistantRoute.value
 )
-const hotKeywords = computed(() => [
-  t('de7d1d34.6e4493'),
-  t('de7d1d34.9f351b'),
-  t('de7d1d34.5f3ca6'),
-  t('de7d1d34.abc55f'),
-  t('de7d1d34.3fdf19'),
-  t('de7d1d34.247d42'),
-  t('de7d1d34.89d075'),
-])
-const aiAssistantTitle = computed(() => t('b4039f35.354274'))
-const aiAssistantDescription = computed(() => t('b4039f35.4aaf06'))
-
-const router = useRouter()
 const localePath = useLocalePath()
 const { openUserCenter } = useHeaderUser()
 
@@ -358,30 +262,6 @@ const handleOpenUser = () => {
   void openUserCenter()
 }
 
-const handleSearch = (keyword: string) => {
-  if (keyword.trim()) {
-    showSearchDrawer.value = false
-    router.push({
-      path: '/collections/all',
-      query: { keyword },
-    })
-  }
-}
-
-const handleCategorySearch = (keyword: string) => {
-  console.log('分类搜索:', keyword)
-  if (keyword.trim()) {
-    showCategoryNav.value = false
-    router.push({
-      path: '/search',
-      query: { q: keyword },
-    })
-  }
-}
-
-const handleChangeRegion = () => {
-  console.log('更改配送地区')
-}
 
 const selectedWidget = ref<SelectedWidget | null>(null)
 const { notifySelection } = useDesignMode()
