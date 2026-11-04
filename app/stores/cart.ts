@@ -26,99 +26,93 @@ interface CartState {
 }
 
 export const useCartStore = defineStore('cart', {
-  state: (): CartState => {
-    // 尝试从本地缓存恢复购物车（包含有效和失效两部分）
-    let initialItems: ICartItemModel[] = []
-    let initialInvalidItems: ICartItemModel[] = []
-    let initialStoreGroups: ICartStoreGroupMeta[] = []
+  state: (): CartState => ({
+    // 首屏不读 localStorage。客户端若在水合前恢复缓存，角标数字会和服务端的 0 不一致。
+    items: [],
+    storeGroups: [],
+    invalidItems: [],
+    cartTotalPrice: 0,
+    discountFee: 0,
+    initialized: false,
+  }),
 
-    if (import.meta.client) {
+  getters: {
+    totalItems: (state) => state.items.reduce((total, item) => total + item.quantity.value, 0),
+
+    totalPrice: (state) => {
+      return state.items.reduce((total, item) => total + item.price.amount * item.quantity.value, 0)
+    },
+
+    estimatedTotal: (state) => {
+      return state.items.reduce((total, item) => total + item.price.amount * item.quantity.value, 0)
+    },
+  },
+
+  actions: {
+    restoreCachedCart() {
+      if (!import.meta.client || this.initialized || this.items.length || this.invalidItems.length) {
+        return
+      }
+
+      let initialItems: ICartItemModel[] = []
+      let initialInvalidItems: ICartItemModel[] = []
+      let initialStoreGroups: ICartStoreGroupMeta[] = []
+
       try {
         const cached = localStorage.getItem('cart_cache')
-        if (cached) {
-          const parsed = JSON.parse(cached)
-          let rawItems: any[] = []
-          let rawInvalidItems: any[] = []
+        if (!cached) return
+        const parsed = JSON.parse(cached)
+        let rawItems: any[] = []
+        let rawInvalidItems: any[] = []
 
-          // 兼容旧格式（数组）和新格式（对象）
-          if (Array.isArray(parsed)) {
-            rawItems = parsed
-          } else {
-            rawItems = parsed.items || []
-            rawInvalidItems = parsed.invalidItems || []
-            if (Array.isArray(parsed.storeGroups)) {
-              initialStoreGroups = parsed.storeGroups
-                .filter((group: unknown) => group && typeof group === 'object')
-                .map((group: any) => ({
-                  id: String(group.id ?? ''),
-                  storeName: String(group.storeName ?? ''),
-                  ...(group.storeLogo ? { storeLogo: String(group.storeLogo) } : {}),
-                }))
-                .filter((group: ICartStoreGroupMeta) => group.id)
-            }
+        if (Array.isArray(parsed)) {
+          rawItems = parsed
+        } else {
+          rawItems = parsed.items || []
+          rawInvalidItems = parsed.invalidItems || []
+          if (Array.isArray(parsed.storeGroups)) {
+            initialStoreGroups = parsed.storeGroups
+              .filter((group: unknown) => group && typeof group === 'object')
+              .map((group: any) => ({
+                id: String(group.id ?? ''),
+                storeName: String(group.storeName ?? ''),
+                ...(group.storeLogo ? { storeLogo: String(group.storeLogo) } : {}),
+              }))
+              .filter((group: ICartStoreGroupMeta) => group.id)
           }
-
-          // ✅ 恢复为包含值对象的模型（因为 JSON.parse 丢失了类实例信息）
-          // 我们使用 CartTransformer 的逻辑，但由于它是从已经转换过的缓存恢复，
-          // 我们需要小心处理，或者直接再次通过 Transformer
-          // 最安全的方法是把缓存中的数据当做 Partial<ICartItem> 再次处理
-          initialItems = rawItems.map((item: any) => {
-            const salePrice = MoneyValueObject.of(item.price.amount || item.price)
-            const effectivePrice = MoneyValueObject.of(
-              item.effectivePrice?.amount ?? (item.price.amount || item.price)
-            )
-            const { num, store, max } = normalizeCartQuantityParts(
-              item.quantity?.value ?? item.quantity,
-              item.stock
-            )
-            return {
-              ...item,
-              price: salePrice,
-              marketPrice: MoneyValueObject.of(item.marketPrice.amount || item.marketPrice),
-              memberPrice: item.memberPrice
-                ? MoneyValueObject.of(item.memberPrice.amount || item.memberPrice)
-                : null,
-              activityPrice: item.activityPrice
-                ? MoneyValueObject.of(item.activityPrice.amount || item.activityPrice)
-                : null,
-              packagePrice: item.packagePrice
-                ? MoneyValueObject.of(item.packagePrice.amount || item.packagePrice)
-                : null,
-              effectivePrice,
-              stock: store,
-              quantity: QuantityValueObject.of(num, 1, max),
-            }
-          })
-          initialInvalidItems = rawInvalidItems.map((item: any) => {
-            const salePrice = MoneyValueObject.of(item.price.amount || item.price)
-            const effectivePrice = MoneyValueObject.of(
-              item.effectivePrice?.amount ?? (item.price.amount || item.price)
-            )
-            const { num, store, max } = normalizeCartQuantityParts(
-              item.quantity?.value ?? item.quantity,
-              item.stock
-            )
-            return {
-              ...item,
-              price: salePrice,
-              marketPrice: MoneyValueObject.of(item.marketPrice.amount || item.marketPrice),
-              memberPrice: item.memberPrice
-                ? MoneyValueObject.of(item.memberPrice.amount || item.memberPrice)
-                : null,
-              activityPrice: item.activityPrice
-                ? MoneyValueObject.of(item.activityPrice.amount || item.activityPrice)
-                : null,
-              packagePrice: item.packagePrice
-                ? MoneyValueObject.of(item.packagePrice.amount || item.packagePrice)
-                : null,
-              effectivePrice,
-              stock: store,
-              quantity: QuantityValueObject.of(num, 1, max),
-            }
-          })
         }
 
-        // B2C 本地缓存也只保留 is_valid 店铺，避免角标先闪出其他店
+        const toCartItem = (item: any) => {
+          const salePrice = MoneyValueObject.of(item.price.amount || item.price)
+          const effectivePrice = MoneyValueObject.of(
+            item.effectivePrice?.amount ?? (item.price.amount || item.price)
+          )
+          const { num, store, max } = normalizeCartQuantityParts(
+            item.quantity?.value ?? item.quantity,
+            item.stock
+          )
+          return {
+            ...item,
+            price: salePrice,
+            marketPrice: MoneyValueObject.of(item.marketPrice.amount || item.marketPrice),
+            memberPrice: item.memberPrice
+              ? MoneyValueObject.of(item.memberPrice.amount || item.memberPrice)
+              : null,
+            activityPrice: item.activityPrice
+              ? MoneyValueObject.of(item.activityPrice.amount || item.activityPrice)
+              : null,
+            packagePrice: item.packagePrice
+              ? MoneyValueObject.of(item.packagePrice.amount || item.packagePrice)
+              : null,
+            effectivePrice,
+            stock: store,
+            quantity: QuantityValueObject.of(num, 1, max),
+          }
+        }
+
+        initialItems = rawItems.map(toCartItem)
+        initialInvalidItems = rawInvalidItems.map(toCartItem)
+
         if (getBusinessMode() === 'b2c') {
           const scoped = scopeCachedCartState(
             {
@@ -134,32 +128,14 @@ export const useCartStore = defineStore('cart', {
         }
       } catch (e) {
         console.warn('Failed to parse cart cache', e)
+        return
       }
-    }
 
-    return {
-      items: initialItems,
-      storeGroups: initialStoreGroups,
-      invalidItems: initialInvalidItems,
-      cartTotalPrice: 0,
-      discountFee: 0,
-      initialized: false,
-    }
-  },
-
-  getters: {
-    totalItems: (state) => state.items.reduce((total, item) => total + item.quantity.value, 0),
-
-    totalPrice: (state) => {
-      return state.items.reduce((total, item) => total + item.price.amount * item.quantity.value, 0)
+      this.items = initialItems
+      this.invalidItems = initialInvalidItems
+      this.storeGroups = initialStoreGroups
     },
 
-    estimatedTotal: (state) => {
-      return state.items.reduce((total, item) => total + item.price.amount * item.quantity.value, 0)
-    },
-  },
-
-  actions: {
     /**
      * 加载购物车并同步缓存
      * @param options.silent 静默模式，不显示 loading 状态

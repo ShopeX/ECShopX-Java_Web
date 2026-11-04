@@ -6,6 +6,7 @@
     <NuxtLayout>
       <NuxtPage :keepalive="{ max: 10 }" />
     </NuxtLayout>
+    <MallOverlays />
     <!-- <CartDrawer /> -->
   </UApp>
 </template>

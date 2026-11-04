@@ -1,4 +1,5 @@
 <template>
+  <span class="inline-flex">
   <button
     v-if="!isLoggedIn"
     type="button"
@@ -28,6 +29,7 @@
       :icon-class="iconClass"
     />
   </button>
+  </span>
 </template>
 
 <script setup lang="ts">
