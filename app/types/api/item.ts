@@ -8,6 +8,8 @@ export interface IItem {
   itemName: string
   brief: string
   intro?: string | null
+  /** 其他产品资料，详情页按 url 新窗口打开 */
+  other_product_materials?: Array<{ name?: string; url?: string }>
 
 
   // 图片信息
@@ -160,17 +162,8 @@ export interface ItemEvaluationListParams extends PaginationParams {
   has_photo?: boolean
 }
 
-// 商品评价列表响应
-export interface ItemEvaluationListResponse
-  extends PaginationResponse<{
-    rate_id: string
-    user_id: string
-    user_name: string
-    rate_content: string
-    rate_photos?: string[]
-    rate_type: 'good' | 'neutral' | 'bad'
-    created_time: string
-  }> { }
+/** @deprecated 请使用 ~/types/api/rate 中的 IRateListResponse */
+export type ItemEvaluationListResponse = import('./rate').IRateListResponse
 
 // 商品推荐请求参数
 export interface ItemRecommendParams extends PaginationParams {
@@ -185,37 +178,10 @@ export type ItemRecommendationScene = 'detail' | 'cart' | 'checkout' | 'order_de
 
 export interface ItemRecommendationMatchParams {
   scene: ItemRecommendationScene
-  distributor_id: number
+  /** B2C 必传；BBC 可不传 */
+  distributor_id?: number
   main_item_ids: number[]
   exclude_item_ids?: number[]
-}
-
-export interface ItemRecommendationCheckoutItem {
-  item_id: number
-  num: number
-  activity_type?: string
-}
-
-export interface ItemRecommendationCheckoutAddParams {
-  order_type: string
-  distributor_id: number
-  items: ItemRecommendationCheckoutItem[]
-  main_item_id: number
-  recommend_item_id: number
-  num?: number
-  client_request_id?: string
-  cart_type?: string
-  receipt_type?: string
-  not_use_coupon?: number
-  coupon_discount?: string
-  point_use?: number
-  receiver_name?: string
-  receiver_mobile?: string
-  receiver_state?: string
-  receiver_city?: string
-  receiver_district?: string
-  receiver_address?: string
-  pickup_location?: string
 }
 
 // 商品收藏相关类型

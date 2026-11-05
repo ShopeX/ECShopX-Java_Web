@@ -5,6 +5,7 @@ export interface IRequestConfig extends AxiosRequestConfig {
   showError?: boolean // 是否显示错误提示
   skipAuth?: boolean // 是否跳过认证
   skipCompanyId?: boolean // 是否跳过公司ID
+  skipDistributorId?: boolean // 是否跳过店铺 ID
 }
 
 // 响应数据结构

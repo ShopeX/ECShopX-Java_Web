@@ -4,13 +4,13 @@
     @click.capture="handlePreviewInteractiveCapture"
     @submit.capture="handlePreviewInteractiveCapture"
   >
-    <template v-if="hasRenderableSections">
-      <template v-for="sectionId in dsl.order" :key="sectionId">
-        <DecorationSectionHost
-          v-if="shouldRenderSection(sectionId)"
-          :section-id="sectionId"
-          @activate="onSectionActivate"
-        >
+    <div v-if="hasRenderableSections" class="flex flex-col">
+      <DecorationSectionHost
+        v-for="sectionId in renderedSectionIds"
+        :key="sectionId"
+        :section-id="sectionId"
+        @activate="onSectionActivate"
+      >
           <!-- 与 TemplateEngine 一致：父级传入与 sectionId 同名的具名插槽时，替代 registry 区块组件 -->
           <slot v-if="hasNamedSlot(sectionId)" :name="sectionId" />
           <component
@@ -24,9 +24,8 @@
             @open-search="emit('open-search')"
             @open-user="emit('open-user')"
           />
-        </DecorationSectionHost>
-      </template>
-    </template>
+      </DecorationSectionHost>
+    </div>
     <div
       v-else-if="isPreview"
       class="flex min-h-[60vh] items-center justify-center px-6 text-center text-sm text-neutral-500"
@@ -440,12 +439,11 @@ const resolveSectionComponent = (sectionId: string): Component | null => {
   return sectionRegistry.value[section.type] || null
 }
 
-const hasRenderableSections = computed(() => {
-  if (!props.dsl?.order?.length) {
-    return false
-  }
-  return props.dsl.order.some((sectionId) => shouldRenderSection(sectionId))
-})
+const renderedSectionIds = computed(() =>
+  (props.dsl?.order || []).filter((sectionId) => shouldRenderSection(sectionId))
+)
+
+const hasRenderableSections = computed(() => renderedSectionIds.value.length > 0)
 
 if (import.meta.client && import.meta.dev) {
   watchEffect(() => {

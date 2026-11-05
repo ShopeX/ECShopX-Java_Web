@@ -35,6 +35,7 @@ export function normalizeDecorationLink(raw: DecorationLinkValue): Record<string
 /** admin CompPickerLink「页面」类：linkPage=link + id=页面标识（对齐 vshop memberSetting） */
 const INTERNAL_LINK_PAGES: Record<string, string> = {
   memberSign: '/account/sign-in',
+  activityList: '/account/activity-booking',
 }
 
 export function createDecorationLinkResolver(localePath: LocalePath) {
@@ -68,15 +69,21 @@ export function createDecorationLinkResolver(localePath: LocalePath) {
         return rawId ? localePath(`/products/${rawId}`) : undefined
       // 销售分类 sale_category → category_id；管理分类 category → main_category
       case 'sale_category':
-      case 'collection':
+      case 'collection': {
+        const title = String(link?.title || '').trim()
+        const titleQuery = title ? `&title=${encodeURIComponent(title)}` : ''
         return rawId
-          ? localePath(`/collections/${rawId}?link_type=sale_category`)
-          : localePath('/collections/all?link_type=sale_category')
+          ? localePath(`/collections/${rawId}?link_type=sale_category${titleQuery}`)
+          : localePath(`/collections/all?link_type=sale_category${titleQuery}`)
+      }
       case 'category':
-      case 'management_category':
+      case 'management_category': {
+        const title = String(link?.title || '').trim()
+        const titleQuery = title ? `&title=${encodeURIComponent(title)}` : ''
         return rawId
-          ? localePath(`/collections/${rawId}?link_type=category`)
-          : localePath('/collections/all?link_type=category')
+          ? localePath(`/collections/${rawId}?link_type=category${titleQuery}`)
+          : localePath(`/collections/all?link_type=category${titleQuery}`)
+      }
       case 'tag':
         return rawId
           ? localePath(`/collections/all?tag_id=${encodeURIComponent(rawId)}`)

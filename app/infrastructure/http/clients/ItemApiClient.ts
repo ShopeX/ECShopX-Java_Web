@@ -1,9 +1,10 @@
 import type {
   IItemListParams,
   IItemDetailParams,
-  ItemRecommendationCheckoutAddParams,
+  ItemEvaluationListParams,
   ItemRecommendationMatchParams,
 } from '~/types/api/item'
+import { rateApiClient } from './RateApiClient'
 
 /**
  * 商品 HTTP 客户端
@@ -47,26 +48,20 @@ export class ItemApiClient {
   /**
    * 获取商品列表
    *
-   * 分类筛选（同一接口，按导航 link_type 传不同参数）：
-   * - 管理分类 `category`      → `main_category`
-   * - 销售分类 `sale_category` → `category_id`（不传 main_category）
-   *
-   * b2c 模式下会将 `main_category` 映射为请求里的 `category_id`。
+   * 分类筛选（与 vshop 一致，同一接口按参数区分）：
+   * - 管理分类 → `main_category`
+   * - 销售分类 → `category_id`（不传 main_category）
    *
    * @param params - 商品列表查询参数
    * @returns 原始 API 响应
    */
   async getItemList(params: IItemListParams): Promise<any> {
-    const businessMode = useRuntimeConfig().public.businessMode || 'b2c'
     const apiParams = {
       page: params.page,
       pageSize: params.pageSize,
       item_type: params.item_type,
       ...(params.main_category != null &&
-        params.main_category !== '' &&
-        (businessMode === 'b2c'
-          ? { category_id: params.main_category }
-          : { main_category: params.main_category })),
+        params.main_category !== '' && { main_category: params.main_category }),
       is_tdk: params.is_tdk,
       type: params.type,
       // company_id 由 HTTP 插件自动添加，无需手动传递
@@ -75,7 +70,7 @@ export class ItemApiClient {
       ...(params.start_price && { start_price: params.start_price }),
       ...(params.end_price && { end_price: params.end_price }),
       ...(params.keywords && { keywords: params.keywords }),
-      ...(params.distributor_id && { distributor_id: params.distributor_id }),
+      ...(Number(params.distributor_id) > 0 && { distributor_id: String(params.distributor_id) }),
       ...(params.category_id && { category_id: String(params.category_id) }),
     }
 
@@ -98,12 +93,12 @@ export class ItemApiClient {
    * ```
    */
   async getItemDetail(params: IItemDetailParams): Promise<any> {
+    const distributorId =
+      Number(params.distributor_id) > 0 ? String(params.distributor_id) : undefined
+
     return this.http(`/wxapp/goods/items/${params.id}`, {
       method: 'GET',
-      ...(params.distributor_id != null &&
-        params.distributor_id !== '' && {
-          query: { distributor_id: params.distributor_id },
-        }),
+      ...(distributorId ? { query: { distributor_id: distributorId } } : {}),
       cache: 'default',
     })
   }
@@ -147,19 +142,21 @@ export class ItemApiClient {
   }
 
   /**
-   * 获取商品评价列表
+   * 获取商品评价列表（与小程序 api.item.evaluationList 同源）
    *
-   * @param itemId - 商品 ID
-   * @param page - 页码
-   * @param pageSize - 每页数量
-   * @returns 原始 API 响应
+   * @deprecated 请使用 rateApiClient.getRateList
    */
-  async getItemReviews(itemId: string, page: string = '1', pageSize: string = '20'): Promise<any> {
-    return this.http(`/wxapp/goods/items/${itemId}/reviews`, {
-      method: 'GET',
-      query: { page, pageSize },
-      cache: 'default',
+  async getItemEvaluationList(params: ItemEvaluationListParams): Promise<any> {
+    return rateApiClient.getRateList({
+      item_id: params.item_id,
+      page: params.page,
+      pageSize: params.pageSize,
     })
+  }
+
+  /** @deprecated 请使用 getItemEvaluationList，/reviews 路径后端未注册 */
+  async getItemReviews(itemId: string, page: string = '1', pageSize: string = '20'): Promise<any> {
+    return this.getItemEvaluationList({ item_id: itemId, page, pageSize })
   }
 
   /**
@@ -194,7 +191,7 @@ export class ItemApiClient {
   async matchRecommendations(params: ItemRecommendationMatchParams): Promise<any> {
     const body = {
       scene: params.scene,
-      distributor_id: params.distributor_id,
+      ...(Number(params.distributor_id) > 0 ? { distributor_id: params.distributor_id } : {}),
       main_item_ids: params.main_item_ids,
       ...(params.exclude_item_ids?.length
         ? { exclude_item_ids: params.exclude_item_ids }
@@ -210,18 +207,6 @@ export class ItemApiClient {
     })
   }
 
-  /**
-   * 结算页推荐商品加购并重算
-   */
-  async checkoutAddRecommendation(params: ItemRecommendationCheckoutAddParams): Promise<any> {
-    return this.http('/wxapp/goods/recommendations/checkout-add', {
-      method: 'POST',
-      body: params,
-      useJson: true,
-      skipErrorCodes: [400, 422],
-      cache: 'default',
-    })
-  }
 }
 
 /**

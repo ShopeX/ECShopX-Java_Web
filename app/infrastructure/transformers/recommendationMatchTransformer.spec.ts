@@ -27,6 +27,33 @@ describe('RecommendationMatchTransformer', () => {
     ])
   })
 
+  it('maps member and market prices for dual-price display', () => {
+    const result = RecommendationMatchTransformer.toRecommendationList({
+      items: [
+        {
+          item_id: 201,
+          item_name: '推荐商品 B',
+          price: 199900,
+          market_price: 360000,
+          member_price: 179900,
+          pics: 'https://example.com/b.jpg',
+        },
+      ],
+    })
+
+    expect(result).toEqual([
+      {
+        id: '201',
+        name: '推荐商品 B',
+        price: 1999,
+        marketPrice: 3600,
+        memberPrice: 1799,
+        image: 'https://example.com/b.jpg',
+        marketingTags: [],
+      },
+    ])
+  })
+
   it('maps unwrapped http response items to recommendation cards', () => {
     const result = RecommendationMatchTransformer.toRecommendationList({
       items: [

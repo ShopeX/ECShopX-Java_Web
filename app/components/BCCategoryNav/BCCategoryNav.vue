@@ -268,108 +268,6 @@ const mobileMenuLevel = ref<'primary' | 'secondary' | 'tertiary'>('primary')
 const mobileActivePrimaryId = ref<number | null>(null)
 const mobileActiveSecondaryId = ref<number | null>(null)
 
-const fallbackCategories = computed<CategoryItem[]>(() => [
-  {
-    id: 1,
-    name: t('df37674e.7c85ce'),
-    link: '/collections/new',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/new',
-    children: [],
-    sort: 0,
-  },
-  {
-    id: 2,
-    name: t('df37674e.6e4493'),
-    link: '/collections/bags',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/bags',
-    children: [],
-    sort: 0,
-  },
-  {
-    id: 3,
-    name: t('df37674e.7eff9d'),
-    link: '/collections/women',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/women',
-    children: [],
-    sort: 0,
-  },
-  {
-    id: 4,
-    name: t('df37674e.6f340b'),
-    link: '/collections/men',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/men',
-    children: [],
-    sort: 0,
-  },
-  {
-    id: 5,
-    name: t('df37674e.7a502d'),
-    link: '/collections/kids',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/kids',
-    children: [],
-    sort: 0,
-  },
-  {
-    id: 6,
-    name: t('df37674e.874834'),
-    link: '/collections/travel',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/travel',
-    children: [],
-    sort: 0,
-  },
-  {
-    id: 7,
-    name: t('df37674e.7035b2'),
-    link: '/collections/jewelry-watches',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/jewelry-watches',
-    children: [],
-    sort: 0,
-  },
-  {
-    id: 8,
-    name: t('df37674e.8cf901'),
-    link: '/collections/fragrance-makeup',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/fragrance-makeup',
-    children: [],
-    sort: 0,
-  },
-  {
-    id: 9,
-    name: t('df37674e.259752'),
-    link: '/collections/home-living',
-    external: false,
-    image_url: '',
-    link_type: 'url',
-    link_value: '/collections/home-living',
-    children: [],
-    sort: 0,
-  },
-])
-
 function normalizeMenuItem(item: WebMenuItem): CategoryItem {
   const link = resolveWebMenuItemLink(item)
   return {
@@ -379,6 +277,86 @@ function normalizeMenuItem(item: WebMenuItem): CategoryItem {
     children: Array.isArray(item.children) ? item.children.map(normalizeMenuItem) : [],
   }
 }
+
+/** 无后台菜单时的系列兜底：走 /collections/*，并由 resolveWebMenuItemLink 附带 title */
+const fallbackCategories = computed<CategoryItem[]>(() =>
+  (
+    [
+      {
+        id: 1,
+        name: t('df37674e.7c85ce'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/new',
+        children: [],
+      },
+      {
+        id: 2,
+        name: t('df37674e.6e4493'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/bags',
+        children: [],
+      },
+      {
+        id: 3,
+        name: t('df37674e.7eff9d'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/women',
+        children: [],
+      },
+      {
+        id: 4,
+        name: t('df37674e.6f340b'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/men',
+        children: [],
+      },
+      {
+        id: 5,
+        name: t('df37674e.7a502d'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/kids',
+        children: [],
+      },
+      {
+        id: 6,
+        name: t('df37674e.874834'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/travel',
+        children: [],
+      },
+      {
+        id: 7,
+        name: t('df37674e.7035b2'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/jewelry-watches',
+        children: [],
+      },
+      {
+        id: 8,
+        name: t('df37674e.8cf901'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/fragrance-makeup',
+        children: [],
+      },
+      {
+        id: 9,
+        name: t('df37674e.259752'),
+        image_url: '',
+        link_type: 'url',
+        link_value: '/collections/home-living',
+        children: [],
+      },
+    ] as WebMenuItem[]
+  ).map(normalizeMenuItem)
+)
 
 const menuColumns = computed<CategoryItem[]>(() =>
   Array.isArray(menu.value?.items) ? menu.value.items.map(normalizeMenuItem) : []

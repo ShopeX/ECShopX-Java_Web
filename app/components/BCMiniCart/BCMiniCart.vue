@@ -57,8 +57,8 @@
           class="flex w-full flex-col gap-8"
         >
           <BCMiniCartStoreHeader
-            v-if="group.storeName"
-            :store-name="group.storeName"
+            v-if="group.storeName || cartStoreGroupsUI.length > 1"
+            :store-name="group.storeName || t('b60e45d1.491c0c')"
             :store-logo="group.storeLogo"
           />
 
@@ -81,6 +81,8 @@
           class="mini-cart-recommendations relative z-0 w-full shrink-0 pb-2"
         >
           <BCProductRecommendations
+            layout="drawer"
+            :page-size="2"
             :recommended-products="recommendedProducts"
             :show-recent-tab="false"
             :adding-product-id="recommendationAddingId"
@@ -262,6 +264,7 @@ const router = useRouter()
 const route = useRoute()
 const localePath = useLocalePath()
 const { t } = useI18n()
+const toast = useToastMessage()
 const {
   cartUI,
   cartStoreGroupsUI,
@@ -271,6 +274,7 @@ const {
   toggleAllSelection,
   updateQuantity,
   removeItem,
+  validateCheckoutSelection,
 } = useCart()
 
 // 追踪是否完成首次加载
@@ -378,16 +382,23 @@ async function handleConfirmRemove() {
 }
 
 /**
- * 前往结算
+ * 前往结算（BBC 不支持多门店一起结算）
  */
 function handleCheckout() {
   if (!cartUI.value.canCheckout) return
+  const validation = validateCheckoutSelection()
+  if (!validation.ok) {
+    if (validation.message) toast.show(validation.message)
+    return
+  }
   handleClose()
   const checkoutPath = localePath('/checkout')
+  const checkoutQuery = { t: Date.now().toString() }
+  // 始终带 t，强制结算页刷新勾选与算价
   if (route.path === checkoutPath) {
-    router.replace({ path: checkoutPath, query: { t: Date.now().toString() } })
+    router.replace({ path: checkoutPath, query: checkoutQuery })
   } else {
-    router.push(checkoutPath)
+    router.push({ path: checkoutPath, query: checkoutQuery })
   }
 }
 
@@ -416,19 +427,5 @@ function handleViewCart() {
 
 .mini-cart-scroll::-webkit-scrollbar-thumb:hover {
   background: #d1d5db;
-}
-
-/* 抽屉宽度 560px，强制使用横向滚动布局而非 PC 五列轮播 */
-.mini-cart-recommendations :deep(.hidden.lg\:flex) {
-  display: none !important;
-}
-
-.mini-cart-recommendations :deep(.lg\:hidden) {
-  display: block !important;
-}
-
-.mini-cart-recommendations :deep(.flex.justify-center.px-4.py-8) {
-  padding-top: 1rem;
-  padding-bottom: 1rem;
 }
 </style>
