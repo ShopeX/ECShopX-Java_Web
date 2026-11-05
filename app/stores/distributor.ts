@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
 import { distributorApiClient } from '~/infrastructure/http/clients/DistributorApiClient'
 import { DistributorTransformer } from '~/infrastructure/transformers/distributorTransformer'
-import { getBusinessMode } from '~/composables/useTemplate'
 import type { IDefaultDistributor } from '~/types/api/distributor'
 import { logger } from '~/utils/log'
+
+let pendingDefaultDistributor: Promise<IDefaultDistributor | null> | null = null
 
 interface DistributorState {
   defaultDistributor: IDefaultDistributor | null
@@ -26,19 +27,19 @@ export const useDistributorStore = defineStore('distributor', {
   },
 
   actions: {
+    /**
+     * 仅软填充，不标记 loaded。
+     * 避免 cookie 旧值把 isReady 置 true 后短路跳过 is_valid 刷新。
+     */
     hydrateFromCache(cached: IDefaultDistributor | null | undefined) {
-      if (!cached?.distributorId) return
+      const id = Number(cached?.distributorId ?? 0)
+      if (!cached || !Number.isFinite(id) || id <= 0) return
+      if (this.defaultDistributor) return
       this.defaultDistributor = cached
-      this.loaded = true
     },
 
     async fetchDefaultDistributor(force = false) {
-      if (getBusinessMode() !== 'b2c') {
-        this.loaded = true
-        return this.defaultDistributor
-      }
-
-      if (this.loading) return this.defaultDistributor
+      if (pendingDefaultDistributor) return pendingDefaultDistributor
       if (this.loaded && !force && this.defaultDistributor) {
         return this.defaultDistributor
       }
@@ -46,18 +47,23 @@ export const useDistributorStore = defineStore('distributor', {
       this.loading = true
       this.error = null
 
-      try {
-        const response = await distributorApiClient.getDefaultDistributor()
-        this.defaultDistributor = DistributorTransformer.toDefaultDistributor(response)
-        return this.defaultDistributor
-      } catch (error) {
-        logger.warn('[distributor-store] fetch default distributor failed', error)
-        this.error = 'fetch_failed'
-        throw error
-      } finally {
-        this.loading = false
-        this.loaded = true
-      }
+      pendingDefaultDistributor = (async () => {
+        try {
+          const response = await distributorApiClient.getDefaultDistributor()
+          this.defaultDistributor = DistributorTransformer.toDefaultDistributor(response)
+          return this.defaultDistributor
+        } catch (error) {
+          logger.warn('[distributor-store] fetch default distributor failed', error)
+          this.error = 'fetch_failed'
+          throw error
+        } finally {
+          this.loading = false
+          this.loaded = true
+          pendingDefaultDistributor = null
+        }
+      })()
+
+      return pendingDefaultDistributor
     },
   },
 })

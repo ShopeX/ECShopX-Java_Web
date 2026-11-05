@@ -27,5 +27,11 @@ export default defineNuxtPlugin({
     } catch (e) {
       console.error('Currency init failed:', e)
     }
+
+    try {
+      await useItemPriceSetting()
+    } catch (e) {
+      console.error('Item price setting init failed:', e)
+    }
   },
 })

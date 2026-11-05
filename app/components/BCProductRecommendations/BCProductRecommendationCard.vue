@@ -26,9 +26,11 @@
       </NuxtLink>
 
       <div class="flex items-center justify-center gap-2 whitespace-nowrap">
-        <p class="text-base leading-5 text-[#191a1d]">￥{{ formatPrice(product.price) }}</p>
-        <p v-if="showMarketPrice" class="text-sm leading-5 text-[#8f99aa] line-through">
-          ￥{{ formatPrice(product.marketPrice!) }}
+        <p class="text-base font-medium leading-5 text-[#191a1d]">
+          ￥{{ formatPrice(displayPrice) }}
+        </p>
+        <p v-if="showOriginalPrice" class="text-sm leading-5 text-[#8f99aa] line-through">
+          ￥{{ formatPrice(originalPrice!) }}
         </p>
       </div>
 
@@ -51,8 +53,11 @@
 <script setup lang="ts">
 import type { ProductRecommendation } from './types'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import { useItemPriceSettingState } from '~/composables/useItemPriceSetting'
+import { resolveRecommendationPriceDisplay } from '~/utils/recommendationPrice'
 
 const { t } = useI18n()
+const { allowItemMarketPrice } = useItemPriceSettingState()
 
 interface Props {
   product: ProductRecommendation
@@ -71,9 +76,16 @@ const emit = defineEmits<{
   'add-to-cart': [product: ProductRecommendation]
 }>()
 
-const showMarketPrice = computed(
-  () => props.product.marketPrice != null && props.product.marketPrice > props.product.price
+const priceDisplay = computed(() =>
+  resolveRecommendationPriceDisplay({
+    ...props.product,
+    allowMarketPrice: allowItemMarketPrice.value,
+  })
 )
+
+const displayPrice = computed(() => priceDisplay.value.displayPrice)
+const originalPrice = computed(() => priceDisplay.value.originalPrice)
+const showOriginalPrice = computed(() => priceDisplay.value.showOriginalPrice)
 
 const formatPrice = (price: number) => {
   return price.toLocaleString('zh-CN', {

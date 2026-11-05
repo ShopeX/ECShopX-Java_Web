@@ -7,6 +7,12 @@
  * - 返回原始 API 响应
  */
 
+import type {
+  IRateListResponse,
+  IReplyRateListParams,
+  IReplyRateListResponse,
+} from '~/types/api/rate'
+
 export interface IRateItem {
   item_id: string
   content: string
@@ -18,6 +24,12 @@ export interface ICreateRateParams {
   order_id: string
   anonymous?: string // "0" | "1"
   rates: IRateItem[]
+}
+
+export interface IRateListParams {
+  item_id: string
+  page?: string
+  pageSize?: string
 }
 
 export class RateApiClient {
@@ -61,6 +73,43 @@ export class RateApiClient {
     return this.http('/wxapp/order/rate/create', {
       method: 'POST',
       query,
+    })
+  }
+
+  /**
+   * 获取商品评价列表
+   * GET /wxapp/order/rate/list
+   *
+   * 与小程序 api.item.evaluationList 同源
+   */
+  async getRateList(params: IRateListParams): Promise<IRateListResponse> {
+    const { item_id, page, pageSize } = params
+    return this.http('/wxapp/order/rate/list', {
+      method: 'GET',
+      query: {
+        page,
+        pageSize,
+        item_id,
+      },
+      cache: 'default',
+    })
+  }
+
+  /**
+   * 获取评价回复列表
+   * GET /wxapp/order/replyRate/list
+   */
+  async getReplyRateList(params: IReplyRateListParams): Promise<IReplyRateListResponse> {
+    const { rate_id, item_id, page, pageSize } = params
+    return this.http('/wxapp/order/replyRate/list', {
+      method: 'GET',
+      query: {
+        rate_id,
+        page,
+        pageSize,
+        ...(item_id ? { item_id } : {}),
+      },
+      cache: 'default',
     })
   }
 }

@@ -14,7 +14,7 @@ export function resolveRecommendationMainItemId(item: Record<string, any>): stri
 }
 
 export function normalizeRecommendationItemIds(
-  ids: Array<string | number | null | undefined>
+  ids: ReadonlyArray<string | number | null | undefined>
 ): number[] {
   const seen = new Set<number>()
   const result: number[] = []

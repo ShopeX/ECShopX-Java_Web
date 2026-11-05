@@ -1,9 +1,11 @@
 import { defineNuxtPlugin, useNuxtApp, useRuntimeConfig, navigateTo } from 'nuxt/app'
 import type { ApiResponse, HttpError } from '~/types/http'
-import { ErrorType } from '~/types/http'
+import { ContentType, ErrorType } from '~/types/http'
 import { useUserStore } from '~/stores/user'
 import { getApiCountryCodeByLocale } from '~/shared/localeConfig'
 import { resolveCompanyId } from '~/utils/company'
+import { resolveDistributorId } from '~/utils/resolveDistributorId'
+import { parseFormBody, stringifyFormBody } from '~/utils/formUrlencoded'
 
 export default defineNuxtPlugin({
   name: 'http',
@@ -21,6 +23,81 @@ export default defineNuxtPlugin({
       const currentLocale = (nuxtApp.$i18n as any)?.locale?.value || countryCodeCookie.value
       const countryCode = getApiCountryCodeByLocale(currentLocale)
       return countryCode || (config.public.defaultCountryCode as string) || 'zh-CN'
+    }
+
+    /**
+     * 全局参数 distributor_id（仅 B2C 自动注入）：
+     * - BBC 传店铺 ID 易导致数据异常，默认不注入
+     * - B2C：优先路由 shopid，否则默认线上门店；已有有效 ID（>0）不覆盖
+     * - 未就绪时不注入 0；可用 skipDistributorId 跳过
+     */
+    const isB2cMode = (): boolean => {
+      const mode = (config.public.businessMode as string) || 'b2c'
+      return (mode === 'b2b' ? 'bbc' : mode) === 'b2c'
+    }
+
+    const getRequestDistributorId = (): string => {
+      try {
+        const route = useRoute()
+        return resolveDistributorId(route.query?.shopid as string | undefined)
+      } catch {
+        return resolveDistributorId()
+      }
+    }
+
+    const readDistributorId = (source: Record<string, any> | FormData): string | null => {
+      if (source instanceof FormData) {
+        if (!source.has('distributor_id')) return null
+        return String(source.get('distributor_id') ?? '')
+      }
+      if (source.distributor_id == null || source.distributor_id === '') return null
+      return String(source.distributor_id)
+    }
+
+    const hasRealDistributorId = (source: Record<string, any> | FormData): boolean => {
+      const current = readDistributorId(source)
+      return current != null && Number(current) > 0
+    }
+
+    const applyDistributorId = (
+      source: Record<string, any> | FormData,
+      skipDistributorId?: boolean
+    ) => {
+      if (skipDistributorId || !isB2cMode() || hasRealDistributorId(source)) {
+        return
+      }
+
+      const distributorId = getRequestDistributorId()
+      // 默认店未就绪时不要发 0，等 store 就绪后再由后续请求带上真实 ID
+      if (distributorId === '0') {
+        return
+      }
+
+      if (source instanceof FormData) {
+        if (source.has('distributor_id')) {
+          source.delete('distributor_id')
+        }
+        source.append('distributor_id', distributorId)
+        return
+      }
+
+      source.distributor_id = distributorId
+    }
+
+    /** 对齐 vshop intereptorReq：合并 company_id / country_code / distributor_id */
+    const injectGlobalRequestParams = (
+      target: Record<string, any>,
+      skipCompanyId?: boolean,
+      skipCountryCode?: boolean,
+      skipDistributorId?: boolean
+    ) => {
+      if (!skipCompanyId && companyId) {
+        target.company_id = companyId
+      }
+      if (!skipCountryCode && !target.country_code) {
+        target.country_code = getCountryCode()
+      }
+      applyDistributorId(target, skipDistributorId)
     }
 
     // ============ 辅助函数 ============
@@ -74,6 +151,61 @@ export default defineNuxtPlugin({
       if (status === 422) return ErrorType.VALIDATION_ERROR
       if (status >= 500) return ErrorType.SERVER_ERROR
       return ErrorType.HTTP_ERROR
+    }
+
+    const normalizeRequestMethod = (method?: string) => (method || 'GET').toUpperCase()
+
+    const getRequestHeader = (headers: HeadersInit | undefined, name: string): string | undefined => {
+      if (!headers) return undefined
+      const lower = name.toLowerCase()
+      if (headers instanceof Headers) {
+        return headers.get(name) ?? headers.get(lower) ?? undefined
+      }
+      if (Array.isArray(headers)) {
+        const found = headers.find(([key]) => key.toLowerCase() === lower)
+        return found?.[1]
+      }
+      for (const [key, value] of Object.entries(headers as Record<string, string>)) {
+        if (key.toLowerCase() === lower) return value
+      }
+      return undefined
+    }
+
+    /** 与 vshop req.js 一致：调用方已设置 Content-Type 时不覆盖 */
+    const setDefaultRequestHeader = (options: { headers?: HeadersInit }, name: string, value: string) => {
+      if (getRequestHeader(options.headers, name)) return
+      const headers = options.headers
+      if (headers instanceof Headers) {
+        headers.set(name, value)
+        return
+      }
+      if (Array.isArray(headers)) {
+        options.headers = [...headers, [name, value]]
+        return
+      }
+      options.headers = { ...(headers as Record<string, string> | undefined), [name]: value }
+    }
+
+    /**
+     * 非 GET 默认 form-urlencoded；useJson 为 JSON；FormData/Blob 不改动（multipart 等）
+     */
+    const applyDefaultContentType = (fetchOptions: {
+      method?: string
+      body?: unknown
+      headers?: HeadersInit
+      useJson?: boolean
+    }) => {
+      if (normalizeRequestMethod(fetchOptions.method) === 'GET') return
+
+      const body = fetchOptions.body
+      if (fetchOptions.useJson) {
+        setDefaultRequestHeader(fetchOptions, 'Content-Type', ContentType.JSON)
+        return
+      }
+      if (body instanceof FormData || body instanceof Blob) {
+        return
+      }
+      setDefaultRequestHeader(fetchOptions, 'Content-Type', ContentType.FORM_URLENCODED)
     }
 
     /**
@@ -143,54 +275,37 @@ export default defineNuxtPlugin({
           }
         }
 
-        // ✅ 统一处理 Content-Type：默认 form-urlencoded，可通过 useJson: true 覆盖
-        // 这符合项目后端的统一规范（所有 POST/PUT/PATCH 都使用 form-urlencoded）
-        if (options.body && !(options as any).useJson) {
-          // FormData（文件上传）：补全局参数，勿改 Content-Type，由浏览器带 multipart boundary
-          if (options.body instanceof FormData) {
-            if (!(options as any).skipCompanyId && companyId && !options.body.has('company_id')) {
-              options.body.append('company_id', companyId)
-            }
-            if (
-              !(options as any).skipCountryCode &&
-              !options.body.has('country_code')
-            ) {
-              options.body.append('country_code', getCountryCode())
-            }
-          } else if (
-            !(options.body instanceof URLSearchParams) &&
-            !(options.body instanceof Blob)
-          ) {
-            // ✅ 在转换为 URLSearchParams 之前，先添加全局参数 company_id、country_code 到 body
-            const bodyData =
-              typeof options.body === 'object' ? { ...(options.body as Record<string, any>) } : {}
-            if (!(options as any).skipCompanyId && companyId) {
-              bodyData.company_id = companyId
-            }
-            if (!(options as any).skipCountryCode && !bodyData.country_code) {
-              bodyData.country_code = getCountryCode()
-            }
+        // 对齐 vshop req.js intereptorReq：GET → query；非 GET → 默认 form + qs.stringify
+        const reqOptions = options as any
+        const methodIsGet = normalizeRequestMethod(options.method) === 'GET'
+        const useJson = !!reqOptions.useJson
+        const { skipCompanyId, skipCountryCode, skipDistributorId } = reqOptions
 
-            const params = new URLSearchParams()
-            Object.entries(bodyData).forEach(([key, value]) => {
-              if (value !== undefined && value !== null) {
-                params.append(key, String(value))
-              }
-            })
-            options.body = params as any
-            // URLSearchParams 会自动设置正确的 Content-Type: application/x-www-form-urlencoded
+        if (options.body instanceof FormData) {
+          if (!skipCompanyId && companyId && !options.body.has('company_id')) {
+            options.body.append('company_id', companyId)
           }
-        } else {
-          // ✅ GET 请求或没有 body 的请求：company_id、country_code 添加到 query 参数
+          if (!skipCountryCode && !options.body.has('country_code')) {
+            options.body.append('country_code', getCountryCode())
+          }
+          applyDistributorId(options.body, skipDistributorId)
+        } else if (methodIsGet) {
           const query = { ...(options.query as Record<string, any>) }
-          if (!(options as any).skipCompanyId && companyId) {
-            query.company_id = companyId
-          }
-          if (!(options as any).skipCountryCode && !query.country_code) {
-            query.country_code = getCountryCode()
-          }
+          injectGlobalRequestParams(query, skipCompanyId, skipCountryCode, skipDistributorId)
           options.query = query
+        } else if (options.body instanceof Blob) {
+          // 二进制 body 仅补 Content-Type 策略
+        } else if (useJson) {
+          const bodyData = parseFormBody(options.body) as Record<string, any>
+          injectGlobalRequestParams(bodyData, skipCompanyId, skipCountryCode, skipDistributorId)
+          options.body = bodyData
+        } else {
+          const bodyData = parseFormBody(options.body) as Record<string, any>
+          injectGlobalRequestParams(bodyData, skipCompanyId, skipCountryCode, skipDistributorId)
+          options.body = stringifyFormBody(bodyData)
         }
+
+        applyDefaultContentType(options as any)
 
         // 请求日志
         console.log(

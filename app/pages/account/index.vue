@@ -51,7 +51,11 @@
                 data-testid="account-signin-entry"
                 @click="goSignIn"
               >
-                <SignInCalendarIcon class="h-[38px] w-[38px]" />
+                <UIcon
+                  name="i-icon-park-outline:plan"
+                  class="h-[38px] w-[38px] shrink-0 text-current"
+                  aria-hidden="true"
+                />
                 <span class="text-[14px] font-normal leading-5 text-[rgba(0,0,0,0.9)]">
                   {{ t('a8f9884.entry') }}
                 </span>
@@ -71,8 +75,7 @@
           </section>
 
           <section
-            class="mt-6 grid border border-[#e5e5e5]"
-            :class="depositEnabled ? 'grid-cols-3' : 'grid-cols-2'"
+            class="mt-6 grid grid-cols-2 border border-[#e5e5e5]"
             aria-label="会员资产摘要"
             data-testid="account-asset-card"
           >
@@ -94,6 +97,7 @@
               <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ pointTotal }}</span>
               <span class="mt-2 text-[14px] leading-5 text-[#4a5565]">积分</span>
             </NuxtLink>
+            <!-- 临时隐藏余额入口，后续放开
             <NuxtLink
               v-if="depositEnabled"
               :to="localePath('/account/balance')"
@@ -103,6 +107,7 @@
               <span class="text-[24px] font-medium leading-9 text-[#191a1d]">{{ balance }}</span>
               <span class="mt-2 text-[14px] leading-5 text-[#4a5565]">余额(元)</span>
             </NuxtLink>
+            -->
           </section>
 
           <p v-if="notice" class="mt-4 text-[12px] leading-4 text-[#4a5565]" role="status">
@@ -152,7 +157,11 @@
               data-testid="account-signin-entry-h5"
               @click="goSignIn"
             >
-              <SignInCalendarIcon class="h-[26px] w-[26px]" :stroke-width="1.5" />
+              <UIcon
+                name="i-icon-park-outline:plan"
+                class="h-[26px] w-[26px] shrink-0 text-current"
+                aria-hidden="true"
+              />
               <span class="text-[11px] leading-[13px] tracking-[0.06px] text-[rgba(0,0,0,0.9)]">
                 {{ t('a8f9884.entry') }}
               </span>
@@ -171,11 +180,7 @@
           </div>
         </section>
 
-        <section
-          class="mt-4 grid border border-[#e5e5e5]"
-          :class="depositEnabled ? 'grid-cols-3' : 'grid-cols-2'"
-          aria-label="会员资产摘要"
-        >
+        <section class="mt-4 grid grid-cols-2 border border-[#e5e5e5]" aria-label="会员资产摘要">
           <NuxtLink
             :to="localePath('/account/coupons')"
             class="flex flex-col items-center justify-center py-[21px]"
@@ -195,6 +200,7 @@
             </span>
             <span class="mt-2 text-[12px] leading-4 tracking-[0.5px] text-[#4a5565]">积分</span>
           </NuxtLink>
+          <!-- 临时隐藏余额入口，后续放开
           <NuxtLink
             v-if="depositEnabled"
             :to="localePath('/account/balance')"
@@ -206,6 +212,7 @@
             </span>
             <span class="mt-2 text-[12px] leading-4 tracking-[0.5px] text-[#4a5565]">余额(元)</span>
           </NuxtLink>
+          -->
         </section>
 
         <p v-if="notice" class="mt-4 text-[12px] leading-4 text-[#4a5565]" role="status">
@@ -221,11 +228,11 @@ import { computed, onMounted, ref } from 'vue'
 import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
 import AccountDefaultAvatar from './components/AccountDefaultAvatar.vue'
-import SignInCalendarIcon from './components/SignInCalendarIcon.vue'
 import MemberTaskCenterIcon from './components/MemberTaskCenterIcon.vue'
 import { useAuth } from '~/composables/useAuth'
-import { loadDepositAvailability } from '~/composables/useMemberDeposit'
-import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
+// 临时隐藏余额入口，后续放开
+// import { loadDepositAvailability } from '~/composables/useMemberDeposit'
+// import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
 import { useMemberPoint } from '~/composables/useMemberPoint'
 import { useUserCoupons } from '~/composables/useUserCoupons'
 
@@ -236,28 +243,33 @@ const { t } = useI18n()
 const { userInfo } = useAuth()
 const localePath = useLocalePath()
 const activeMenu = ref('profile')
-const balanceFen = ref(0)
-const depositEnabled = ref(false)
+// 临时隐藏余额入口，后续放开
+// const balanceFen = ref(0)
+// const depositEnabled = ref(false)
 const notice = ref('')
 const { availableList, fetchCoupons } = useUserCoupons()
 const { pointTotal, loadPointInfo } = useMemberPoint()
 
-const username = computed(() => userInfo.value?.username || userInfo.value?.mobile || '暂无')
+const username = computed(() => {
+  if (!userInfo.value) return ''
+  return userInfo.value.username || userInfo.value.mobile || '暂无'
+})
 const memberLabel = computed(() => (userInfo.value?.isPlusVip ? 'VIP会员' : '会员'))
 const couponCount = computed(() => availableList.value.length)
-const balance = computed(() => formatFenToYuan(balanceFen.value))
+// const balance = computed(() => formatFenToYuan(balanceFen.value))
 
 // 默认头像为设计稿占位（#EBEBEB + 白色线稿）；恢复 API 头像时改回 img + userInfo.avatar
 
 async function loadAccountSummary() {
-  await Promise.allSettled([fetchCoupons(), loadPointInfo(), loadDepositEntry()])
+  await Promise.allSettled([fetchCoupons(), loadPointInfo()])
 }
 
-async function loadDepositEntry() {
-  const { enabled, info } = await loadDepositAvailability()
-  depositEnabled.value = enabled
-  balanceFen.value = info ? resolveDepositFen(info) : 0
-}
+// 临时隐藏余额入口，后续放开
+// async function loadDepositEntry() {
+//   const { enabled, info } = await loadDepositAvailability()
+//   depositEnabled.value = enabled
+//   balanceFen.value = info ? resolveDepositFen(info) : 0
+// }
 
 function goSignIn() {
   router.push(localePath('/account/sign-in'))

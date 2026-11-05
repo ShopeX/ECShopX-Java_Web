@@ -79,6 +79,9 @@ export function useOrders() {
     if (order?.isOfflinePendingReview || String(order?.offlinePayCheckStatus) === '0') {
       return t('eab46cc2.awaitingMerchantConfirm')
     }
+    if (order?.isPartialDelivery) {
+      return t('de8076e6.5296ac')
+    }
     return getOrderStatusText(order.status)
   }
 
@@ -90,7 +93,7 @@ export function useOrders() {
     error.value = null
 
     // 将前端状态映射为后端接口参数
-    // 0：全部，5：待付款，1：待收货，4：待自提，3：待评价
+    // 0：全部，5：待付款，6：待发货，8：部分发货，1：待收货，4：待自提，3：待评价
     let apiStatus: string | number = 0
 
     switch (status) {
@@ -99,6 +102,12 @@ export function useOrders() {
         break
       case OrderStatus.PENDING_PAYMENT:
         apiStatus = 5
+        break
+      case OrderStatus.PENDING_SHIPMENT:
+        apiStatus = 6
+        break
+      case OrderStatus.PARTIAL_SHIPMENT:
+        apiStatus = 8
         break
       case OrderStatus.SHIPPED:
         apiStatus = 1
@@ -230,16 +239,28 @@ export function useOrders() {
     })
   }
 
+  function buildPaymentPath(
+    orderId: string,
+    distributorId?: string,
+    extraQuery?: Record<string, string>
+  ) {
+    const query = new URLSearchParams({ orderId, ...extraQuery })
+    if (distributorId && distributorId !== '0') {
+      query.set('distributor_id', distributorId)
+    }
+    return `/payment?${query.toString()}`
+  }
+
   /**
    * 立即支付
    */
-  function payNow(orderId: string) {
-    navigateTo(`/payment?orderId=${orderId}`)
+  function payNow(orderId: string, distributorId?: string) {
+    navigateTo(buildPaymentPath(orderId, distributorId))
   }
 
   /** 对齐 vshop CHANGE_OFFLINE：拒绝后修改凭证，带 has_check=true */
-  function changeOfflineVoucher(orderId: string) {
-    navigateTo(`/payment?orderId=${orderId}&has_check=true`)
+  function changeOfflineVoucher(orderId: string, distributorId?: string) {
+    navigateTo(buildPaymentPath(orderId, distributorId, { has_check: 'true' }))
   }
 
   /**

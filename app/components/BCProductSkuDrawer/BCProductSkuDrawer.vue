@@ -61,7 +61,10 @@
                   {{ t('464b6330.8fdd6f') }}
                 </span>
               </div>
-              <p class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa]">
+              <p
+                v-if="showNonMemberPrice"
+                class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#8f99aa]"
+              >
                 {{ t('c23b194b.nonMemberPrice') }}
                 {{ formatDisplayFromFen(salePriceCents) }}
               </p>
@@ -80,61 +83,12 @@
           </div>
         </div>
 
-        <div v-if="specs.length" class="flex flex-col gap-4">
-          <div v-for="spec in specs" :key="spec.spec_name" class="flex flex-col gap-6">
-            <h4 class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]">
-              {{ spec.spec_name }}
-            </h4>
-
-            <div
-              v-if="spec.spec_values.some((value) => value.spec_image_url)"
-              class="flex flex-wrap gap-2"
-            >
-              <button
-                v-for="specValue in spec.spec_values"
-                :key="specValue.spec_value_id"
-                type="button"
-                class="overflow-hidden border border-solid transition-all"
-                :class="[
-                  specValue.spec_image_url
-                    ? 'size-20'
-                    : 'flex min-h-[38px] min-w-[80px] items-center justify-center px-3 py-2 text-sm leading-5 text-[#191a1d]',
-                  isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                    ? 'border-[#0f0f10] bg-[#e5e5e5]'
-                    : 'border-transparent bg-white',
-                ]"
-                @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
-              >
-                <img
-                  v-if="specValue.spec_image_url"
-                  :src="specValue.spec_image_url"
-                  :alt="specValue.spec_value_name"
-                  class="size-full object-cover"
-                />
-                <span v-else>
-                  {{ specValue.spec_custom_value_name || specValue.spec_value_name }}
-                </span>
-              </button>
-            </div>
-
-            <div v-else class="grid grid-cols-2 border-l border-t border-[#e5e5e5]">
-              <button
-                v-for="specValue in spec.spec_values"
-                :key="specValue.spec_value_id"
-                type="button"
-                class="box-border flex min-h-[38px] items-center justify-center px-4 py-2 font-['Inter'] text-sm font-normal leading-5 text-[#191a1d] transition-all"
-                :class="
-                  isSpecValueSelected(spec.spec_name, specValue.spec_value_id)
-                    ? 'relative z-[1] bg-[#e5e5e5] ring-1 ring-inset ring-[#0f0f10]'
-                    : 'border-b border-r border-[#e5e5e5] bg-white'
-                "
-                @click="selectSpecValue(spec.spec_name, specValue.spec_value_id)"
-              >
-                {{ specValue.spec_custom_value_name || specValue.spec_value_name }}
-              </button>
-            </div>
-          </div>
-        </div>
+        <BCProductSpecSelector
+          :specs="specs"
+          :selected-specs="selectedSpecs"
+          :product-data="productData"
+          @select="selectSpecValue"
+        />
 
         <div class="flex items-center gap-6 py-6">
           <p class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]">
@@ -165,7 +119,7 @@
             name="i-heroicons-arrow-path"
             class="mr-2 h-4 w-4 animate-spin"
           />
-          {{ t('464b6330.fb4e7c') }}
+          {{ confirmButtonText }}
         </button>
       </div>
     </div>
@@ -177,6 +131,7 @@ import { computed, ref, watch } from 'vue'
 import ECDrawer from '~/components/ECDrawer/ECDrawer.vue'
 import QuantityStepper from '~/components/BCMiniCartItem/QuantityStepper.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import BCProductSpecSelector from '~/components/BCProductSpecSelector/BCProductSpecSelector.vue'
 import { useProductPriceDisplay } from '~/composables/useProductPriceDisplay'
 import { mapPromotionTags, mergeMarketingTags } from '~/utils/promotionTags'
 import type { IMarketingTag } from '~/utils/promotionTags'
@@ -278,13 +233,44 @@ const memberPriceCents = computed(() =>
   resolvePriceCents(props.productData, currentSpecIdString.value, 'member_price')
 )
 
-const { hasMemberPrice, showMarketPrice, formatDisplayFromFen } = useProductPriceDisplay({
+const {
+  hasMemberPrice,
+  showMarketPrice,
+  showNonMemberPrice,
+  formatDisplayFromFen,
+} = useProductPriceDisplay({
   salePriceCents,
   marketPriceCents,
   memberPriceCents,
 })
 
 const canConfirm = computed(() => Boolean(resolvedItemId.value) && currentStock.value > 0)
+
+const allSpecsSelected = computed(() =>
+  specs.value.every((spec) => selectedSpecs.value[spec.spec_name] !== undefined)
+)
+
+const showNoStockHint = computed(() => {
+  if (!props.productData) return false
+
+  if (specs.value.length === 0) {
+    return currentStock.value <= 0
+  }
+
+  return allSpecsSelected.value && currentStock.value <= 0
+})
+
+const confirmButtonText = computed(() => {
+  if (props.confirmLoading) {
+    return t('464b6330.49ac5f')
+  }
+
+  if (showNoStockHint.value) {
+    return t('c23b194b.noStockAvailable')
+  }
+
+  return t('464b6330.fb4e7c')
+})
 
 async function syncFavoriteStatus() {
   if (!productItemId.value || !isLoggedIn.value) {
@@ -365,10 +351,6 @@ watch(currentSpecIdString, () => {
   quantity.value = quantityMin.value
 })
 
-function isSpecValueSelected(specName: string, specValueId: number) {
-  return selectedSpecs.value[specName] === specValueId
-}
-
 function selectSpecValue(specName: string, specValueId: number) {
   selectedSpecs.value[specName] = specValueId
 }
@@ -395,7 +377,7 @@ function handleConfirm() {
     if (!resolvedItemId.value) {
       toast.show(t('c23b194b.addInvalid'))
     } else if (currentStock.value <= 0) {
-      toast.show(t('c23b194b.addFailed'))
+      toast.show(t('c23b194b.noStockAvailable'))
     }
     return
   }

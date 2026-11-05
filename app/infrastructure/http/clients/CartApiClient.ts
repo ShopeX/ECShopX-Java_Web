@@ -42,11 +42,19 @@ export class CartApiClient {
   /**
    * 获取购物车列表
    *
-   * @returns 原始 API 响应
+   * BBC 不传店铺，保持跨店聚合。
+   * B2C 由调用方传入 is_valid 的店铺 ID；仍跳过自动注入，避免被路由 shopid 覆盖。
    */
-  async getCartList(): Promise<any> {
+  async getCartList(distributorId?: string): Promise<any> {
+    const query: Record<string, string> = {}
+    if (distributorId && distributorId !== '0') {
+      query.distributor_id = distributorId
+    }
+
     return this.http('/wxapp/cart/list', {
       method: 'GET',
+      query,
+      skipDistributorId: true,
       cache: 'default',
     })
   }

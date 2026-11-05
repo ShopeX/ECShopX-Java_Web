@@ -1,7 +1,6 @@
 .git
 .gitignore
 .nuxt
-.output
 dist
 coverage
 node_modules

@@ -1,12 +1,11 @@
 {
   "name": "ecshopx-website",
-  "version": "4.14.0",
+  "version": "5.4.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.13.0",
   "engines": {
-    "node": "^20.19.0",
-    "pnpm": "^10.13.0"
+    "node": "22.23.4",
+    "npm": ">=10"
   },
   "scripts": {
     "dev": "nuxt dev",
@@ -33,12 +32,12 @@
     "vue": "^3.4.19"
   },
   "devDependencies": {
-    "@nuxt/devtools": "latest",
+    "@nuxt/devtools": "^3.0.1",
     "@nuxtjs/eslint-config-typescript": "^12.1.0",
     "@nuxtjs/i18n": "^10.2.1",
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4.1.16",
-    "@types/node": "^20.11.24",
+    "@types/node": "^22.19.0",
     "autoprefixer": "^10.4.21",
     "eslint": "^8.56.0",
     "eslint-config-prettier": "^9.1.0",

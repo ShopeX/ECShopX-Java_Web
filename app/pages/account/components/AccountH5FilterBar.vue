@@ -168,12 +168,6 @@ const defaultMenuItems = computed<FilterMenuItem[]>(() => {
       nodeId: '2910:6324',
     },
     {
-      key: 'activityBooking',
-      label: t('registration.activityBooking'),
-      path: localePath('/account/activity-booking'),
-      nodeId: '3954:5064',
-    },
-    {
       key: 'registrations',
       label: t('registration.myRegistrations'),
       path: localePath('/account/registrations'),
