@@ -82,6 +82,8 @@ test('goComplete routes align Admin type_detail enums', () => {
   assert.match(composableSource, /case 'browse'/)
   assert.match(composableSource, /share_jump_page/)
   assert.match(composableSource, /resolveMemberTaskGoAction/)
+  assert.match(composableSource, /buildMemberTaskShareUrl/)
+  assert.match(composableSource, /userInfo\.value\?\.user_id/)
   assert.match(composableSource, /m10435\.noJumpPage/)
   assert.doesNotMatch(composableSource, /single_consume|accumulate_consume|browse_page/)
   assert.match(typesSource, /single_spend/)
