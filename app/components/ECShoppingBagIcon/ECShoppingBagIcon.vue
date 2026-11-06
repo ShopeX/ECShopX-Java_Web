@@ -16,6 +16,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+
 const props = withDefaults(
   defineProps<{
     class?: string
@@ -28,8 +30,15 @@ const props = withDefaults(
 )
 
 const iconClass = computed(() => props.class)
+// 服务端和首次水合都不画数字。本地缓存会在挂载前让 count 变成 3，
+// v-if 会从注释节点变成 <text>，触发 Hydration node mismatch。
+const countReady = ref(false)
+onMounted(() => {
+  countReady.value = true
+})
 
 const displayCount = computed(() => {
+  if (!countReady.value) return ''
   const total = props.count || 0
   if (total <= 0) return ''
   return total > 99 ? '99' : String(total)

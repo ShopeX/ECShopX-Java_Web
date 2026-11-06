@@ -17,6 +17,7 @@ test('checkout uses selected cart store id instead of bare resolveDistributorId'
   assert.match(checkoutSource, /resolveCheckoutDistributorId/)
   assert.match(checkoutSource, /resolveSelectedCheckoutStoreId/)
   assert.match(checkoutSource, /distributor_id:\s*resolveCheckoutDistributorId\(\)/)
+  assert.match(checkoutSource, /route\.query\.shopid/)
   assert.doesNotMatch(
     checkoutSource,
     /distributor_id:\s*resolveDistributorId\(\)/

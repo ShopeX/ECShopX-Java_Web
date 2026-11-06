@@ -11,13 +11,15 @@ import { useCartStore } from '~/stores/cart'
  */
 export default defineNuxtPlugin({
   name: 'auth-init',
-  dependsOn: ['http'],
+  // B2C 购物车要按 is_valid 店铺过滤，需等默认店就绪后再拉购物车
+  dependsOn: ['http', 'distributor-init'],
   async setup(nuxtApp) {
     const userStore = useUserStore()
     const cartStore = useCartStore()
 
-    // 1. 会员资料仅在客户端拉取，避免 SSR 灌入不完整 profile 导致「先邮箱后手机号」闪烁
-    if (userStore.token && import.meta.client) {
+    // 有 token 时在渲染前拉取会员资料。服务端 HTML 和客户端水合必须是同一份昵称，
+    // 否则会出现「欢迎回来」和「欢迎回来，111111」的 text mismatch。
+    if (userStore.token && !userStore.userInfo) {
       try {
         await userStore.fetchUserInfo()
       } catch (e) {
@@ -25,9 +27,11 @@ export default defineNuxtPlugin({
       }
     }
 
-    // 2. 初始化购物车 (仅客户端；币种由 currency-init 插件在 SSR/客户端统一初始化)
-    if (import.meta.client) {
+    if (!import.meta.client) return
+
+    nuxtApp.hook('app:mounted', () => {
+      cartStore.restoreCachedCart()
       cartStore.loadCart().catch((e) => console.error('Cart init failed:', e))
-    }
+    })
   },
 })

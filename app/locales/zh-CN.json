@@ -644,6 +644,9 @@
   "9e569ba6.166f85": "价格由高到低",
   "9e569ba6.2d1887": "价格由低到高",
   "9e569ba6.88e7de": "综合",
+  "9e569ba6.7c1e90": "共 {count} 个商品",
+  "9e569ba6.a8f3c1": "“{keyword}”的搜索结果",
+  "9e569ba6.b2e7d4": "{count}件商品",
   "0747dfee.45eb0c": "申请售后",
   "0747dfee.924f67": "服务类型",
   "0747dfee.1e2355": "退款理由",
@@ -1320,5 +1323,6 @@
   "merchantSettlement.auditResetPasswordSuccess": "密码已更新",
   "merchantSettlement.auditResetPasswordFailed": "获取密码失败，请稍后重试",
   "merchantSettlement.auditMemoHeading": "审核意见：",
-  "merchantSettlement.auditMerchantLabel": "申请商户："
+  "merchantSettlement.auditMerchantLabel": "申请商户：",
+  "ecx10674.materials": "其他产品资料"
 }

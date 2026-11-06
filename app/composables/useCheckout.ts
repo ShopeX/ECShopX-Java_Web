@@ -311,7 +311,8 @@ export function useCheckout() {
   /**
    * 结算店铺 ID：
    * - 购物车结算：必须用已选商品所属店铺（BBC 非自营不能再落到 0）
-   * - 其他模式：优先路由 shopid，再回退 resolveDistributorId
+   * - fastbuy / 其他：优先路由 shopid / distributor_id（立即购买从 PDP 带入）
+   * - 再尝试已选商品店铺，最后回退 resolveDistributorId
    */
   const resolveCheckoutDistributorId = (): string => {
     const cartType = resolveCheckoutCartType()
@@ -325,12 +326,13 @@ export function useCheckout() {
     const routeShopId =
       (route.query.shopid as string | undefined) ||
       (route.query.distributor_id as string | undefined)
-    if (routeShopId != null && routeShopId !== '') {
+    if (routeShopId != null && String(routeShopId).trim() !== '') {
       return resolveDistributorId(routeShopId)
     }
 
+    // fastbuy 不会 loadCart，items 可能仍是普通购物袋；仅在能唯一解析时采用
     const fromSelected = resolveSelectedCheckoutStoreId(items.value)
-    if (fromSelected != null) {
+    if (fromSelected != null && fromSelected !== '0') {
       return fromSelected
     }
 

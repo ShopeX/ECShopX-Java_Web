@@ -471,6 +471,8 @@ const isBBC = computed(() => getBusinessMode() === 'bbc')
 const tabs = computed(() => [
   { key: OrderStatus.ALL, label: t('de8076e6.dbb4d8') },
   { key: OrderStatus.PENDING_PAYMENT, label: t('de8076e6.9246fe') },
+  { key: OrderStatus.PENDING_SHIPMENT, label: t('de8076e6.d8476e') },
+  { key: OrderStatus.PARTIAL_SHIPMENT, label: t('de8076e6.5296ac') },
   { key: OrderStatus.SHIPPED, label: t('de8076e6.4933ca') },
   { key: OrderStatus.PENDING_PICKUP, label: t('de8076e6.25d532') },
   { key: OrderStatus.PENDING_REVIEW, label: t('de8076e6.a48b28') },
@@ -499,11 +501,6 @@ const menuItems = computed(() => {
 
   items.push(
     { key: 'address', label: t('ee3264ed.748ea9'), path: localePath('/account/address') },
-    {
-      key: 'activityBooking',
-      label: t('registration.activityBooking'),
-      path: localePath('/account/activity-booking'),
-    },
     {
       key: 'registrations',
       label: t('registration.myRegistrations'),

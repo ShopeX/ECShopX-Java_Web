@@ -2,12 +2,18 @@
   <div class="w-full bg-white">
     <!-- 内容容器 -->
     <div class="w-full max-w-[1440px] mx-auto px-4 lg:px-32 py-4 lg:py-16">
-      <!-- 标题 -->
+      <!-- 标题：关键字搜索展示「“xx”的搜索结果」；分类/全部保持原标题；后跟商品总数 -->
       <div
-        class="flex flex-col font-medium justify-center leading-none w-full text-2xl text-[#191a1d] mb-2 lg:mb-8"
+        class="mb-2 flex w-full flex-wrap items-baseline gap-x-2 gap-y-1 text-[#191a1d] lg:mb-8"
         data-testid="filter-title"
       >
-        <h2 class="block leading-[48px]">{{ t('9e569ba6.794a4e') }}</h2>
+        <h2 class="text-2xl font-medium leading-[48px]">{{ listTitle }}</h2>
+        <span
+          class="text-sm font-normal leading-5 text-[#99a1af]"
+          data-testid="filter-title-total"
+        >
+          {{ listTotalText }}
+        </span>
       </div>
 
       <!-- 筛选栏：排序和筛选按钮 -->
@@ -268,6 +274,9 @@ import { ESortOption } from './types'
 // Props
 const props = withDefaults(defineProps<IProductFilterProps>(), {
   showFilterPanel: false,
+  keyword: '',
+  collectionTitle: '',
+  total: 0,
 })
 
 // Emits
@@ -287,6 +296,26 @@ const expandedGroups = ref<string[]>([])
 
 // i18n
 const { t } = useI18n()
+
+const searchKeyword = computed(() => props.keyword?.trim() || '')
+
+const listTitle = computed(() => {
+  if (searchKeyword.value) {
+    return t('9e569ba6.a8f3c1', { keyword: searchKeyword.value })
+  }
+  const collectionTitle = props.collectionTitle?.trim()
+  if (collectionTitle) return collectionTitle
+  return t('9e569ba6.794a4e')
+})
+
+const listTotalText = computed(() => {
+  const count = props.total ?? 0
+  // 关键字搜索、系列/分类：N件商品；全部商品：共 N 个商品
+  if (searchKeyword.value || props.collectionTitle?.trim()) {
+    return t('9e569ba6.b2e7d4', { count })
+  }
+  return t('9e569ba6.7c1e90', { count })
+})
 
 // 排序选项（按 Figma 设计调整顺序和名称）
 const sortOptions = computed(() => [

@@ -1,14 +1,12 @@
-FROM reg.ishopex.cn/paiops-lang-base/nodejs-alpine:20.19 AS base
-
-RUN corepack enable
+FROM reg.ishopex.cn/paiops-lang-base/nodejs-alpine:22.23 AS base
 
 FROM base AS deps
 
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json package-lock.json ./
 
-RUN pnpm install --frozen-lockfile
+RUN npm ci
 
 FROM base AS builder
 
@@ -60,9 +58,9 @@ ENV NUXT_PUBLIC_AI_ASSISTANT_BACKEND_URL=${NUXT_PUBLIC_AI_ASSISTANT_BACKEND_URL}
 ENV NUXT_PUBLIC_AI_EMBED_PAGE_URL=${NUXT_PUBLIC_AI_EMBED_PAGE_URL}
 ENV NUXT_PUBLIC_AI_TENANT_ID=${NUXT_PUBLIC_AI_TENANT_ID}
 
-RUN pnpm build
+RUN npm run build
 
-FROM reg.ishopex.cn/paiops-lang-base/nodejs-alpine:20.19 AS runner
+FROM reg.ishopex.cn/paiops-lang-base/nodejs-alpine:22.23 AS runner
 
 WORKDIR /app
 

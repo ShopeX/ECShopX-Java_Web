@@ -11,6 +11,7 @@ function isExternal(item: WebMenuItem) {
 </script>
 
 <template>
+  <span class="inline-flex">
   <a
     v-if="isExternal(item)"
     :href="resolveWebMenuItemLink(item)"
@@ -27,4 +28,5 @@ function isExternal(item: WebMenuItem) {
     {{ item.name }}
   </NuxtLink>
   <span v-else class="cursor-default">{{ item.name }}</span>
+  </span>
 </template>
