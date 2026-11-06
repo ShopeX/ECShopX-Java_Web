@@ -4,13 +4,13 @@
 
 # Getting started
 
-Node.js (current LTS) and pnpm are required to run the project. To be sure about the version compatibility you can enable Node's corepack.
+Node.js `22.23.4` and npm `>=10` are required to run the project.
 
 ### Installation
 
 ```
 cd ECShopX_web-frontend
-pnpm i
+npm i
 ```
 
 ### Configure the .env file
@@ -35,19 +35,19 @@ NUXT_PUBLIC_API_BASE=https://your-domain.com/api/h5app
 NUXT_PUBLIC_API_BASE=http://1.2.3.4:8005/api/h5app
 
 # Rebuild after changing the value
-pnpm build
+npm run build
 ```
 
 ### Run project
 
 ```
-pnpm dev
+npm run dev
 ```
 
 ### Build packages
 
 ```
-pnpm build
+npm run build
 ```
 
 ## License

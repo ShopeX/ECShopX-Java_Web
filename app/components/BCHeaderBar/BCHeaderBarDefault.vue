@@ -62,12 +62,6 @@
             {{ t('794cd7be.04259a') }}
           </NuxtLink>
           <NuxtLink
-            :to="localePath('/merchant')"
-            class="hover:text-gray-300 transition-colors hidden xl:inline-block"
-          >
-            {{ t('794cd7be.2b8cb8') }}
-          </NuxtLink>
-          <NuxtLink
             :to="localePath('/sitemap')"
             class="hover:text-gray-300 transition-colors hidden xl:inline-block"
           >
@@ -297,13 +291,6 @@
               {{ t('794cd7be.04259a') }}
             </NuxtLink>
             <NuxtLink
-              :to="localePath('/merchant')"
-              class="block px-4 py-3 hover:bg-gray-100"
-              @click="closeMobileMenu"
-            >
-              {{ t('794cd7be.2b8cb8') }}
-            </NuxtLink>
-            <NuxtLink
               :to="localePath('/sitemap')"
               class="block px-4 py-3 hover:bg-gray-100"
               @click="closeMobileMenu"
@@ -329,7 +316,6 @@ import { ref, computed, onMounted } from 'vue'
 import HeaderUserIdentity from '~/components/BCHeaderBar/HeaderUserIdentity.vue'
 import { useUserStore } from '~/stores/user'
 import { useCartStore } from '~/stores/cart'
-
 /**
  * SpHeaderBar 组件 Props
  */

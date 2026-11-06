@@ -13,12 +13,18 @@ const pageSource = readFileSync(
 const zhSource = readFileSync(path.resolve(process.cwd(), 'app/locales/zh-CN.json'), 'utf8')
 
 describe('BCProductFilter list title', () => {
-  it('shows keyword, then series title, otherwise all products', () => {
+  it('shows keyword search result title, then series title, otherwise all products', () => {
     expect(filterSource).toContain('listTitle')
-    expect(filterSource).toContain("props.keyword?.trim()")
+    expect(filterSource).toContain('listTotalText')
+    expect(filterSource).toContain('searchKeyword')
+    expect(filterSource).toContain("t('9e569ba6.a8f3c1', { keyword: searchKeyword.value })")
     expect(filterSource).toContain('props.collectionTitle?.trim()')
     expect(filterSource).toContain("t('9e569ba6.794a4e')")
-    expect(filterSource).toContain("t('9e569ba6.7c1e90', { count: props.total ?? 0 })")
+    expect(filterSource).toContain(
+      "searchKeyword.value || props.collectionTitle?.trim()"
+    )
+    expect(filterSource).toContain("t('9e569ba6.b2e7d4', { count })")
+    expect(filterSource).toContain("t('9e569ba6.7c1e90', { count })")
   })
 
   it('receives keyword, collection title and total from collections page', () => {
@@ -28,7 +34,9 @@ describe('BCProductFilter list title', () => {
     expect(pageSource).toContain('query.title')
   })
 
-  it('defines Chinese copy for product total', () => {
+  it('defines Chinese copy for keyword search and category totals', () => {
+    expect(zhSource).toContain('"9e569ba6.a8f3c1": "“{keyword}”的搜索结果"')
+    expect(zhSource).toContain('"9e569ba6.b2e7d4": "{count}件商品"')
     expect(zhSource).toContain('"9e569ba6.7c1e90": "共 {count} 个商品"')
   })
 })

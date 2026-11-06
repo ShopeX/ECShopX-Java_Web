@@ -33,9 +33,9 @@ logs
 !.env.example
 
 # Lock files
-package-lock.json
+pnpm-lock.yaml
 yarn.lock
-# Keep pnpm-lock.yaml 
+# Keep package-lock.json
 
 # Playwright
 playwright-report

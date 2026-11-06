@@ -69,6 +69,18 @@ test('resolveHref maps regactivity linkPage to registration page', () => {
   assert.equal(href, '/zh-CN/registration/56')
 })
 
+test('resolveHref maps admin activityList page to activity booking list', () => {
+  assert.equal(
+    resolver.resolveHref({
+      linkType: 0,
+      linkPage: 'link',
+      id: 'activityList',
+      title: '活动列表',
+    }),
+    '/zh-CN/account/activity-booking'
+  )
+})
+
 test('resolveHref maps admin memberSign page to account sign-in', () => {
   assert.equal(
     resolver.resolveHref({
@@ -85,6 +97,25 @@ test('resolveHref maps admin memberSign page to account sign-in', () => {
       linkPage: 'memberSign',
     }),
     '/zh-CN/account/sign-in'
+  )
+})
+
+test('resolveHref maps admin tenants page to merchant settlement', () => {
+  assert.equal(
+    resolver.resolveHref({
+      linkType: 0,
+      linkPage: 'link',
+      id: 'tenants',
+      title: '商家入驻',
+    }),
+    '/zh-CN/merchant'
+  )
+  assert.equal(
+    resolver.resolveHref({
+      linkType: 0,
+      linkPage: 'tenants',
+    }),
+    '/zh-CN/merchant'
   )
 })
 

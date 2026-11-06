@@ -35,6 +35,9 @@ export function normalizeDecorationLink(raw: DecorationLinkValue): Record<string
 /** admin CompPickerLink「页面」类：linkPage=link + id=页面标识（对齐 vshop memberSetting） */
 const INTERNAL_LINK_PAGES: Record<string, string> = {
   memberSign: '/account/sign-in',
+  /** 商家入驻：admin 页面 id 为 tenants */
+  tenants: '/merchant',
+  activityList: '/account/activity-booking',
 }
 
 export function createDecorationLinkResolver(localePath: LocalePath) {

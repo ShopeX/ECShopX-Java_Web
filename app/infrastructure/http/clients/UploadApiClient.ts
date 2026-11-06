@@ -2,7 +2,7 @@
  * 图片上传客户端
  *
  * 对齐 vshop `src/utils/upload.js`：
- * 1) GET /wxapp/espier/image_upload_token
+ * 1) GET /wxapp/espier/image_upload_token（商场通用，含商家入驻证件）
  * 2) 按 driver（oss / local / qiniu / aws / cosv5）直传
  *
  * 当前 demo 为 OSS 时，禁止直接调 uploadlocal（会落到 OssUploadTokenService::uploadeImage 报错）。
@@ -63,7 +63,7 @@ export class UploadApiClient {
   }
 
   /**
-   * GET /wxapp/espier/image_upload_token
+   * GET /wxapp/espier/image_upload_token（商场会员 Bearer 由 http 插件附加）
    */
   async getUploadToken(filetype: string = 'image'): Promise<IUploadTokenResponse> {
     return this.http('/wxapp/espier/image_upload_token', {

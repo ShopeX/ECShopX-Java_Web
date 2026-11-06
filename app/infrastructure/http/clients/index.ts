@@ -48,3 +48,7 @@ export {
   MemberSignInApiClient,
   memberSignInApiClient,
 } from './MemberSignInApiClient'
+export {
+  MerchantSettlementApiClient,
+  merchantSettlementApiClient,
+} from './MerchantSettlementApiClient'
