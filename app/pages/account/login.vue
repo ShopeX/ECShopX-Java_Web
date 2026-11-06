@@ -361,7 +361,11 @@ function switchLoginMode(mode: 'phone' | 'email') {
  * 前往注册页面
  */
 function goToRegister() {
-  router.push(toLocalePath('/account/register'))
+  const redirect = getSafeRedirectPath()
+  router.push({
+    path: toLocalePath('/account/register'),
+    ...(redirect ? { query: { redirect } } : {}),
+  })
 }
 
 /**
