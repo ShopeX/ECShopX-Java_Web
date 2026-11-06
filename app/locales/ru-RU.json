@@ -633,6 +633,9 @@
   "9e569ba6.166f85": "Цена: по убыванию",
   "9e569ba6.2d1887": "Цена: по возрастанию",
   "9e569ba6.88e7de": "По умолчанию",
+  "9e569ba6.7c1e90": "Всего {count} товаров",
+  "9e569ba6.a8f3c1": "Результаты поиска «{keyword}»",
+  "9e569ba6.b2e7d4": "{count} товаров",
   "0747dfee.45eb0c": "Оформить послепродажное обслуживание",
   "0747dfee.924f67": "Тип услуги",
   "0747dfee.1e2355": "Причина",
@@ -1306,5 +1309,6 @@
   "merchantSettlement.auditResetPasswordSuccess": "Пароль обновлён",
   "merchantSettlement.auditResetPasswordFailed": "Не удалось получить пароль. Попробуйте позже",
   "merchantSettlement.auditMemoHeading": "Комментарий проверки:",
-  "merchantSettlement.auditMerchantLabel": "Продавец:"
+  "merchantSettlement.auditMerchantLabel": "Продавец:",
+  "ecx10674.materials": "Другие материалы"
 }

@@ -31,4 +31,14 @@ describe('resolveItemDescription', () => {
     const data = { intro: '   ', brief: '简介' }
     expect(resolveItemDescription(data, fallback)).toBe('简介')
   })
+
+  test('testNonStringIntroFallsBackToBrief', () => {
+    const data = { intro: { html: '<p>图文</p>' }, brief: '简介' }
+    expect(resolveItemDescription(data, fallback)).toBe('简介')
+  })
+
+  test('testNonStringIntroAndBriefUseFallback', () => {
+    const data = { intro: ['a'], brief: 123 }
+    expect(resolveItemDescription(data, fallback)).toBe(fallback)
+  })
 })

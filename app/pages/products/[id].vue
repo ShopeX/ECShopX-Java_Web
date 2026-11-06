@@ -146,6 +146,7 @@
                 variant="desktop"
                 :item-id="id"
                 :description="product.description"
+                :materials="product.materials"
                 :reviews="productReviews"
                 :reviews-total="productReviewsTotal"
                 :reviews-loading="productReviewsLoading"
@@ -257,6 +258,7 @@
           variant="mobile"
           :item-id="id"
           :description="product.description"
+          :materials="product.materials"
           :reviews="productReviews"
           :reviews-total="productReviewsTotal"
           :reviews-loading="productReviewsLoading"
@@ -317,6 +319,7 @@ import { collectApiClient } from '~/infrastructure/http/clients/CollectApiClient
 import type { IItem } from '~/types/api/item'
 import { logger } from '~/utils/log'
 import { resolveItemDescription } from '~/utils/productDescription'
+import { resolveProductMaterials } from '~/utils/productMaterials'
 import { mapPromotionTags } from '~/utils/promotionTags'
 import { getBusinessMode } from '~/composables/useTemplate'
 import { useDistributorStore } from '~/stores/distributor'
@@ -442,6 +445,7 @@ const product = computed(() => {
       title: '',
       price: 0,
       description: '',
+      materials: [],
       images: [],
       specs: [] as ISpec[],
       marketingTags: [],
@@ -476,6 +480,7 @@ const product = computed(() => {
     title: data.itemName,
     price: data.price / 100, // 转换为元
     description: resolveItemDescription(data, t('464b6330.415547')),
+    materials: resolveProductMaterials(data.other_product_materials),
     images: data.pics || [],
     specs,
     marketingTags: mapPromotionTags(data),
@@ -486,7 +491,7 @@ const product = computed(() => {
 watch(
   () => product.value.specs,
   (specs) => {
-    if (specs.length > 0 && Object.keys(selectedSpecs.value).length === 0) {
+    if (specs?.length > 0 && Object.keys(selectedSpecs.value).length === 0) {
       const initialSpecs: Record<string, number> = {}
       specs.forEach((spec) => {
         const firstValue = spec.spec_values?.[0]
@@ -782,6 +787,10 @@ const { finalPriceCents: currentFinalPriceCents, formatDisplayFromFen } = usePro
   memberPriceCents: currentMemberPriceCents,
 })
 
+/** 加购/立即购买店铺：优先路由 shopid，再取商品 distributor_id */
+const resolvePurchaseDistributorId = () =>
+  resolveDistributorId(shopId.value || (rawProductData.value as any)?.distributor_id)
+
 const addToCart = async () => {
   // 防止重复点击
   if (isAddingToCart.value || !canAddToCart.value) return
@@ -796,7 +805,7 @@ const addToCart = async () => {
         await addToCartAction({
           item_id: realItemId.value,
           num: quantity.value,
-          distributor_id: resolveDistributorId((rawProductData.value as any)?.distributor_id),
+          distributor_id: resolvePurchaseDistributorId(),
           cart_type: 'cart',
         })
         // useCart 内部已经处理了:
@@ -827,19 +836,22 @@ const buyNow = async () => {
       loadingIndicator.start()
 
       try {
+        const purchaseDistributorId = resolvePurchaseDistributorId()
         const result = await addToCartAction({
           cart_type: 'fastbuy', // 立即购买,
           num: quantity.value,
-          distributor_id: resolveDistributorId((rawProductData.value as any)?.distributor_id),
+          distributor_id: purchaseDistributorId,
           item_id: realItemId.value,
           shop_type: 'distributor',
         })
 
-        // 立即购买：加入成功后跳转到结算页面
+        // 立即购买：加入成功后跳转到结算页面（带上店铺，供 getFreightFee / 下单使用）
         if (result.success) {
-          // 使用 navigateTo 替代 router.push，更好地集成 Nuxt 路由系统
-          // navigateTo 会自动触发加载指示器，但我们已经手动启动了，所以会继续显示
-          await navigateTo(localePath({ path: '/checkout', query: { mode: 'fastbuy' } }))
+          const checkoutQuery: Record<string, string> = { mode: 'fastbuy' }
+          if (Number(purchaseDistributorId) > 0) {
+            checkoutQuery.shopid = purchaseDistributorId
+          }
+          await navigateTo(localePath({ path: '/checkout', query: checkoutQuery }))
         } else {
           // 如果失败，停止加载指示器
           loadingIndicator.finish()

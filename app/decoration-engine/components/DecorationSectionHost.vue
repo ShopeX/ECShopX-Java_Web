@@ -131,11 +131,10 @@ if (import.meta.client) {
 
 <template>
   <div
-    v-if="isEditPreview"
     ref="root"
-    :data-decoration-section="sectionId"
-    :data-section-id="sectionId"
-    class="relative w-full min-w-0"
+    :data-decoration-section="isEditPreview ? sectionId : undefined"
+    :data-section-id="isEditPreview ? sectionId : undefined"
+    :class="isEditPreview ? 'relative w-full min-w-0' : undefined"
     @pointerenter="onPointerEnter"
     @pointerleave="onPointerLeave"
     @pointerdown.capture="onSectionPointerDownCapture"
@@ -143,7 +142,4 @@ if (import.meta.client) {
   >
     <slot />
   </div>
-  <template v-else>
-    <slot />
-  </template>
 </template>
