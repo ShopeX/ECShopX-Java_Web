@@ -14,6 +14,7 @@ const protectedRoutes = [
   '/account/activity-booking', // 报名活动
   '/account/member-tasks', // 会员任务中心
   '/registration', // 活动报名详情
+  '/merchant', // 商家入驻：走商场会员登录，未登录跳转登录页并回跳 Step1
 ]
 
 // 全局中间件 - 每个路由都会执行
