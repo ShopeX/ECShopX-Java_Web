@@ -93,7 +93,7 @@ export function useOrders() {
     error.value = null
 
     // 将前端状态映射为后端接口参数
-    // 0：全部，5：待付款，6：待发货，8：部分发货，1：待收货，4：待自提，3：待评价
+    // 0：全部，5：待付款，6：待发货（含部分发货），1：待收货，4：待自提，3：待评价
     let apiStatus: string | number = 0
 
     switch (status) {
@@ -104,10 +104,9 @@ export function useOrders() {
         apiStatus = 5
         break
       case OrderStatus.PENDING_SHIPMENT:
-        apiStatus = 6
-        break
       case OrderStatus.PARTIAL_SHIPMENT:
-        apiStatus = 8
+        // 列表无独立「部分发货」Tab；与待发货共用 status=6（对齐 Api 聚合）
+        apiStatus = 6
         break
       case OrderStatus.SHIPPED:
         apiStatus = 1

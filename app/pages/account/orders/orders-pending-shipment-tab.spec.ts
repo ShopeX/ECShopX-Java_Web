@@ -16,7 +16,7 @@ const orderStatusSource = readFileSync(
 )
 
 describe('order list pending shipment tab', () => {
-  it('places pending shipment tab after pending payment and before partial shipment', () => {
+  it('places pending shipment tab after pending payment and before shipped', () => {
     expect(orderStatusSource).toContain("PENDING_SHIPMENT = 'pending_shipment'")
     expect(orderListPageSource).toContain(
       "OrderStatus.PENDING_SHIPMENT, label: t('de8076e6.d8476e')"
@@ -28,18 +28,22 @@ describe('order list pending shipment tab', () => {
     const pendingShipmentIdx = orderListPageSource.indexOf(
       "OrderStatus.PENDING_SHIPMENT, label: t('de8076e6.d8476e')"
     )
-    const partialShipmentIdx = orderListPageSource.indexOf(
-      "OrderStatus.PARTIAL_SHIPMENT, label: t('de8076e6.5296ac')"
+    const shippedIdx = orderListPageSource.indexOf(
+      "OrderStatus.SHIPPED, label: t('de8076e6.4933ca')"
     )
 
     expect(pendingPaymentIdx).toBeGreaterThan(-1)
     expect(pendingShipmentIdx).toBeGreaterThan(pendingPaymentIdx)
-    expect(partialShipmentIdx).toBeGreaterThan(pendingShipmentIdx)
+    expect(shippedIdx).toBeGreaterThan(pendingShipmentIdx)
+    expect(orderListPageSource).not.toContain('OrderStatus.PARTIAL_SHIPMENT, label:')
   })
 
-  it('queries backend status 6', () => {
+  it('queries backend status 6 including partial delivery orders', () => {
     expect(ordersComposableSource).toMatch(
-      /case OrderStatus\.PENDING_SHIPMENT:\s*apiStatus = 6/
+      /case OrderStatus\.PENDING_SHIPMENT:[\s\S]*apiStatus = 6/
+    )
+    expect(ordersComposableSource).toMatch(
+      /case OrderStatus\.PARTIAL_SHIPMENT:[\s\S]*apiStatus = 6/
     )
   })
 })
