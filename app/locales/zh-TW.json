@@ -1324,5 +1324,20 @@
   "merchantSettlement.auditResetPasswordFailed": "獲取密碼失敗，請稍後重試",
   "merchantSettlement.auditMemoHeading": "審核意見：",
   "merchantSettlement.auditMerchantLabel": "申請商戶：",
-  "ecx10674.materials": "其他產品資料"
+  "ecx10674.materials": "其他產品資料",
+  "ecx10653.tagDeposit": "定金預售",
+  "ecx10653.tagFull": "預售",
+  "ecx10653.sectionTitle": "預售商品說明",
+  "ecx10653.stepDeposit": "付定金",
+  "ecx10653.stepBalance": "付尾款",
+  "ecx10653.stepShip": "發貨",
+  "ecx10653.balancePayTime": "尾款支付時間",
+  "ecx10653.estimatedShip": "預計發貨時間",
+  "ecx10653.estimatedShipValue": "預計 {date} 發貨",
+  "ecx10653.startsAt": "{datetime} 開始預售",
+  "ecx10653.notStarted": "預售未開始",
+  "ecx10653.ended": "預售已結束",
+  "ecx10653.payDeposit": "{amount} 支付定金",
+  "ecx10653.presaleNoStock": "無貨",
+  "ecx10653.depositNonRefundableNote": "尾款週期開始前取消可退定金；進入尾款週期後及售後場景不退定金"
 }

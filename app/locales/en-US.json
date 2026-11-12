@@ -1324,5 +1324,20 @@
   "merchantSettlement.auditResetPasswordFailed": "Could not fetch password. Please try again later.",
   "merchantSettlement.auditMemoHeading": "Review comments:",
   "merchantSettlement.auditMerchantLabel": "Merchant: ",
-  "ecx10674.materials": "Other product materials"
+  "ecx10674.materials": "Other product materials",
+  "ecx10653.tagDeposit": "Deposit presale",
+  "ecx10653.tagFull": "Presale",
+  "ecx10653.sectionTitle": "Presale information",
+  "ecx10653.stepDeposit": "Deposit",
+  "ecx10653.stepBalance": "Balance",
+  "ecx10653.stepShip": "Shipping",
+  "ecx10653.balancePayTime": "Balance payment window",
+  "ecx10653.estimatedShip": "Estimated shipping",
+  "ecx10653.estimatedShipValue": "Estimated shipping {date}",
+  "ecx10653.startsAt": "Presale starts {datetime}",
+  "ecx10653.notStarted": "Presale not started",
+  "ecx10653.ended": "Presale ended",
+  "ecx10653.payDeposit": "Pay deposit {amount}",
+  "ecx10653.presaleNoStock": "Out of stock",
+  "ecx10653.depositNonRefundableNote": "Deposit refundable before the balance window; not refundable after it opens or via after-sales"
 }

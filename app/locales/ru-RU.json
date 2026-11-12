@@ -1310,5 +1310,20 @@
   "merchantSettlement.auditResetPasswordFailed": "Не удалось получить пароль. Попробуйте позже",
   "merchantSettlement.auditMemoHeading": "Комментарий проверки:",
   "merchantSettlement.auditMerchantLabel": "Продавец:",
-  "ecx10674.materials": "Другие материалы"
+  "ecx10674.materials": "Другие материалы",
+  "ecx10653.tagDeposit": "Предзаказ с депозитом",
+  "ecx10653.tagFull": "Предзаказ",
+  "ecx10653.sectionTitle": "Информация о предзаказе",
+  "ecx10653.stepDeposit": "Депозит",
+  "ecx10653.stepBalance": "Остаток",
+  "ecx10653.stepShip": "Отправка",
+  "ecx10653.balancePayTime": "Срок оплаты остатка",
+  "ecx10653.estimatedShip": "Ориентировочная дата отправки",
+  "ecx10653.estimatedShipValue": "Отправка ориентировочно {date}",
+  "ecx10653.startsAt": "Предзаказ начнётся {datetime}",
+  "ecx10653.notStarted": "Предзаказ ещё не начался",
+  "ecx10653.ended": "Предзаказ завершён",
+  "ecx10653.payDeposit": "Оплатить депозит {amount}",
+  "ecx10653.presaleNoStock": "Нет в наличии",
+  "ecx10653.depositNonRefundableNote": "Депозит возвращается при отмене до начала периода оплаты остатка; после начала периода и в случае послепродажного обслуживания депозит не возвращается"
 }

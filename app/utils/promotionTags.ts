@@ -1,3 +1,6 @@
+import { appendPresaleMarketingTags } from '~/utils/productPresaleMarketing'
+import { resolveProductPresaleView } from '~/utils/productPresale'
+
 /**
  * 营销标签映射（对齐 vshop SpGoodsItem / limited-buy / cart promotions）
  */
@@ -382,6 +385,14 @@ export function mapPromotionTags(raw: any): IMarketingTag[] {
         ),
       })
     }
+  }
+
+  if (!isBareArray) {
+    const presaleView = resolveProductPresaleView(source, 'default')
+    return appendPresaleMarketingTags(tags, {
+      isPresale: presaleView.isPresale,
+      mode: presaleView.mode,
+    })
   }
 
   return tags

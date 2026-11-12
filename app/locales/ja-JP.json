@@ -1310,5 +1310,20 @@
   "merchantSettlement.auditResetPasswordFailed": "パスワードの取得に失敗しました。しばらくしてから再試行してください",
   "merchantSettlement.auditMemoHeading": "審査コメント：",
   "merchantSettlement.auditMerchantLabel": "申請店舗：",
-  "ecx10674.materials": "その他の製品資料"
+  "ecx10674.materials": "その他の製品資料",
+  "ecx10653.tagDeposit": "頭金予約販売",
+  "ecx10653.tagFull": "予約販売",
+  "ecx10653.sectionTitle": "予約販売の説明",
+  "ecx10653.stepDeposit": "頭金支払い",
+  "ecx10653.stepBalance": "残金支払い",
+  "ecx10653.stepShip": "発送",
+  "ecx10653.balancePayTime": "残金支払い期間",
+  "ecx10653.estimatedShip": "発送予定日",
+  "ecx10653.estimatedShipValue": "{date} 発送予定",
+  "ecx10653.startsAt": "{datetime} 予約販売開始",
+  "ecx10653.notStarted": "予約販売はまだ開始していません",
+  "ecx10653.ended": "予約販売は終了しました",
+  "ecx10653.payDeposit": "{amount} 頭金を支払う",
+  "ecx10653.presaleNoStock": "在庫なし",
+  "ecx10653.depositNonRefundableNote": "残金支払い期間の開始前にキャンセルした場合は頭金を返金します。残金期間開始後およびアフターサービスでは頭金は返金されません"
 }

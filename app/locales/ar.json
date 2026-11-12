@@ -1323,5 +1323,20 @@
   "merchantSettlement.auditResetPasswordFailed": "تعذّر الحصول على كلمة المرور، حاول لاحقًا",
   "merchantSettlement.auditMemoHeading": "ملاحظات المراجعة:",
   "merchantSettlement.auditMerchantLabel": "التاجر:",
-  "ecx10674.materials": "مواد المنتج الأخرى"
+  "ecx10674.materials": "مواد المنتج الأخرى",
+  "ecx10653.tagDeposit": "حجز مسبق بعربون",
+  "ecx10653.tagFull": "حجز مسبق",
+  "ecx10653.sectionTitle": "شرح الحجز المسبق",
+  "ecx10653.stepDeposit": "دفع العربون",
+  "ecx10653.stepBalance": "دفع المتبقي",
+  "ecx10653.stepShip": "الشحن",
+  "ecx10653.balancePayTime": "فترة دفع المتبقي",
+  "ecx10653.estimatedShip": "موعد الشحن المتوقع",
+  "ecx10653.estimatedShipValue": "الشحن المتوقع في {date}",
+  "ecx10653.startsAt": "يبدأ الحجز المسبق في {datetime}",
+  "ecx10653.notStarted": "لم يبدأ الحجز المسبق بعد",
+  "ecx10653.ended": "انتهى الحجز المسبق",
+  "ecx10653.payDeposit": "دفع العربون {amount}",
+  "ecx10653.presaleNoStock": "غير متوفر",
+  "ecx10653.depositNonRefundableNote": "يُسترد العربون عند الإلغاء قبل بدء فترة دفع المتبقي؛ ولا يُسترد بعد بدء الفترة أو في سيناريوهات ما بعد البيع"
 }

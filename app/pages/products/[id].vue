@@ -161,7 +161,7 @@
         >
           <div class="flex h-fit w-full flex-col gap-8 px-4 py-6 lg:max-w-[517px] lg:px-0 lg:py-12">
           <div class="flex w-full flex-col gap-2">
-            <BCProductMarketingTags :tags="product.marketingTags" placement="inline" />
+            <BCProductMarketingTags :tags="displayMarketingTags" placement="inline" />
 
             <div class="flex w-full items-start justify-between gap-4">
               <h1
@@ -191,6 +191,8 @@
               :member-price-cents="currentMemberPriceCents"
               size="lg"
             />
+
+            <BCProductPresaleInfo :view="presaleView" />
           </div>
 
           <div class="flex w-full flex-col gap-4">
@@ -225,8 +227,17 @@
             </div>
           </div>
 
+          <p
+            v-if="presaleNotStartedHint"
+            class="hidden text-sm leading-5 text-[#6b7280] lg:block"
+            data-testid="presale-not-started-hint"
+          >
+            {{ presaleNotStartedHint }}
+          </p>
+
           <div class="hidden w-full flex-col gap-4 lg:flex">
             <button
+              v-if="!isPresaleItem"
               class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
               :disabled="isAddingToCart || !canAddToCart"
               @click="addToCart"
@@ -239,11 +250,12 @@
               {{ addToCartButtonText }}
             </button>
             <button
-              class="w-full border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="!canAddToCart"
+              class="w-full px-0 py-4 text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
+              :class="primaryPurchaseButtonClass"
+              :disabled="isAddingToCart || !canPurchase"
               @click="buyNow"
             >
-              {{ $t('464b6330.5fd2f9') }}
+              {{ purchaseButtonLabel }}
             </button>
           </div>
 
@@ -284,22 +296,37 @@
       </p>
 
       <!-- 按钮组 -->
-      <div class="flex-1 flex gap-4">
-        <button
-          class="flex flex-1 items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] active:bg-[#000] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
-          :disabled="isAddingToCart || !canAddToCart"
-          @click="addToCart"
+      <div class="flex-1 flex flex-col gap-2">
+        <p
+          v-if="presaleNotStartedHint"
+          class="text-xs leading-4 text-[#6b7280] lg:hidden"
+          data-testid="presale-not-started-hint-mobile"
         >
-          <UIcon v-if="isAddingToCart" name="i-heroicons-arrow-path" class="h-5 w-5 animate-spin" />
-          {{ addToCartButtonText }}
-        </button>
-        <button
-          class="flex-1 border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 active:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-          :disabled="!canAddToCart"
-          @click="buyNow"
-        >
-          {{ $t('464b6330.5fd2f9') }}
-        </button>
+          {{ presaleNotStartedHint }}
+        </p>
+        <div class="flex flex-1 gap-4">
+          <button
+            v-if="!isPresaleItem"
+            class="flex flex-1 items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] active:bg-[#000] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
+            :disabled="isAddingToCart || !canAddToCart"
+            @click="addToCart"
+          >
+            <UIcon
+              v-if="isAddingToCart"
+              name="i-heroicons-arrow-path"
+              class="h-5 w-5 animate-spin"
+            />
+            {{ addToCartButtonText }}
+          </button>
+          <button
+            class="flex flex-1 px-0 py-4 text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
+            :class="primaryPurchaseButtonClass"
+            :disabled="isAddingToCart || !canPurchase"
+            @click="buyNow"
+          >
+            {{ purchaseButtonLabel }}
+          </button>
+        </div>
       </div>
     </div>
     </div>
@@ -313,6 +340,7 @@ import { useRecommendationAddToCart } from '~/composables/useRecommendationAddTo
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
 import BCProductSpecSelector from '~/components/BCProductSpecSelector/BCProductSpecSelector.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import BCProductPresaleInfo from '~/components/BCProductPresaleInfo/BCProductPresaleInfo.vue'
 import BCShopHeader from '~/components/BCShopHeader/BCShopHeader.vue'
 import QuantityStepper from '~/components/BCMiniCartItem/QuantityStepper.vue'
 import { collectApiClient } from '~/infrastructure/http/clients/CollectApiClient'
@@ -321,6 +349,10 @@ import { logger } from '~/utils/log'
 import { resolveItemDescription } from '~/utils/productDescription'
 import { resolveProductMaterials } from '~/utils/productMaterials'
 import { mapPromotionTags } from '~/utils/promotionTags'
+import {
+  formatPresaleDateTime,
+  resolveProductPresaleView,
+} from '~/utils/productPresale'
 import { getBusinessMode } from '~/composables/useTemplate'
 import { useDistributorStore } from '~/stores/distributor'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
@@ -330,7 +362,7 @@ import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendation
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 // BBC 店铺上下文：有 shopid query 参数时展示店铺 Header
 const shopId = computed(() => route.query.shopid as string | undefined)
@@ -661,17 +693,95 @@ const currentStock = computed(() =>
   resolveProductStock(productSkuData.value, currentSpecIdString.value)
 )
 
+const presaleView = computed(() =>
+  resolveProductPresaleView(rawProductData.value, currentSpecIdString.value)
+)
+
+const isPresaleItem = computed(() => presaleView.value.isPresale)
+
+const displayMarketingTags = computed(() =>
+  rawProductData.value
+    ? mapPromotionTags(rawProductData.value)
+    : product.value.marketingTags
+)
+
+const presaleStock = computed(() => presaleView.value.presaleStock)
+
+const showPresaleNoStock = computed(() => {
+  if (!presaleView.value.isPresale) return false
+  if (product.value.specs.length > 0 && !allSpecsSelected.value) return false
+  if (presaleStock.value == null) return false
+  return presaleStock.value <= 0
+})
+
+const canPurchase = computed(() => {
+  if (!rawProductData.value) return false
+  if (product.value.specs.length > 0 && !allSpecsSelected.value) return false
+  if (!realItemId.value) return false
+
+  if (presaleView.value.isPresale) {
+    if (presaleView.value.payPhase !== 'active') return false
+    if (presaleStock.value == null) return false
+    return presaleStock.value > 0
+  }
+
+  return currentStock.value > 0
+})
+
+const presaleNotStartedHint = computed(() => {
+  if (!presaleView.value.isPresale || presaleView.value.payPhase !== 'not_started') {
+    return ''
+  }
+  if (!presaleView.value.payStartAt) return t('ecx10653.notStarted')
+  return t('ecx10653.startsAt', {
+    datetime: formatPresaleDateTime(presaleView.value.payStartAt, locale.value),
+  })
+})
+
+const primaryPurchaseButtonClass = computed(() => {
+  if (presaleView.value.isPresale && presaleView.value.payPhase === 'not_started') {
+    return 'border border-[#d1d5db] bg-[#e5e7eb] text-[#6b7280]'
+  }
+  if (isPresaleItem.value) {
+    return 'bg-[#0f0f10] text-white hover:bg-[#2a2a2a]'
+  }
+  return 'border border-[#0f0f10] bg-white text-[#191a1d] hover:bg-gray-50'
+})
+
+const purchaseButtonLabel = computed(() => {
+  if (presaleView.value.isPresale) {
+    if (presaleView.value.payPhase === 'not_started') {
+      return presaleView.value.payStartAt
+        ? t('ecx10653.startsAt', {
+            datetime: formatPresaleDateTime(presaleView.value.payStartAt, locale.value),
+          })
+        : t('ecx10653.notStarted')
+    }
+    if (presaleView.value.payPhase === 'ended') return t('ecx10653.ended')
+    if (showPresaleNoStock.value) return t('ecx10653.presaleNoStock')
+    if (presaleView.value.mode === 'deposit') {
+      const amount = formatDisplayFromFen(
+        presaleView.value.depositAmountCents || currentFinalPriceCents.value
+      )
+      return t('ecx10653.payDeposit', { amount })
+    }
+  }
+  return t('464b6330.5fd2f9')
+})
+
 const allSpecsSelected = computed(() =>
   product.value.specs.every((spec) => selectedSpecs.value[spec.spec_name] !== undefined)
 )
 
 const canAddToCart = computed(() => {
+  if (isPresaleItem.value) return false
   if (!rawProductData.value) return false
   if (product.value.specs.length > 0 && !allSpecsSelected.value) return false
   return Boolean(realItemId.value) && currentStock.value > 0
 })
 
 const showNoStockHint = computed(() => {
+  if (showPresaleNoStock.value) return true
   if (!rawProductData.value) return false
   if (product.value.specs.length === 0) {
     return currentStock.value <= 0
@@ -682,6 +792,9 @@ const showNoStockHint = computed(() => {
 const addToCartButtonText = computed(() => {
   if (isAddingToCart.value) {
     return t('464b6330.49ac5f')
+  }
+  if (showPresaleNoStock.value) {
+    return t('ecx10653.presaleNoStock')
   }
   if (showNoStockHint.value) {
     return t('c23b194b.noStockAvailable')
@@ -826,7 +939,7 @@ const addToCart = async () => {
 }
 
 const buyNow = async () => {
-  if (!canAddToCart.value) return
+  if (!canPurchase.value) return
 
   // 架构优化：通过 useCart composable 处理业务逻辑
   await requireAuth(
