@@ -106,6 +106,36 @@ function resolveLinkHref(link: Record<string, unknown>, localePath: LocalePath):
   }
 }
 
+/**
+ * 分享任务复制链接：当前站点域名 + 落地路径 + 任务 id + 分享人 user_id。
+ * 参数名与小程序分享归因一致（member_task_id / member_task_sharer_user_id）。
+ */
+export function buildMemberTaskShareUrl(input: {
+  origin: string
+  path: string
+  taskId: string | number
+  userId: string | number
+}): string | null {
+  const origin = input.origin.trim().replace(/\/$/, '')
+  const path = input.path.trim()
+  const taskId = String(input.taskId ?? '').trim()
+  const userId = String(input.userId ?? '').trim()
+  if (!origin || !path || path.startsWith('{') || !taskId || !userId) return null
+
+  let url: URL
+  try {
+    url = /^https?:\/\//i.test(path)
+      ? new URL(path)
+      : new URL(path.startsWith('/') ? path : `/${path}`, origin)
+  } catch {
+    return null
+  }
+
+  url.searchParams.set('member_task_id', taskId)
+  url.searchParams.set('member_task_sharer_user_id', userId)
+  return url.toString()
+}
+
 /** 有页面返回跳转地址；没有页面返回待复制原文。空配置返回 null。 */
 export function resolveMemberTaskGoAction(
   raw: unknown,

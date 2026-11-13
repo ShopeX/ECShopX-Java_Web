@@ -7,7 +7,7 @@
         {{ t('8b2de97c.c71d77') }}
       </p>
       <h2
-        class="mt-2 w-full truncate font-['Noto_Sans_SC:Medium',sans-serif] text-[16px] font-medium leading-5 text-[#191a1d]"
+        class="mt-2 w-full min-w-0 truncate font-['Noto_Sans_SC:Medium',sans-serif] font-medium leading-5 text-[16px] text-[#191a1d]"
         :title="welcomeLabel"
       >
         {{ welcomeLabel }}

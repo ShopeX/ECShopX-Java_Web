@@ -1,6 +1,8 @@
 /**
  * 会员任务中心（ECX-10435）+ 去完成分发（ECX-10430）
  * type_detail 对齐 Admin。去完成按 linkPage 映射：有页面则跳转，没有则复制。
+ * 分享类（invite_register / share_order）改为复制完整链接：
+ * 当前域名 + 落地路径 + member_task_id + member_task_sharer_user_id。
  */
 
 import { memberTaskApiClient } from '~/infrastructure/http/clients/MemberTaskApiClient'
@@ -10,7 +12,7 @@ import type {
   IMemberTaskParticipationsData,
   MemberTaskUserStatus,
 } from '~/types/memberTask'
-import { resolveMemberTaskGoAction } from '~/utils/memberTaskJump'
+import { buildMemberTaskShareUrl, resolveMemberTaskGoAction } from '~/utils/memberTaskJump'
 import { logger } from '~/utils/log'
 
 /** 与 Figma 历史弹层分页密度一致 */
@@ -51,6 +53,12 @@ function readJumpField(value: unknown): string {
  * 路径选填且未配置时，只有系统里已有落地页的任务才给默认跳转。
  * 购买类没有默认页；浏览/分享路径必填，缺配置时不猜首页。
  */
+const SHARE_TASK_TYPES = new Set(['share_order', 'invite_register'])
+
+function isShareTask(typeDetail: string) {
+  return SHARE_TASK_TYPES.has(typeDetail)
+}
+
 function emptyFallbackPath(typeDetail: string): string | null {
   switch (typeDetail) {
     case 'sign_in':
@@ -83,6 +91,7 @@ export function useMemberTasks() {
   const router = useRouter()
   const { t } = useI18n()
   const toast = useToastMessage()
+  const { userInfo } = useAuth()
 
   const tasks = ref<IMemberTaskItem[]>([])
   const loading = ref(false)
@@ -173,6 +182,22 @@ export function useMemberTasks() {
     const action = resolveMemberTaskGoAction(configured, localePath)
     if (!action) {
       toast.show(t('m10435.noJumpPage'))
+      return
+    }
+    if (isShareTask(task.type_detail)) {
+      const path = action.type === 'navigate' ? action.href : action.text
+      const origin = typeof window !== 'undefined' ? window.location.origin : ''
+      const url = buildMemberTaskShareUrl({
+        origin,
+        path,
+        taskId: task.task_id,
+        userId: userInfo.value?.user_id ?? '',
+      })
+      if (!url) {
+        toast.show(t('m10435.shareFailed'))
+        return
+      }
+      await copyConfiguredText(url)
       return
     }
     if (action.type === 'copy') {

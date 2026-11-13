@@ -1224,6 +1224,7 @@
   "m10435.close": "关闭",
   "m10435.shareCopied": "复制成功",
   "m10435.shareFailed": "复制失败，请手动分享",
+  "m10435.noJumpPage": "未配置跳转页面",
   "merchantSettlement.pageTitle": "商家入驻",
   "merchantSettlement.step1": "选择商户类型/类目",
   "merchantSettlement.step2": "填写企业信息",
@@ -1344,6 +1345,5 @@
   "merchantSettlement.auditResetPasswordFailed": "获取密码失败，请稍后重试",
   "merchantSettlement.auditMemoHeading": "审核意见：",
   "merchantSettlement.auditMerchantLabel": "申请商户：",
-  "m10435.noJumpPage": "未配置跳转页面",
   "ecx10674.materials": "其他产品资料"
 }

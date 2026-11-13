@@ -1224,6 +1224,7 @@
   "m10435.close": "Close",
   "m10435.shareCopied": "Copied successfully",
   "m10435.shareFailed": "Copy failed, please share manually",
+  "m10435.noJumpPage": "No destination page configured",
   "merchantSettlement.pageTitle": "Merchant onboarding",
   "merchantSettlement.step1": "Category & type",
   "merchantSettlement.step2": "Company information",
@@ -1344,6 +1345,5 @@
   "merchantSettlement.auditResetPasswordFailed": "Could not fetch password. Please try again later.",
   "merchantSettlement.auditMemoHeading": "Review comments:",
   "merchantSettlement.auditMerchantLabel": "Merchant: ",
-  "m10435.noJumpPage": "No destination page configured",
   "ecx10674.materials": "Other product materials"
 }
