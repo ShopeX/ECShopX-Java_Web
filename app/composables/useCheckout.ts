@@ -45,6 +45,7 @@ import {
   normalizeRecommendationItemIds,
   resolveRecommendationMainItemId,
 } from '~/utils/normalizeRecommendationItemIds'
+import { getMemberTaskShareParams } from '~/utils/memberTaskShare'
 
 interface ICheckoutCalculateParams {
   distributor_id: string
@@ -657,6 +658,13 @@ export function useCheckout() {
         const raw = form.value.invoiceContent
         params.invoice_content =
           typeof raw === 'string' ? raw : raw != null ? JSON.stringify(raw) : undefined
+      }
+
+      // 分享好友下单：落地页缓存的任务和分享人，随创建订单提交
+      const memberTaskShare = getMemberTaskShareParams()
+      if (memberTaskShare) {
+        params.member_task_id = memberTaskShare.member_task_id
+        params.member_task_sharer_user_id = memberTaskShare.member_task_sharer_user_id
       }
 
       const response = await orderApiClient.createOrder(params, {
