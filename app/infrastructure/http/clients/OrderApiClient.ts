@@ -122,6 +122,10 @@ export interface ICreateOrderRequest {
   isNostores?: number
   /** 促销类型（Apifox: default "normal"） */
   promotion?: string
+  /** 分享好友下单：会员任务 ID */
+  member_task_id?: number
+  /** 分享好友下单：分享人 user_id */
+  member_task_sharer_user_id?: number
 }
 
 /**
