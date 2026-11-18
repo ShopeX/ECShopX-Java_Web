@@ -71,6 +71,7 @@ import type { IRegionItem } from './regionData'
 import { useRegion } from '~/composables/useRegion'
 import { useAddress } from '~/composables/useAddress'
 import type { IAddressFormData } from '~/composables/useAddress'
+import { containsEmoji } from '~/utils/textValidation'
 import AddressForm from './AddressForm.vue'
 
 defineOptions({
@@ -256,6 +257,9 @@ function validateForm(): boolean {
   if (!formData.value.name.trim()) {
     errors.value.name = t('78c41987.1521d9')
     isValid = false
+  } else if (containsEmoji(formData.value.name)) {
+    errors.value.name = t('78c41987.5d1b7e')
+    isValid = false
   }
 
   if (!formData.value.phone.trim()) {
@@ -283,6 +287,9 @@ function validateForm(): boolean {
 
   if (!formData.value.detail.trim()) {
     errors.value.detail = t('78c41987.80d685')
+    isValid = false
+  } else if (containsEmoji(formData.value.detail)) {
+    errors.value.detail = t('78c41987.c4e8a1')
     isValid = false
   }
 
