@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   extractItemPresale,
+  formatPresaleDateTime,
+  formatPresaleRange,
+  formatPresaleShipDate,
+  mapPresaleMarketingTag,
+  prependPresaleMarketingTag,
   resolvePresaleStockForSku,
   resolveProductPresaleView,
 } from '~/utils/productPresale'
 
 const samplePresale = {
-  enabled: true,
   is_presale: true,
   presale_type: 'deposit',
   deposit_amount: 100,
@@ -66,6 +70,19 @@ describe('productPresale', () => {
     )
   })
 
+  it('formats ship date with year month day', () => {
+    const ms = Date.parse('2025-11-22T12:00:00+08:00')
+    expect(formatPresaleShipDate(ms, 'zh-CN')).toBe('2025/11/22')
+  })
+
+  it('formats presale datetime with year and seconds', () => {
+    const ms = Date.parse('2025-11-22T00:00:00+08:00')
+    expect(formatPresaleDateTime(ms, 'zh-CN')).toBe('2025/11/22 00:00:00')
+    expect(formatPresaleRange(ms, Date.parse('2025-11-28T23:59:59+08:00'), 'zh-CN')).toBe(
+      '2025/11/22 00:00:00 ～ 2025/11/28 23:59:59'
+    )
+  })
+
   it('does not treat presale object as active when is_presale is false', () => {
     const view = resolveProductPresaleView(
       {
@@ -76,5 +93,39 @@ describe('productPresale', () => {
       1_000
     )
     expect(view.isPresale).toBe(false)
+  })
+
+  it('maps presale marketing tag from flat calculate item fields', () => {
+    expect(
+      mapPresaleMarketingTag({ is_presale: true, presale_type: 'deposit' })?.textKey
+    ).toBe('ecx10653.tagDeposit')
+  })
+
+  it('maps presale marketing tag from presale object', () => {
+    expect(
+      mapPresaleMarketingTag({ presale: { ...samplePresale, presale_type: 'deposit' } })?.textKey
+    ).toBe('ecx10653.tagDeposit')
+    expect(
+      mapPresaleMarketingTag({ presale: { ...samplePresale, presale_type: 'full' } })?.textKey
+    ).toBe('ecx10653.tagFull')
+    expect(mapPresaleMarketingTag({ presale: { ...samplePresale, is_presale: false } })).toBeNull()
+  })
+
+  it('renders presale tag as solid (black bg, white text, no border)', () => {
+    expect(
+      mapPresaleMarketingTag({ presale: { ...samplePresale, presale_type: 'deposit' } })?.variant
+    ).toBe('solid')
+    expect(
+      mapPresaleMarketingTag({ presale: { ...samplePresale, presale_type: 'full' } })?.variant
+    ).toBe('solid')
+  })
+
+  it('prepends presale tag before promotion tags', () => {
+    const merged = prependPresaleMarketingTag(
+      [{ type: 'full_minus', text: '满减', variant: 'outline' }],
+      { presale: samplePresale }
+    )
+    expect(merged[0]?.type).toBe('presale_deposit')
+    expect(merged[1]?.type).toBe('full_minus')
   })
 })

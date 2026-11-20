@@ -61,6 +61,8 @@ export interface IOrderPaymentInfoRequest {
   pay_type: string
   return_url: string
   pay_channel: string
+  /** 预售尾款支付节点（对齐 vshop node_type: tail） */
+  node_type?: 'tail'
 }
 
 /** 查询订单支付信息 - 200 响应 data */
@@ -210,6 +212,7 @@ export class PaymentApiClient {
         pay_type: body.pay_type,
         return_url: body.return_url,
         pay_channel: body.pay_channel,
+        ...(body.node_type ? { node_type: body.node_type } : {}),
       },
       ...options,
     } as any)

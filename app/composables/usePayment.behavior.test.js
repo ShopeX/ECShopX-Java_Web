@@ -119,6 +119,13 @@ test('payment page disables keepalive so stale pay state is not restored on re-e
   assert.match(paymentPageSource, /definePageMeta\(\{[\s\S]*keepalive:\s*false,[\s\S]*\}\)/)
 })
 
+test('payment composable resets transient pay state when the order changes or the page is re-activated', () => {
+  // app.vue 的全局 NuxtPage keepalive 会缓存支付页，重新进入必须回到收银台
+  assert.match(paymentComposableSource, /function resetTransientState\(\)/)
+  assert.match(paymentComposableSource, /watch\(\[orderIdValue, paymentNodeType\][\s\S]*resetTransientState\(\)/)
+  assert.match(paymentComposableSource, /onActivated\(\(\) => \{[\s\S]*resetTransientState\(\)[\s\S]*bootstrapPayment\(\)/)
+})
+
 test('payment page does not auto-submit payment methods; checkout owns doumen_intl preflight', () => {
   assert.doesNotMatch(paymentPageSource, /hasAutoSubmittedSinglePayment/)
   assert.doesNotMatch(paymentPageSource, /tryAutoSubmitSinglePaymentMethod/)
@@ -187,7 +194,7 @@ test('payment page submits offline voucher aligned with vshop offline-transfer',
   assert.match(paymentPageSource, /hasCheck\.value/)
   assert.match(paymentPageSource, /voucher_pic:\s*voucherUrls/)
   assert.match(paymentPageSource, /bank_account_id:\s*selectedBankAccountId\.value/)
-  assert.match(paymentPageSource, /pay_fee:\s*resolveOrderPayFeeFen\(\)/)
+  assert.match(paymentPageSource, /pay_fee:\s*resolveOrderPaymentFeeFen\(orderInfo\.value\)/)
   assert.match(
     paymentPageSource,
     /if \(isBankTransferSelected\.value\) \{\s*await submitOfflineTransfer\(\)/
@@ -209,6 +216,9 @@ test('payment list passes distributor_id and supports deposit balance display', 
   assert.doesNotMatch(paymentPageSource, /eab46cc2\.depositUnsupported/)
   assert.match(paymentPageSource, /function isDepositMethod\(/)
   assert.match(paymentPageSource, /data-testid="payment-deposit-balance"/)
+  assert.match(paymentPageSource, /isDepositSelected && depositBalanceFormatted/)
+  assert.doesNotMatch(paymentPageSource, /hasDepositMethod/)
   assert.match(paymentPageSource, /eab46cc2\.depositBalance/)
   assert.match(paymentPageSource, /eab46cc2\.depositInsufficient/)
+  assert.match(paymentComposableSource, /resolveOrderPaymentFeeFen\(orderInfo\.value\)/)
 })

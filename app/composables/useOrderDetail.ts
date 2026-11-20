@@ -9,6 +9,8 @@
 import { ref, computed } from 'vue'
 import { orderApiClient } from '~/infrastructure/http/clients/OrderApiClient'
 import { OrderTransformer } from '~/infrastructure/transformers/orderTransformer'
+import { formatPresaleRange } from '~/utils/productPresale'
+import { shouldShowTailPayWindow } from '~/utils/orderPresale'
 import type { ILogisticsTrace } from '~/types/api/order'
 import type { IInvoiceFormData } from '~/components/BCInvoiceModal/types'
 
@@ -50,7 +52,7 @@ export function useOrderDetail() {
   function getOrderStatusText(status: string) {
     switch (status) {
       case 'pending_payment':
-        return t('de8076e6.9246fe')
+        return t('de8076e6.818d78')
       case 'pending_shipment':
         return t('de8076e6.d8476e')
       case 'shipped':
@@ -71,6 +73,9 @@ export function useOrderDetail() {
   }
 
   function resolveOrderDetailStatusText(detailModel: any) {
+    if (detailModel?.displayStatusBadge) {
+      return String(detailModel.displayStatusBadge)
+    }
     if (detailModel?.isOfflinePendingReview || String(detailModel?.offlinePayCheckStatus) === '0') {
       return t('eab46cc2.awaitingMerchantConfirm')
     }
@@ -80,16 +85,33 @@ export function useOrderDetail() {
     return getOrderStatusText(detailModel.status)
   }
 
+  /** 待付尾款：展示 presaleDetail.tail_window 的支付时间区间 */
+  function resolveOrderDetailStatusHint(detailModel: any) {
+    const presale = detailModel?.presale
+    // 尾款时间只在「待付尾款」阶段展示：待付定金阶段不预告
+    if (!shouldShowTailPayWindow(presale, String(detailModel?.status ?? ''))) return ''
+    const range = formatPresaleRange(presale.tailWindowStart * 1000, presale.tailWindowEnd * 1000)
+    return range ? `${t('ecx10653.balancePayTime')} ${range}` : ''
+  }
+
   async function fetchOrderDetail(orderId: string) {
     loading.value = true
     error.value = null
     try {
       const raw = await orderApiClient.getOrderDetail(orderId)
-      const orderInfo = raw?.orderInfo || raw
+      const orderInfoRaw = raw?.orderInfo || raw
+      // 预售详情：presaleDetail 可能与 orderInfo 同级（小程序 mergePresaleDetailForOrder 同源处理）
+      const presaleDetail =
+        raw?.presaleDetail ??
+        raw?.presale_detail ??
+        orderInfoRaw?.presaleDetail ??
+        orderInfoRaw?.presale_detail
+      const orderInfo = presaleDetail ? { ...orderInfoRaw, presaleDetail } : orderInfoRaw
       const detailModel = OrderTransformer.toOrderDetailModel(orderInfo)
       order.value = {
         ...detailModel,
         statusText: resolveOrderDetailStatusText(detailModel),
+        statusHint: resolveOrderDetailStatusHint(detailModel),
         shippingMethod: translateIfGeneratedKey(detailModel.shippingMethod || ''),
         invoiceInfo: translateIfGeneratedKey(detailModel.invoiceInfo || ''),
       }
@@ -161,6 +183,9 @@ export function useOrderDetail() {
     const query = new URLSearchParams({ orderId: order.value.orderId })
     if (order.value.distributorId && order.value.distributorId !== '0') {
       query.set('distributor_id', order.value.distributorId)
+    }
+    if (order.value.presalePayIsTail) {
+      query.set('node_type', 'tail')
     }
     navigateTo(`/payment?${query.toString()}`)
   }

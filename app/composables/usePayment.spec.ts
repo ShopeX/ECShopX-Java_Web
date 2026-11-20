@@ -22,6 +22,8 @@ describe('doumen_intl external redirect waiting state', () => {
     vi.mocked(paymentApiClient.getOrderPaymentInfo).mockResolvedValue({ data: { pay_url: payUrl } })
     vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({ data: { payStatus: 'pending' } })
     vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }))
+    vi.stubGlobal('useRoute', () => ({ query: {} }))
+    vi.stubGlobal('useState', <T,>(_key: string, init: () => T) => ref(init()))
     vi.stubGlobal('window', {
       open: vi.fn(),
       location: { origin: 'https://shop.example.com', assign: vi.fn() },

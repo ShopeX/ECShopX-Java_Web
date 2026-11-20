@@ -10,6 +10,8 @@ const detailSource = readFileSync(
 describe('product detail presale (ECX-10794)', () => {
   it('renders presale info block and hides add-to-cart for presale items', () => {
     expect(detailSource).toContain('BCProductPresaleInfo')
+    expect(detailSource).toContain('presaleDepositDisplayCents')
+    expect(detailSource).toContain('deposit-amount-cents')
     expect(detailSource).toContain('resolveProductPresaleView')
     expect(detailSource).toMatch(/v-if="!isPresaleItem"/)
     expect(detailSource).toContain('canPurchase')

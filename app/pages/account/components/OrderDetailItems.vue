@@ -18,10 +18,10 @@
       <div class="flex flex-[1_0_0] min-w-0 gap-[16px] lg:gap-[32px] items-start">
         <!-- 名称 + 规格 -->
         <div class="flex-[1_0_0] min-w-0 flex flex-col gap-[4px]">
-          <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
           <h3 data-testid="item-name" class="text-[14px] font-medium leading-5 text-[#101828]">
             {{ item.itemName }}
           </h3>
+          <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
           <div class="flex flex-col gap-[2px]">
             <p v-if="item.skuNo" class="text-[12px] leading-4 text-[#364153]">
               {{ t('ee3264ed.e54891') }}: {{ item.skuNo }}

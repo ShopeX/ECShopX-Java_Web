@@ -1,6 +1,7 @@
 import type { IProductListItem } from '~/types/api/item'
 import type { IProduct } from '~/components/BCProductCard/types'
 import { MoneyValueObject, DiscountValueObject } from '~/shared/value-objects'
+import { prependPresaleMarketingTag } from '~/utils/productPresale'
 import { mapPromotionTags } from '~/utils/promotionTags'
 
 type ProductLike = Partial<IProductListItem> & {
@@ -125,7 +126,7 @@ export class ProductTransformer {
       specName: undefined,
       stock: undefined,
       // 对齐 vshop：promotion_activity → marketingTags
-      marketingTags: mapPromotionTags(apiProduct),
+      marketingTags: prependPresaleMarketingTag(mapPromotionTags(apiProduct), apiProduct),
     }
   }
 

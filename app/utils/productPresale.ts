@@ -4,6 +4,7 @@ import type {
   PresaleMode,
   PresalePayPhase,
 } from '~/types/api/presale'
+import type { IMarketingTag } from '~/utils/promotionTags'
 import { findMatchedSpecItem } from '~/utils/productSku'
 import type { ProductSkuData } from '~/utils/productSku'
 
@@ -44,6 +45,47 @@ export function normalizePresaleMode(raw: unknown): PresaleMode | null {
   return null
 }
 
+const PRESALE_TAG_TYPES = new Set(['presale_deposit', 'presale_full'])
+
+/** 商品/购物车传的是 payload.presale；订单行传的是平铺的 presaleDetail */
+function resolvePresaleModeForTag(payload: unknown): PresaleMode | null {
+  const source = extractItemPresale(payload) ?? (payload as Record<string, unknown> | null)
+  if (!source || !toBool(source.is_presale)) return null
+  return normalizePresaleMode(source.presale_type)
+}
+
+/** 商详/列表营销标签：定金预售 / 全款预售（PRD §3.2，排在满减等活动标签前） */
+export function mapPresaleMarketingTag(payload: unknown): IMarketingTag | null {
+  const mode = resolvePresaleModeForTag(payload)
+  if (!mode) return null
+
+  if (mode === 'deposit') {
+    return {
+      type: 'presale_deposit',
+      textKey: 'ecx10653.tagDeposit',
+      /** 黑底白字无边框 */
+      variant: 'solid',
+    }
+  }
+
+  return {
+    type: 'presale_full',
+    textKey: 'ecx10653.tagFull',
+    /** 黑底白字无边框 */
+    variant: 'solid',
+  }
+}
+
+export function prependPresaleMarketingTag(
+  tags: IMarketingTag[],
+  payload: unknown
+): IMarketingTag[] {
+  const presaleTag = mapPresaleMarketingTag(payload)
+  if (!presaleTag) return tags
+  if (tags.some((tag) => PRESALE_TAG_TYPES.has(tag.type))) return tags
+  return [presaleTag, ...tags]
+}
+
 /** 仅读取商品上的 `presale` 对象 */
 export function extractItemPresale(payload: unknown): IItemPresaleApi | null {
   if (!payload || typeof payload !== 'object') return null
@@ -54,7 +96,7 @@ export function extractItemPresale(payload: unknown): IItemPresaleApi | null {
   return presale as IItemPresaleApi
 }
 
-/** 用户端：是否按预售商品展示（看 is_presale，不看 enabled） */
+/** 用户端：是否按预售商品展示（以 is_presale 为准） */
 export function isPresaleItemActive(presale: IItemPresaleApi | null | undefined): boolean {
   if (!presale) return false
   return toBool(presale.is_presale)
@@ -186,10 +228,12 @@ export function formatPresaleDateTime(
   if (timestampMs == null) return ''
   try {
     return new Intl.DateTimeFormat(locale, {
-      month: 'numeric',
-      day: 'numeric',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
+      second: '2-digit',
       hour12: false,
     }).format(new Date(timestampMs))
   } catch {
@@ -197,7 +241,7 @@ export function formatPresaleDateTime(
   }
 }
 
-/** 预计发货日（仅日期，用于 ship_date） */
+/** 预计发货日（年月日，用于 ship_date） */
 export function formatPresaleShipDate(
   timestampMs: number | null,
   locale: string = 'zh-CN'
@@ -205,8 +249,9 @@ export function formatPresaleShipDate(
   if (timestampMs == null) return ''
   try {
     return new Intl.DateTimeFormat(locale, {
-      month: 'long',
-      day: 'numeric',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
     }).format(new Date(timestampMs))
   } catch {
     return new Date(timestampMs).toLocaleDateString()
