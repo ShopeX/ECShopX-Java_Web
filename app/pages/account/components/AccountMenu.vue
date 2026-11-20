@@ -2,12 +2,12 @@
   <div
     class="bg-[#eef0f4] flex flex-col items-start p-[32px] relative self-stretch shrink-0 w-[256px]"
   >
-    <div class="w-full pb-6">
+    <div class="w-full min-w-0 pb-6">
       <p class="font-['Noto_Sans_SC:Regular',sans-serif] text-[12px] leading-4 text-[#191a1d]">
         {{ t('8b2de97c.c71d77') }}
       </p>
       <h2
-        class="mt-2 w-full truncate font-['Noto_Sans_SC:Medium',sans-serif] text-[16px] font-medium leading-5 text-[#191a1d]"
+        class="mt-2 w-full min-w-0 truncate font-['Noto_Sans_SC:Medium',sans-serif] font-medium leading-5 text-[16px] text-[#191a1d]"
         :title="welcomeLabel"
       >
         {{ welcomeLabel }}
