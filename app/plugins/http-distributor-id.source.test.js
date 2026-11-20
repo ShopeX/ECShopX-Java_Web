@@ -73,6 +73,14 @@ test('cart list skips auto distributor_id injection', () => {
   )
 })
 
+test('order list skips auto distributor_id injection', () => {
+  const orderClientSource = readFileSync(
+    path.resolve(process.cwd(), 'app/infrastructure/http/clients/OrderApiClient.ts'),
+    'utf8'
+  )
+  assert.match(orderClientSource, /\/wxapp\/orders[\s\S]*?skipDistributorId:\s*true/)
+})
+
 test('decoration template content skips auto distributor_id injection', () => {
   assert.match(
     decorationDslFetchSource,

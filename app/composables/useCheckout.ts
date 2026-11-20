@@ -46,6 +46,14 @@ import {
   resolveRecommendationMainItemId,
 } from '~/utils/normalizeRecommendationItemIds'
 import { getMemberTaskShareParams } from '~/utils/memberTaskShare'
+import {
+  checkoutPayableLabelKey,
+  isPresaleDepositCheckout,
+  parseCheckoutPresale,
+  resolvePresalePayableCents,
+} from '~/utils/orderPresale'
+import { prependPresaleMarketingTag } from '~/utils/productPresale'
+import type { ICheckoutPresaleView } from '~/types/api/presale'
 
 interface ICheckoutCalculateParams {
   distributor_id: string
@@ -118,6 +126,28 @@ export function useCheckout() {
 
   // 门店/自提点
   const stores = ref<IPickupStore[]>([])
+
+  const presaleCheckout = ref<ICheckoutPresaleView>(parseCheckoutPresale(null))
+  const presaleAgreed = ref(false)
+
+  /** 算价响应里的预售：仅快递、不可混推；非预售时可重置协议勾选 */
+  function applyPresaleFromCalculateResponse(
+    response: unknown,
+    options?: { resetAgreedWhenNotPresale?: boolean }
+  ) {
+    presaleCheckout.value = parseCheckoutPresale(response)
+    if (presaleCheckout.value.isPresaleCheckout) {
+      if (form.value.receiptType !== 'logistics') {
+        form.value.receiptType = 'logistics'
+      }
+      if (checkoutRecommendItems.value.length > 0) {
+        checkoutRecommendItems.value = []
+      }
+    } else if (options?.resetAgreedWhenNotPresale) {
+      presaleAgreed.value = false
+    }
+  }
+
   const selectedStore = ref<IPickupStore | null>(null)
   const storesLoading = ref(false)
 
@@ -474,6 +504,7 @@ export function useCheckout() {
       const response = await orderApiClient.calculateOrder(params as ICalculateOrderRequest, {
         skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
       })
+      applyPresaleFromCalculateResponse(response, { resetAgreedWhenNotPresale: true })
       calculateResult.value = OrderTransformer.toCalculateModel(response)
       // 每次算价后按当前勾选重算推荐主商品，避免沿用上一次结算缓存
       checkoutRecommendationMainItemIds.value = []
@@ -529,6 +560,7 @@ export function useCheckout() {
       const response = await orderApiClient.calculateOrder(params as ICalculateOrderRequest, {
         skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
       })
+      applyPresaleFromCalculateResponse(response)
 
       calculateResult.value = OrderTransformer.toCalculateModel(response)
       ensureCheckoutRecommendationMainItemIds()
@@ -574,6 +606,7 @@ export function useCheckout() {
       const response = await orderApiClient.calculateOrder(params as ICalculateOrderRequest, {
         skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
       })
+      applyPresaleFromCalculateResponse(response)
 
       calculateResult.value = OrderTransformer.toCalculateModel(response)
 
@@ -608,6 +641,14 @@ export function useCheckout() {
       return { success: false, error: t('5e601ea3.4616cf') }
     }
 
+    if (
+      presaleCheckout.value.isPresaleCheckout &&
+      presaleCheckout.value.presaleAgreedRequired &&
+      !presaleAgreed.value
+    ) {
+      return { success: false, error: t('ecx10653.checkoutAgreeRequired') }
+    }
+
     try {
       loading.value = true
       error.value = null
@@ -618,7 +659,9 @@ export function useCheckout() {
         distributor_id: resolveCheckoutDistributorId(),
         cart_type: resolveCheckoutCartType() as any,
         order_type: 'normal',
-        receipt_type: form.value.receiptType,
+        receipt_type: presaleCheckout.value.isPresaleCheckout
+          ? 'logistics'
+          : form.value.receiptType,
         pay_type: payType as any,
         not_use_coupon: form.value.notUseCoupon ? 1 : 0,
         point_use: form.value.usePoint ? form.value.pointUse : 0,
@@ -665,6 +708,10 @@ export function useCheckout() {
       if (memberTaskShare) {
         params.member_task_id = memberTaskShare.member_task_id
         params.member_task_sharer_user_id = memberTaskShare.member_task_sharer_user_id
+      }
+
+      if (presaleCheckout.value.isPresaleCheckout && presaleAgreed.value) {
+        params.presale_agreed = 1
       }
 
       const response = await orderApiClient.createOrder(params, {
@@ -728,12 +775,31 @@ export function useCheckout() {
   /**
    * 计算总计显示
    */
+  const isPresaleDepositCheckoutActive = computed(() =>
+    isPresaleDepositCheckout(presaleCheckout.value)
+  )
+
+  /** 预售结算：本次应付（底部按钮），优先 `presale_payable_fee` */
   const totalDisplay = computed(() => {
-    if (calculateResult.value) {
-      return MoneyValueObject.of(calculateResult.value.totalFee).display
+    if (!calculateResult.value) return '--'
+    const presalePayableCents = resolvePresalePayableCents(presaleCheckout.value)
+    if (presalePayableCents != null) {
+      return MoneyValueObject.of(presalePayableCents / 100).display
     }
-    return '--'
+    return MoneyValueObject.of(calculateResult.value.totalFee).display
   })
+
+  /** 价格明细「合计」：预售仍用 `total_fee`（算价模型已分转元） */
+  const checkoutSummaryTotalDisplay = computed(() => {
+    if (!calculateResult.value) return '--'
+    return MoneyValueObject.of(calculateResult.value.totalFee).display
+  })
+
+  /**
+   * 底部应付文案：与小程序一致，按预售方式 + 支付节点判断
+   * （定金 → 应付定金、尾款 → 应付尾款、全款预售 → 应付金额）
+   */
+  const checkoutTotalLabelKey = computed(() => checkoutPayableLabelKey(presaleCheckout.value))
 
   /**
    * 计算商品数量
@@ -759,6 +825,12 @@ export function useCheckout() {
   const checkoutItems = computed(() => {
     const calcItems = calculateResult.value?.items || []
     const cartItems = cartUI.value?.items || []
+    const presaleCtx = presaleCheckout.value.isPresaleCheckout
+      ? {
+        is_presale: true,
+        presale_type: presaleCheckout.value.presaleMode,
+      }
+      : null
 
     return calcItems.map((item) => {
       const cartItem = cartItems.find(
@@ -772,13 +844,21 @@ export function useCheckout() {
         cartItem.goodsId !== item.productId &&
         (!item.goodsId || item.goodsId === item.productId)
 
-      if (!needsMarketingTags && !needsGoodsId) {
+      let marketingTags = needsMarketingTags
+        ? cartItem!.marketingTags
+        : item.marketingTags
+
+      if (presaleCtx) {
+        marketingTags = prependPresaleMarketingTag(marketingTags || [], presaleCtx)
+      }
+
+      if (!needsMarketingTags && !needsGoodsId && !presaleCtx) {
         return item
       }
 
       return {
         ...item,
-        ...(needsMarketingTags ? { marketingTags: cartItem!.marketingTags } : {}),
+        ...(marketingTags?.length ? { marketingTags } : {}),
         ...(needsGoodsId ? { goodsId: cartItem!.goodsId } : {}),
       }
     })
@@ -811,6 +891,11 @@ export function useCheckout() {
     freightDisplay,
     discountDisplay,
     totalDisplay,
+    checkoutSummaryTotalDisplay,
+    checkoutTotalLabelKey,
+    presaleCheckout: readonly(presaleCheckout),
+    presaleAgreed,
+    isPresaleDepositCheckoutActive,
     itemCount,
     totalItemNum,
 

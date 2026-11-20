@@ -35,8 +35,9 @@
           :key="`mobile-visible-${action}`"
           :data-testid="getActionTestId(action)"
           type="button"
+          :disabled="isPayDisabled(action)"
           :class="[
-            'flex h-[34px] shrink-0 items-center justify-center text-[12px] leading-4 transition-colors',
+            'flex h-[34px] shrink-0 items-center justify-center text-[12px] leading-4 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
             isMobilePrimaryAction(action)
               ? 'bg-[#0f0f10] px-[16px] font-medium text-white transition-opacity hover:opacity-90'
               : 'border border-[#0f0f10] px-[17px] font-medium text-[#191a1d] hover:bg-gray-50',
@@ -116,10 +117,11 @@
         v-if="actions.includes('pay')"
         data-testid="btn-pay-now"
         type="button"
-        class="flex h-[50px] w-auto items-center justify-center bg-[#0f0f10] px-[32px] text-[12px] font-medium leading-4 text-white transition-opacity hover:opacity-90"
-        @click="emit('pay')"
+        class="flex h-[50px] w-auto items-center justify-center bg-[#0f0f10] px-[32px] text-[12px] font-medium leading-4 text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:opacity-50"
+        :disabled="isPayDisabled('pay')"
+        @click="emitAction('pay')"
       >
-        {{ t('de8076e6.747349') }}
+        {{ payLabel }}
       </button>
     </div>
   </div>
@@ -142,9 +144,19 @@ type OrderDetailAction =
 
 interface Props {
   actions: string[]
+  /** 预售尾款支付按钮文案 */
+  payIsTail?: boolean
+  /** 支付按钮完整文案（含金额），未传时按 payIsTail 回退 */
+  payLabel?: string
+  /** 支付按钮禁用（如定金预售未到尾款支付开始时间） */
+  payDisabled?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  payIsTail: false,
+  payLabel: '',
+  payDisabled: false,
+})
 
 const emit = defineEmits<{
   cancel: []
@@ -158,6 +170,12 @@ const emit = defineEmits<{
 }>()
 
 const mobileMoreOpen = ref(false)
+
+/** 待付款：立即付款；预售尾款：支付尾款；定金预售由外部传入带金额文案 */
+const payLabel = computed(() => {
+  if (props.payLabel) return props.payLabel
+  return props.payIsTail ? t('ecx10653.payTail') : t('ecx10653.payNow')
+})
 
 const normalizedActions = computed(() => props.actions as OrderDetailAction[])
 
@@ -195,10 +213,7 @@ function getMobileSecondaryActions(): OrderDetailAction[] {
   const primary = getMobilePrimaryAction()
   const actions: OrderDetailAction[] = []
   if (normalizedActions.value.includes('cancel')) actions.push('cancel')
-  if (
-    normalizedActions.value.includes('change_offline') &&
-    primary !== 'change_offline'
-  ) {
+  if (normalizedActions.value.includes('change_offline') && primary !== 'change_offline') {
     actions.push('change_offline')
   }
   if (normalizedActions.value.includes('aftersales')) actions.push('aftersales')
@@ -210,7 +225,7 @@ function getMobileSecondaryActions(): OrderDetailAction[] {
 function getActionLabel(action: OrderDetailAction): string {
   switch (action) {
     case 'pay':
-      return t('de8076e6.747349')
+      return payLabel.value
     case 'change_offline':
       return t('eab46cc2.changeOfflineVoucher')
     case 'confirm_receipt':
@@ -249,7 +264,13 @@ function getActionTestId(action: OrderDetailAction): string {
   }
 }
 
+/** 支付按钮不可点：禁用后点击事件也不会触发，这里再兜一层 */
+function isPayDisabled(action: OrderDetailAction) {
+  return action === 'pay' && props.payDisabled
+}
+
 function emitAction(action: OrderDetailAction) {
+  if (isPayDisabled(action)) return
   switch (action) {
     case 'pay':
       emit('pay')

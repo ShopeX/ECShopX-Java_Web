@@ -1,3 +1,6 @@
+import { appendPresaleMarketingTags } from '~/utils/productPresaleMarketing'
+import { resolveProductPresaleView } from '~/utils/productPresale'
+
 /**
  * 营销标签映射（对齐 vshop SpGoodsItem / limited-buy / cart promotions）
  */
@@ -36,8 +39,8 @@ export const LIMITED_BUY_I18N_KEYS = {
   limitDays: '237e57a8.4b8367',
 } as const
 
-/** 实心：拼团、秒杀；其余描边 */
-const SOLID_TAG_TYPES = new Set(['single_group', 'normal'])
+/** 实心：拼团、秒杀、预售；其余描边 */
+const SOLID_TAG_TYPES = new Set(['single_group', 'normal', 'presale_deposit', 'presale_full'])
 
 export function resolveMarketingTagVariant(type: string): MarketingTagVariant {
   return SOLID_TAG_TYPES.has(type) ? 'solid' : 'outline'
@@ -382,6 +385,14 @@ export function mapPromotionTags(raw: any): IMarketingTag[] {
         ),
       })
     }
+  }
+
+  if (!isBareArray) {
+    const presaleView = resolveProductPresaleView(source, 'default')
+    return appendPresaleMarketingTags(tags, {
+      isPresale: presaleView.isPresale,
+      mode: presaleView.mode,
+    })
   }
 
   return tags

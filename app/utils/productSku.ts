@@ -18,6 +18,8 @@ export interface ProductSpecItem {
   price?: number
   market_price?: number
   member_price?: number
+  /** 多规格预售库存 */
+  presale_stock?: number
 }
 
 /** 商品 SKU 抽屉 / 加购流程使用的详情数据结构 */

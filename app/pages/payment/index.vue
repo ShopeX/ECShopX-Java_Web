@@ -550,6 +550,7 @@
 
 <script setup lang="ts">
 import { paymentApiClient, aftersalesApiClient } from '~/infrastructure/http/clients'
+import { resolveOrderPaymentFeeFen } from '~/utils/orderPresale'
 import { resolvePaymentMethodIcon } from '~/utils/paymentMethodIcons'
 
 interface BankAccountOption {
@@ -855,17 +856,6 @@ function extractUploadedImageUrl(response: any): string {
   return ''
 }
 
-function resolveOrderPayFeeFen(): number {
-  const raw =
-    orderInfo.value?.total_fee ??
-    orderInfo.value?.total_amount ??
-    orderInfo.value?.orderInfo?.total_fee ??
-    orderInfo.value?.orderInfo?.total_amount ??
-    0
-  const amount = Number(raw)
-  return Number.isFinite(amount) ? amount : 0
-}
-
 async function uploadVoucherImage(item: VoucherFileItem) {
   if (item.uploadedUrl) return item.uploadedUrl
   item.uploading = true
@@ -963,7 +953,7 @@ async function submitOfflineTransfer() {
     const voucherPayload = {
       order_id: orderId,
       bank_account_id: selectedBankAccountId.value,
-      pay_fee: resolveOrderPayFeeFen(),
+      pay_fee: resolveOrderPaymentFeeFen(orderInfo.value),
       voucher_pic: voucherUrls,
       pay_sn: transactionReference.value.trim(),
       transfer_remark: transferNote.value.trim(),

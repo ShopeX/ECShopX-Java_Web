@@ -6,6 +6,8 @@ import {
   normalizeDeliveryStatus,
   resolveLeftRefundOnlyNum,
 } from '~/utils/orderItemDelivery'
+import { prependPresaleMarketingTag } from '~/utils/productPresale'
+import { findPresaleNode, parseOrderPresale } from '~/utils/orderPresale'
 import { mapPromotionTags, type IMarketingTag } from '~/utils/promotionTags'
 import { CouponDisplayTransformer, type ICouponModel } from './couponDisplayTransformer'
 
@@ -31,6 +33,8 @@ export interface ICheckoutItem {
   size: string
   quantity: number
   price: number
+  /** 商品划线价（元），大于售价时展示 */
+  marketPrice?: number
   subtotal: number
   subtotalDisplay: string
   activityType?: string
@@ -182,6 +186,7 @@ export class OrderTransformer {
 
   static toCheckoutItemModel(apiItem: any): ICheckoutItem {
     const price = Number(apiItem.price || 0) / 100 // 分转元
+    const marketPrice = Number(apiItem.market_price || 0) / 100
     const quantity = OrderTransformer.resolveItemQuantity(apiItem)
     const subtotal = price * quantity
     const skuFields = OrderTransformer.extractSkuFields(apiItem)
@@ -200,10 +205,11 @@ export class OrderTransformer {
       size: skuFields.size,
       quantity,
       price,
+      marketPrice,
       subtotal,
       subtotalDisplay: MoneyValueObject.of(subtotal).display,
       activityType: apiItem.activity_type ? String(apiItem.activity_type) : undefined,
-      marketingTags: mapPromotionTags(apiItem),
+      marketingTags: prependPresaleMarketingTag(mapPromotionTags(apiItem), apiItem),
       isCheckoutRecommendation: OrderTransformer.isCheckoutRecommendationApiItem(apiItem),
     }
   }
@@ -376,7 +382,11 @@ export class OrderTransformer {
       displayPrice,
       subtotal: displayPrice * quantity,
       subtotalDisplay: OrderTransformer.formatMoney(displayPrice * quantity),
-      marketingTags: mapPromotionTags(apiItem),
+      // 预售信息在订单级 presaleDetail，挂到行上供标签使用
+      marketingTags: prependPresaleMarketingTag(
+        mapPromotionTags(apiItem),
+        apiItem.presaleDetail ?? apiItem
+      ),
     }
   }
 
@@ -384,6 +394,7 @@ export class OrderTransformer {
    * 转换订单
    */
   static toOrderModel(apiOrder: any) {
+    const presale = parseOrderPresale(apiOrder)
     // 基础信息转换
     const orderId = String(apiOrder.order_id || '')
     const rawTime = apiOrder.create_time || apiOrder.order_time || ''
@@ -395,6 +406,7 @@ export class OrderTransformer {
       OrderTransformer.toOrderItemModel({
         ...item,
         order_class: apiOrder.order_class || apiOrder.orderClass || '',
+        presaleDetail: apiOrder.presaleDetail ?? apiOrder.presale_detail,
       })
     )
     const orderLeftAftersalesNum = Number(apiOrder.left_aftersales_num ?? NaN)
@@ -468,9 +480,26 @@ export class OrderTransformer {
         : ''
     const payType = String(apiOrder.pay_type || apiOrder.payType || '')
     const orderStatusMsg = String(apiOrder.order_status_msg || apiOrder.orderStatusMsg || '')
+    // 订单状态码（如 PRESALE_WAIT_DEPOSIT），供需要多语言映射时使用
+    const orderStatusDes = String(apiOrder.order_status_des || apiOrder.orderStatusDes || '')
     const isOfflinePendingReview =
       status === 'pending_payment' && offlinePayCheckStatus === '0'
     const isOfflineRejected = status === 'pending_payment' && offlinePayCheckStatus === '2'
+
+    // 预售：待付尾款阶段（order_status=NOTPAY 且 progress.current=tail）
+    const isPresaleUnpaid =
+      presale.isPresaleOrder && String(apiOrder.order_status || '') === 'NOTPAY'
+    const isPresaleTailStage = isPresaleUnpaid && presale.payNode === 'tail'
+
+    // 对齐小程序 comp-tradeitem：待付款的定金预售展示当前节点金额（应付定金 / 应付尾款）
+    const presaleCurrentNode = isPresaleUnpaid
+      ? findPresaleNode(presale, presale.payNode)
+      : null
+    const isPresalePayableAmount =
+      presale.presaleMode === 'deposit' &&
+      presaleCurrentNode != null &&
+      presaleCurrentNode.amountCents > 0
+    const payableNode = isPresalePayableAmount ? presale.payNode : ''
 
     const distributorId = String(
       apiOrder.distributor_id ??
@@ -492,6 +521,7 @@ export class OrderTransformer {
       isPartialDelivery,
       statusText: OrderTransformer.getOrderStatusText(status),
       orderStatusMsg,
+      orderStatusDes,
       payType,
       offlinePayCheckStatus,
       isOfflinePendingReview,
@@ -501,7 +531,7 @@ export class OrderTransformer {
       // 根据订单状态判断可执行的操作（部分发货对齐 vshop PAYED+PARTAIL）
       canCancel:
         !isPartialDelivery &&
-        ((status === 'pending_payment' && !isOfflinePendingReview) ||
+        ((status === 'pending_payment' && !isOfflinePendingReview && !isPresaleTailStage) ||
           ['pending_shipment', 'shipped'].includes(status)),
       canPay: status === 'pending_payment' && !isOfflinePendingReview,
       canChangeOfflineVoucher: isOfflineRejected,
@@ -513,6 +543,18 @@ export class OrderTransformer {
         hasAftersalesQuota &&
         (isPartialDelivery || ['shipped', 'completed'].includes(status)),
       canReview: status === 'pending_review',
+      presale,
+      presalePayIsTail: isPresaleTailStage,
+      /** 待付款自动取消剩余秒数（订单详情倒计时） */
+      autoCancelSeconds: Number(apiOrder.auto_cancel_seconds || 0),
+      displayStatusBadge: orderStatusMsg,
+      /** 列表/详情本次应付金额（元）：定金预售待付款为当前节点金额，否则为订单总额 */
+      payableAmount: isPresalePayableAmount ? presaleCurrentNode.amountCents / 100 : totalAmount,
+      isPresalePayableAmount,
+      payableNode,
+      displayPayableCents: isPresalePayableAmount
+        ? presaleCurrentNode.amountCents
+        : Number(apiOrder.total_fee || apiOrder.total_amount || 0),
     }
   }
 

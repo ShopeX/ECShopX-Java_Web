@@ -126,6 +126,8 @@ export interface ICreateOrderRequest {
   member_task_id?: number
   /** 分享好友下单：分享人 user_id */
   member_task_sharer_user_id?: number
+  /** 预售：已阅读规则及退款说明（对齐 vshop presale_agreed） */
+  presale_agreed?: number
 }
 
 /**
@@ -140,9 +142,14 @@ export interface ICreateOrderResponse {
   /** 支付方式 */
   pay_type: string
   /** 团队/店铺标识 */
-  team_id: string
-  /** 订单金额（单位以接口为准） */
+  team_id?: string | null
+  /** 订单总额（分）；全款预售 / 普通单为本次应付 */
   total_fee: number
+  /** 本次应付（分）；定金预售付定金 / 付尾款时与 total_fee 可能不同 */
+  pay_fee?: number
+  is_presale?: boolean
+  presale_type?: string
+  trade_info?: { order_id?: string }
 }
 
 export interface IGetOrderLogisticsParams {
@@ -236,6 +243,7 @@ export class OrderApiClient {
         order_type: 'normal',
         ...(params?.is_rate && { is_rate: params.is_rate }),
       },
+      skipDistributorId: true,
     })
   }
 
