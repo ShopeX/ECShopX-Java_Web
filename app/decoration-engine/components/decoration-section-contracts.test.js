@@ -82,10 +82,12 @@ test('ProductTabShelf keeps products in decoration product_ids order', () => {
   assert.match(source, /productOrderMap/)
   assert.match(source, /String\(product\.itemId\)/)
   assert.match(source, /tab\.productIds/)
-  assert.match(
-    source,
-    /sortProductsByTabOrder\(ProductTransformer\.toModelList\(validBatchItems\),\s*productIds\)/
-  )
+  assert.match(source, /unwrapBatchItems/)
+  assert.match(source, /mapSnapshotsToProducts/)
+  assert.match(source, /product_snapshots/)
+  assert.match(source, /fallback to snapshots/)
+  assert.match(source, /sortProductsByTabOrder\(/)
+  assert.match(source, /ProductTransformer\.toModelList\(validBatchItems\)/)
 })
 
 test('DecorationFooterSection uses single-column mobile layout and desktop spans', () => {
