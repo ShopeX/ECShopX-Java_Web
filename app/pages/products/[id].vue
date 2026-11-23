@@ -39,10 +39,10 @@
     <!-- 商品详情内容：PC 左栏滚动（图+详情），右栏购买区 sticky；推荐区在 flex 行外全宽滚动 -->
     <div v-else-if="rawProductData" class="w-full bg-white">
       <div
-        class="flex w-full flex-col items-start lg:mx-auto lg:max-w-[1680px] lg:flex-row lg:items-start lg:gap-[50px] lg:px-[120px]"
+        class="flex w-full flex-col items-start lg:mx-auto lg:max-w-[1680px] lg:flex-row lg:flex-nowrap lg:items-start lg:gap-[50px] lg:px-[120px]"
       >
-        <!-- 左栏：缩略图 + 主图 + 商品详情 -->
-        <div class="flex w-full min-w-0 flex-1 flex-col lg:flex-row">
+        <!-- 左栏：缩略图 + 主图 + 商品详情（lg:w-0 避免 w-full 与 flex-1 在横排时抢满整行） -->
+        <div class="flex w-full min-w-0 flex-1 flex-col lg:w-0 lg:flex-1 lg:flex-row">
           <!-- Left Column: Thumbnail Navigation (PC Only) -->
           <div class="hidden lg:flex shrink-0 flex-col items-center gap-4 px-8 py-0">
         <!-- Up Arrow -->
@@ -82,10 +82,10 @@
       </div>
 
           <!-- Middle Column: Main Image (+ PC 商品详情) -->
-          <div class="relative flex min-w-0 w-full flex-1 flex-col">
+          <div class="relative flex min-w-0 w-full max-w-full flex-1 flex-col">
         <!-- 当前选中的大图（带过渡动画） -->
         <div
-          class="w-full aspect-square relative overflow-hidden bg-gray-100"
+          class="w-full max-w-full aspect-square relative overflow-hidden bg-gray-100"
           @touchstart="handleTouchStart"
           @touchmove="handleTouchMove"
           @touchend="handleTouchEnd"
