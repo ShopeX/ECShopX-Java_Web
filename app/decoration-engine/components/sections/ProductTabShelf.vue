@@ -109,10 +109,18 @@ interface ProductTabShelfSettings {
   paddingBottom: 'none' | 'xxs' | 'xs' | 's' | 'm' | 'l' | 'xl'
 }
 
+interface ProductTabSnapshot {
+  item_id?: string | number
+  item_name?: string
+  pics?: string[] | string
+  price?: number | string
+}
+
 interface ProductTabItem {
   id: string
   label: string
   productIds: string[]
+  snapshots: ProductTabSnapshot[]
   size: ProductTabShelfSize
   columns: 1 | 2 | 3 | 4 | 5 | 6
   limit: number
@@ -149,6 +157,47 @@ function sortProductsByTabOrder(products: IProduct[], productIds: string[]) {
   const productOrderMap = new Map(products.map((product) => [String(product.itemId), product]))
   return productIds
     .map((itemId) => productOrderMap.get(String(itemId)))
+    .filter((product): product is IProduct => Boolean(product))
+}
+
+function unwrapBatchItems(payload: unknown): unknown[] {
+  if (Array.isArray(payload)) return payload
+  if (!payload || typeof payload !== 'object') return []
+  const record = payload as Record<string, unknown>
+  if (Array.isArray(record.list)) return record.list
+  if (Array.isArray(record.data)) return record.data
+  return []
+}
+
+function mapSnapshotsToProducts(snapshots: ProductTabSnapshot[], productIds: string[]): IProduct[] {
+  const snapshotMap = new Map(
+    snapshots
+      .filter((item) => item?.item_id != null)
+      .map((item) => [String(item.item_id), item])
+  )
+
+  return productIds
+    .map((itemId) => {
+      const snapshot = snapshotMap.get(String(itemId))
+      if (!snapshot) return null
+      const pics = Array.isArray(snapshot.pics)
+        ? snapshot.pics.filter((pic): pic is string => typeof pic === 'string' && Boolean(pic))
+        : typeof snapshot.pics === 'string' && snapshot.pics
+          ? [snapshot.pics]
+          : []
+      const price = Number(snapshot.price)
+      return {
+        itemId: String(snapshot.item_id),
+        itemName: String(snapshot.item_name || itemId),
+        img: pics[0] || '',
+        imgs: pics,
+        price: Number.isFinite(price) ? price : 0,
+        activityPrice: 0,
+        marketPrice: 0,
+        memberPrice: 0,
+        sales: 0,
+      } satisfies IProduct
+    })
     .filter((product): product is IProduct => Boolean(product))
 }
 
@@ -206,6 +255,9 @@ const tabs = computed<ProductTabItem[]>(() =>
       const rawProductIds = Array.isArray(blockSettings.product_ids)
         ? blockSettings.product_ids
         : []
+      const rawSnapshots = Array.isArray(blockSettings.product_snapshots)
+        ? (blockSettings.product_snapshots as ProductTabSnapshot[])
+        : []
       const rawLimit = Number(blockSettings.limit ?? 8)
       const rawSize =
         blockSettings.size_override === true
@@ -217,6 +269,7 @@ const tabs = computed<ProductTabItem[]>(() =>
         id: blockId,
         label: translateIfGeneratedKey(String(blockSettings.tab_label || `Tab ${index + 1}`)),
         productIds: rawProductIds.map((id) => String(id)).filter(Boolean),
+        snapshots: rawSnapshots,
         size: normalizeSize(rawSize, settings.value.size),
         columns: normalizeColumns(rawColumns),
         limit: Number.isFinite(rawLimit) ? Math.min(24, Math.max(2, rawLimit)) : 8,
@@ -290,15 +343,25 @@ async function loadProductsForTab(tab: ProductTabItem): Promise<IProduct[]> {
   const productIds = tab.productIds.slice(0, tab.limit)
   if (!productIds.length) return []
 
-  const batchItems = await itemApiClient.getItemsBatch(productIds)
-  const normalizedBatchItems = Array.isArray(batchItems)
-    ? batchItems
-    : Array.isArray(batchItems?.data)
-      ? batchItems.data
-      : []
-  const validBatchItems = ProductTransformer.validateProductList(normalizedBatchItems)
+  const snapshotProducts = mapSnapshotsToProducts(tab.snapshots, productIds)
 
-  return sortProductsByTabOrder(ProductTransformer.toModelList(validBatchItems), productIds)
+  try {
+    const batchItems = await itemApiClient.getItemsBatch(productIds)
+    const normalizedBatchItems = unwrapBatchItems(batchItems)
+    const validBatchItems = ProductTransformer.validateProductList(normalizedBatchItems)
+    const products = sortProductsByTabOrder(
+      ProductTransformer.toModelList(validBatchItems),
+      productIds
+    )
+    if (products.length) return products
+  } catch (error) {
+    if (import.meta.dev) {
+      console.warn('[ProductTabShelf] batch products failed, fallback to snapshots', error)
+    }
+  }
+
+  // 装修预览：batch 失败或为空时，用后台写入的 product_snapshots 兜底，避免中间预览空白
+  return snapshotProducts
 }
 
 const { data: productsData, pending } = await useAsyncData(
