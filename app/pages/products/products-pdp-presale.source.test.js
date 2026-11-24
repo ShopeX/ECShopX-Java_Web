@@ -13,6 +13,9 @@ describe('product detail presale (ECX-10794)', () => {
     expect(detailSource).toContain('presaleDepositDisplayCents')
     expect(detailSource).toContain('deposit-amount-cents')
     expect(detailSource).toContain('resolveProductPresaleView')
+    expect(detailSource).toContain(
+      "isPresaleItem.value ? 0 : resolveItemPriceCents('member_price')"
+    )
     expect(detailSource).toMatch(/v-if="!isPresaleItem"/)
     expect(detailSource).toContain('canPurchase')
   })
