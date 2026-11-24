@@ -891,7 +891,9 @@ const resolveItemPriceCents = (field: 'price' | 'market_price' | 'member_price')
 
 const currentSalePriceCents = computed(() => resolveItemPriceCents('price'))
 const currentMarketPriceCents = computed(() => resolveItemPriceCents('market_price'))
-const currentMemberPriceCents = computed(() => resolveItemPriceCents('member_price'))
+const currentMemberPriceCents = computed(() =>
+  isPresaleItem.value ? 0 : resolveItemPriceCents('member_price')
+)
 
 const { finalPriceCents: currentFinalPriceCents, formatDisplayFromFen } = useProductPriceDisplay({
   salePriceCents: currentSalePriceCents,

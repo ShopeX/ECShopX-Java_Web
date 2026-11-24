@@ -54,6 +54,24 @@ describe('RecommendationMatchTransformer', () => {
     ])
   })
 
+  it('drops member price for presale goods', () => {
+    const result = RecommendationMatchTransformer.toRecommendationList({
+      items: [
+        {
+          item_id: 301,
+          item_name: '预售商品',
+          price: 200,
+          member_price: 100,
+          pics: 'https://example.com/c.jpg',
+          presale: { is_presale: true, presale_type: 'full' },
+        },
+      ],
+    })
+
+    expect(result[0]?.price).toBe(2)
+    expect(result[0]?.memberPrice).toBeUndefined()
+  })
+
   it('maps unwrapped http response items to recommendation cards', () => {
     const result = RecommendationMatchTransformer.toRecommendationList({
       items: [

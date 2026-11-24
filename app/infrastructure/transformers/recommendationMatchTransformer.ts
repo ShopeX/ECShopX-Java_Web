@@ -1,6 +1,7 @@
 import type { ProductRecommendation } from '~/components/BCProductRecommendations/types'
 import { pickItemImage } from '~/utils/pickItemImage'
 import { mapPromotionTags } from '~/utils/promotionTags'
+import { extractItemPresale, isPresaleItemActive } from '~/utils/productPresale'
 
 export class RecommendationMatchTransformer {
   static toRecommendationList(response: any): ProductRecommendation[] {
@@ -10,7 +11,9 @@ export class RecommendationMatchTransformer {
     return list.map((item: any) => {
       const price = Number(item.price ?? 0) / 100
       const marketPrice = this.toYuan(item.market_price ?? item.marketPrice)
-      const memberPrice = this.toYuan(item.member_price ?? item.memberPrice)
+      const memberPrice = isPresaleItemActive(extractItemPresale(item))
+        ? undefined
+        : this.toYuan(item.member_price ?? item.memberPrice)
       const activityPrice = this.toYuan(item.activity_price ?? item.activityPrice)
 
       const matchedMainItemId = item.matched_main_item_id ?? item.matchedMainItemId

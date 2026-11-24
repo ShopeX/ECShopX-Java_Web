@@ -1,7 +1,11 @@
 import type { IProductListItem } from '~/types/api/item'
 import type { IProduct } from '~/components/BCProductCard/types'
 import { MoneyValueObject, DiscountValueObject } from '~/shared/value-objects'
-import { prependPresaleMarketingTag } from '~/utils/productPresale'
+import {
+  extractItemPresale,
+  isPresaleItemActive,
+  prependPresaleMarketingTag,
+} from '~/utils/productPresale'
 import { mapPromotionTags } from '~/utils/promotionTags'
 
 type ProductLike = Partial<IProductListItem> & {
@@ -118,7 +122,9 @@ export class ProductTransformer {
       price: normalizedProduct.price || 0,
       activityPrice: normalizedProduct.activity_price || 0,
       marketPrice: normalizedProduct.market_price || 0,
-      memberPrice: normalizedProduct.member_price || 0,
+      memberPrice: isPresaleItemActive(extractItemPresale(apiProduct))
+        ? 0
+        : normalizedProduct.member_price || 0,
       sales: normalizedProduct.sales || 0,
       // 注意：API 返回的数据中可能没有规格和库存信息
       // 这些字段在商品详情中才有，列表中为可选
