@@ -2,13 +2,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ItemApiClient } from './ItemApiClient'
 
 const httpMock = vi.fn()
+let activeHttp = httpMock
 
 vi.stubGlobal('useNuxtApp', () => ({
-  $api: httpMock,
+  $api: activeHttp,
 }))
+
+describe('ItemApiClient.getItemDetail across SSR requests', () => {
+  it('uses the current request API after another request has loaded a product', async () => {
+    const firstRequestApi = vi.fn().mockResolvedValue({ itemName: 'another tenant' })
+    const currentRequestApi = vi.fn().mockResolvedValue({ itemName: 'current tenant' })
+    const client = new ItemApiClient()
+
+    activeHttp = firstRequestApi
+    await client.getItemDetail({ id: '123' })
+    activeHttp = currentRequestApi
+
+    await expect(client.getItemDetail({ id: '123' })).resolves.toEqual({
+      itemName: 'current tenant',
+    })
+  })
+})
 
 describe('ItemApiClient.getItemList', () => {
   beforeEach(() => {
+    activeHttp = httpMock
     httpMock.mockReset()
     httpMock.mockResolvedValue({})
   })
