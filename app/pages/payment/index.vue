@@ -634,7 +634,7 @@ const transactionReference = ref('')
 const transferNote = ref('')
 const voucherFiles = ref<VoucherFileItem[]>([])
 const voucherInputRef = ref<HTMLInputElement | null>(null)
-const preferredMethodInitialized = ref(false)
+const preferredMethodInitialized = ref(route.query.payment_return === '1')
 const hasLoadedOfflineBankAccounts = ref(false)
 const submittingOffline = ref(false)
 
