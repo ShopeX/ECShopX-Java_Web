@@ -50,11 +50,15 @@ const POLL_INTERVAL_MS = 5000
 const POLL_TIMEOUT_MS = 60 * 1000
 const COUNTDOWN_DEFAULT_MS = POLL_TIMEOUT_MS
 
-function getReturnUrl(): string {
-  if (import.meta.client && typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin
-  }
-  return ''
+function getReturnUrl(orderId: string, payType: string, routePath: string): string {
+  if (typeof window === 'undefined' || !window.location?.origin) return ''
+  if (!isAlipayPayType(payType)) return window.location.origin
+
+  const returnUrl = new URL(routePath || '/payment', window.location.origin)
+  returnUrl.searchParams.set('orderId', orderId)
+  returnUrl.searchParams.set('payment_return', '1')
+  returnUrl.searchParams.set('pay_type', payType)
+  return returnUrl.toString()
 }
 
 function isImageUrl(value: string) {
@@ -282,7 +286,12 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   })
 
   const paymentMethods = ref<PaymentMethodView[]>([])
-  const selectedPayType = ref<string>('')
+  const returnedPayType = route.query.payment_return === '1' ? route.query.pay_type : undefined
+  const selectedPayType = ref<string>(
+    typeof returnedPayType === 'string' && isAlipayPayType(returnedPayType)
+      ? returnedPayType
+      : ''
+  )
   const orderInfo = ref<{
     total_fee?: string
     total_amount?: string | number
@@ -543,7 +552,7 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       const res = await paymentApiClient.getOrderPaymentInfo({
         order_id: id,
         pay_type: selectedPayType.value,
-        return_url: getReturnUrl(),
+        return_url: getReturnUrl(id, selectedPayType.value, route.path),
         pay_channel: selectedPayType.value,
       })
       const data = (res?.data ?? res ?? {}) as Record<string, any>
@@ -669,6 +678,14 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   async function bootstrapPayment() {
     await loadOrderInfo()
     await loadPaymentMethods()
+    if (route.query.payment_return === '1' && isAlipayPayType(selectedPayType.value)) {
+      const hasPaid = await checkPaymentResult()
+      if (!hasPaid) {
+        payResult.value = 'pending'
+        countdownEndAt.value = Date.now() + COUNTDOWN_DEFAULT_MS
+        startPolling()
+      }
+    }
   }
 
   onMounted(() => {
@@ -745,6 +762,7 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     selectedMethodName,
     loadPaymentMethods,
     loadOrderInfo,
+    bootstrapPayment,
     payNow,
     reopenExternalPay,
     recheckPaymentResult,
