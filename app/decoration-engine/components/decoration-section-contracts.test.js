@@ -32,6 +32,65 @@ test('Carousel autoplay never starts during server rendering', () => {
   )
 })
 
+test('ThumbHeroCarousel section follows decoration plan contract', () => {
+  const source = read('app/decoration-engine/components/sections/ThumbHeroCarousel.vue')
+  const registry = read('app/plugins/decoration-registry.ts')
+
+  assert.match(source, /thumb-hero-carousel/)
+  assert.match(source, /thumb-hero-slide/)
+  assert.match(source, /block_order/)
+  assert.match(source, /groupedRails/)
+  assert.match(source, /groupId|group_id/)
+  assert.match(source, /thumb-hero-group-label/)
+  assert.match(source, /__ungrouped__/)
+  assert.match(source, /overlay_color|overlayColor/)
+  assert.match(source, /active_color|activeColor/)
+  assert.match(source, /content_layout|contentLayout/)
+  assert.match(source, /copyLayoutClass/)
+  assert.match(source, /max-w-\[520px\]|max-w-\[560px\]/)
+  assert.doesNotMatch(source, /requestUpdateBlockSettings|onContentDragStart/)
+  assert.match(source, /enable_auto_play|autoplay/)
+  assert.match(source, /interval/)
+  assert.match(source, /DecorationBlockHost/)
+  assert.match(source, /focusBlock/)
+  assert.match(source, /resolveDecorationLink/)
+  assert.match(source, /import\.meta\.client/)
+  assert.match(source, /8cac7342\.cc2e46/)
+  assert.match(registry, /ThumbHeroCarousel/)
+  assert.match(registry, /'thumb-hero-carousel'/)
+})
+
+test('ThumbHeroCarousel autoplay never starts during server rendering', () => {
+  const source = read('app/decoration-engine/components/sections/ThumbHeroCarousel.vue')
+
+  assert.match(
+    source,
+    /const startAutoplay = \(\) => \{[\s\S]*if \(!import\.meta\.client\) \{[\s\S]*return[\s\S]*\}[\s\S]*setInterval/
+  )
+})
+
+
+test('LogoMarquee section follows decoration plan contract', () => {
+  const source = read('app/decoration-engine/components/sections/LogoMarquee.vue')
+  const registry = read('app/plugins/decoration-registry.ts')
+  const schema = read('app/decoration-engine/schema/decoration-schema.json')
+  assert.match(source, /logo-marquee/)
+  assert.match(source, /logo-item/)
+  assert.match(source, /DecorationBlockHost/)
+  assert.match(source, /enable_auto_play|autoplay/)
+  assert.match(source, /image_height|imageHeight/)
+  assert.match(source, /scroll_speed|scrollSpeed/)
+  assert.match(source, /scroll_animation|scrollAnimation/)
+  assert.match(source, /alternate|double|marqueeRows/)
+  assert.match(schema, /"logo-marquee"/)
+  assert.match(schema, /"image_height"/)
+  assert.match(schema, /"scroll_speed"/)
+  assert.match(schema, /"scroll_animation"/)
+  assert.match(schema, /"alternate"/)
+  assert.match(schema, /"double"/)
+  assert.match(registry, /LogoMarquee/)
+})
+
 test('ImageHotspot section follows decoration plan contract', () => {
   const source = read('app/decoration-engine/components/sections/ImageHotspot.vue')
 
@@ -70,9 +129,15 @@ test('ProductTabShelf section follows decoration plan contract', () => {
   assert.match(source, /focusBlock/)
   assert.match(source, /itemApiClient/)
   assert.match(source, /ProductTransformer/)
-  assert.match(source, /BCProductCard/)
+  assert.match(source, /product-lineup__hover/)
+  assert.match(source, /product-lineup-tab/)
+  assert.match(source, /header_layout|headerLayout/)
+  assert.match(source, /is-split|is-stack|is-align-center/)
+  assert.match(source, /scrollByPage/)
+  assert.match(source, /product_snapshots/)
   assert.match(registry, /ProductTabShelf/)
   assert.match(registry, /'product-tab-shelf'/)
+  assert.doesNotMatch(registry, /ProductLineup|'product-lineup'/)
 })
 
 test('ProductTabShelf keeps products in decoration product_ids order', () => {
@@ -83,9 +148,7 @@ test('ProductTabShelf keeps products in decoration product_ids order', () => {
   assert.match(source, /String\(product\.itemId\)/)
   assert.match(source, /tab\.productIds/)
   assert.match(source, /unwrapBatchItems/)
-  assert.match(source, /mapSnapshotsToProducts/)
   assert.match(source, /product_snapshots/)
-  assert.match(source, /fallback to snapshots/)
   assert.match(source, /sortProductsByTabOrder\(/)
   assert.match(source, /ProductTransformer\.toModelList\(validBatchItems\)/)
 })

@@ -1347,5 +1347,22 @@
   "merchantSettlement.auditResetPasswordFailed": "获取密码失败，请稍后重试",
   "merchantSettlement.auditMemoHeading": "审核意见：",
   "merchantSettlement.auditMerchantLabel": "申请商户：",
-  "ecx10674.materials": "其他产品资料"
+  "ecx10674.materials": "其他产品资料",
+  "0dbc43d3.e81201": "缩略图轮播",
+  "0dbc43d3.3db933": "轮播项",
+  "0dbc43d3.6bf48c": "不设置",
+  "0dbc43d3.61e45a": "权益卡片",
+  "0dbc43d3.843659": "权益项",
+  "0dbc43d3.230165": "图片滚动",
+  "0dbc43d3.c10d76": "Logo项",
+  "0dbc43d3.0f072e": "口碑展示",
+  "0dbc43d3.e409b2": "评价项",
+  "0dbc43d3.142c6b": "资讯卡片",
+  "0dbc43d3.c20a04": "资讯项",
+  "0dbc43d3.538e6a": "系列商品",
+  "e2af2108.78c59a": "请选择商品并上传图片",
+  "e2af2108.81af76": "产品系列",
+  "0dbc43d3.78964b": "Tab产品系列",
+  "1e2ff869.bdc336": "购买",
+  "1e2ff869.78f678": "请选择商品并上传生活图"
 }

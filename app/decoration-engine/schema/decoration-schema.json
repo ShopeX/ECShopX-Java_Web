@@ -288,6 +288,215 @@
         "default": "m"
       }
     },
+    "logo-marquee": {
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "subtitle": {
+        "type": "string",
+        "default": ""
+      },
+      "image_height": {
+        "type": "number",
+        "default": 80
+      },
+      "enable_auto_play": {
+        "type": "boolean",
+        "default": true
+      },
+      "scroll_animation": {
+        "type": "enum",
+        "default": "left",
+        "values": [
+          "left",
+          "right",
+          "alternate",
+          "double"
+        ]
+      },
+      "scroll_speed": {
+        "type": "number",
+        "default": 28
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "light",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "m"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "m"
+      }
+    },
+    "review-showcase": {
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "subtitle": {
+        "type": "string",
+        "default": ""
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "light",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "m"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "m"
+      }
+    },
+    "news-cards": {
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "subtitle": {
+        "type": "string",
+        "default": ""
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "light",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "m"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "m"
+      }
+    },
+    "benefit-cards": {
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "subtitle": {
+        "type": "string",
+        "default": ""
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "light",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "m"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "m"
+      }
+    },
+    "thumb-hero-carousel": {
+      "height": {
+        "type": "enum",
+        "default": "large",
+        "values": [
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      "enable_auto_play": {
+        "type": "boolean",
+        "default": true
+      },
+      "interval": {
+        "type": "number",
+        "default": 5
+      },
+      "active_color": {
+        "type": "string",
+        "default": ""
+      },
+      "groups": {
+        "type": "array",
+        "default": []
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": true
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "dark",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "none"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "none"
+      }
+    },
     "image-hotspot": {
       "pc_image": {
         "type": "string",
@@ -424,9 +633,18 @@
           "xlarge"
         ]
       },
+      "header_layout": {
+        "type": "enum",
+        "default": "stack",
+        "values": [
+          "stack",
+          "split",
+          "stack-center"
+        ]
+      },
       "alignment": {
         "type": "enum",
-        "default": "center",
+        "default": "left",
         "values": [
           "left",
           "center",
@@ -651,16 +869,6 @@
           "imageUrl"
         ]
       },
-      "link": {
-        "type": "object",
-        "default": {
-          "linkType": 0,
-          "linkUrl": "",
-          "linkPage": "",
-          "id": "",
-          "title": ""
-        }
-      },
       "introduction": {
         "type": "string",
         "default": "提供背景或介绍，吸引用户注意"
@@ -728,6 +936,167 @@
       "color_style": {
         "type": "string",
         "default": "pure"
+      }
+    },
+    "logo-item": {
+      "image": {
+        "type": "string",
+        "default": ""
+      },
+      "link": {
+        "type": "object",
+        "default": {
+          "linkType": 0,
+          "linkUrl": "",
+          "linkPage": "",
+          "id": "",
+          "title": ""
+        }
+      }
+    },
+    "review-item": {
+      "image": {
+        "type": "string",
+        "default": ""
+      },
+      "quote": {
+        "type": "string",
+        "default": ""
+      },
+      "author": {
+        "type": "string",
+        "default": ""
+      },
+      "rating": {
+        "type": "string",
+        "default": "4.9"
+      },
+      "product_name": {
+        "type": "string",
+        "default": ""
+      },
+      "link": {
+        "type": "object",
+        "default": {
+          "linkType": 0,
+          "linkUrl": "",
+          "linkPage": "",
+          "id": "",
+          "title": ""
+        }
+      }
+    },
+    "news-item": {
+      "tag": {
+        "type": "string",
+        "default": ""
+      },
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "image": {
+        "type": "string",
+        "default": ""
+      },
+      "link": {
+        "type": "object",
+        "default": {
+          "linkType": 0,
+          "linkUrl": "",
+          "linkPage": "",
+          "id": "",
+          "title": ""
+        }
+      }
+    },
+    "benefit-item": {
+      "image": {
+        "type": "string",
+        "default": ""
+      },
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "desc": {
+        "type": "string",
+        "default": ""
+      },
+      "button_text": {
+        "type": "string",
+        "default": ""
+      },
+      "link": {
+        "type": "object",
+        "default": {
+          "linkType": 0,
+          "linkUrl": "",
+          "linkPage": "",
+          "id": "",
+          "title": ""
+        }
+      }
+    },
+    "thumb-hero-slide": {
+      "group_id": {
+        "type": "string",
+        "default": ""
+      },
+      "pc_image": {
+        "type": "string",
+        "default": ""
+      },
+      "mobile_image": {
+        "type": "string",
+        "default": ""
+      },
+      "thumb_image": {
+        "type": "string",
+        "default": ""
+      },
+      "content_layout": {
+        "type": "enum",
+        "default": "left",
+        "values": ["left", "center", "right"]
+      },
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "tag": {
+        "type": "string",
+        "default": ""
+      },
+      "quote": {
+        "type": "string",
+        "default": ""
+      },
+      "button_text": {
+        "type": "string",
+        "default": ""
+      },
+      "link": {
+        "type": "object",
+        "default": {
+          "linkType": 0,
+          "linkUrl": "",
+          "linkPage": "",
+          "id": "",
+          "title": ""
+        }
+      },
+      "logo_image": {
+        "type": "string",
+        "default": ""
+      },
+      "active_caption": {
+        "type": "string",
+        "default": ""
+      },
+      "overlay_color": {
+        "type": "string",
+        "default": ""
       }
     },
     "video": {
@@ -826,14 +1195,8 @@
         "default": 0
       },
       "link": {
-        "type": "object",
-        "default": {
-          "linkType": 0,
-          "linkUrl": "",
-          "linkPage": "",
-          "id": "",
-          "title": ""
-        }
+        "type": "string",
+        "default": ""
       },
       "shape": {
         "type": "enum",

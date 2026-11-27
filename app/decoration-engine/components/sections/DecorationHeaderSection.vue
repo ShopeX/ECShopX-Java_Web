@@ -2,8 +2,8 @@
   <div class="w-full">
     <header
       ref="headerRef"
-      class="bg-[var(--section-background)] text-[var(--section-foreground)]"
-      :class="sectionClasses"
+      class="deco-reveal-soft bg-[var(--section-background)] text-[var(--section-foreground)]"
+      :class="[sectionClasses, { 'is-inview': headerRevealed }]"
       :style="sectionStyle"
       data-section-type="header"
     >
@@ -147,6 +147,13 @@ const props = defineProps<{
   isPreview?: boolean
   highlightedBlock?: DecorationHighlightedBlock | null
 }>()
+
+const headerRevealed = ref(false)
+onMounted(() => {
+  requestAnimationFrame(() => {
+    headerRevealed.value = true
+  })
+})
 const emit = defineEmits<{
   'open-category-nav': []
   'open-mini-cart': []
