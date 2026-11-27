@@ -1,7 +1,8 @@
 <template>
   <section
-    class="group relative w-full"
-    :class="sectionThemeClasses"
+    ref="rootRef"
+    class="group relative w-full deco-reveal-soft"
+    :class="[sectionThemeClasses, { 'is-inview': isRevealed }]"
     :style="sectionStyle"
     data-section-type="carousel"
   >
@@ -9,7 +10,7 @@
       <div :class="carouselInnerClasses">
         <div class="relative w-full overflow-hidden" :style="carouselViewportStyle">
           <div
-            class="flex h-full w-full transition-transform duration-500 ease-out will-change-transform"
+            class="carousel-track flex h-full w-full will-change-transform"
             :style="trackStyle"
           >
             <component
@@ -35,14 +36,16 @@
                   v-if="slide.kind === 'video' && slide.posterUrl && isPreview"
                   :src="slide.posterUrl"
                   :alt="slide.alt"
-                  class="h-full w-full object-cover object-center"
+                  class="carousel-media h-full w-full object-cover object-center"
+                  :class="isActiveSlide(slide.id) ? 'is-active' : ''"
                 />
                 <video
                   v-else-if="slide.kind === 'video' && slide.videoUrl"
                   :key="slide.id"
                   :src="slide.videoUrl"
                   :poster="slide.posterUrl || undefined"
-                  class="h-full w-full object-cover object-center"
+                  class="carousel-media h-full w-full object-cover object-center"
+                  :class="isActiveSlide(slide.id) ? 'is-active' : ''"
                   autoplay
                   muted
                   playsinline
@@ -60,7 +63,8 @@
                   <img
                     :src="slide.pcImage || slide.mobileImage"
                     :alt="slide.alt"
-                    class="h-full w-full object-cover object-center"
+                    class="carousel-media h-full w-full object-cover object-center"
+                    :class="isActiveSlide(slide.id) ? 'is-active' : ''"
                   />
                 </picture>
                 <div
@@ -180,6 +184,7 @@ import {
   type DecorationLinkValue,
 } from '~/decoration-engine/utils/resolveDecorationLink'
 import { resolveBlockSettings, resolveSectionSettings } from '~/decoration-engine/utils/resolveSettings'
+import { useDecorationReveal } from '~/decoration-engine/composables/useDecorationReveal'
 
 interface CarouselSettings {
   autoplay: boolean
@@ -213,6 +218,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const slideLinkResolver = createDecorationLinkResolver((path) => localePath(path as any))
 const generatedKeyPattern = /^[a-f0-9]{8}\.[a-f0-9]{6}$/
+const { rootRef, isRevealed } = useDecorationReveal({ threshold: 0.08 })
 
 function translateIfGeneratedKey(value: string) {
   return generatedKeyPattern.test(value) ? t(value) : value
@@ -536,6 +542,19 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.carousel-track {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.carousel-media {
+  transform: scale(1.04);
+  transition: transform 6.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.carousel-media.is-active {
+  transform: scale(1);
+}
+
 .carousel-pagination-progress {
   animation: carousel-pagination-progress var(--carousel-pagination-duration) linear forwards;
 }
@@ -546,6 +565,14 @@ onBeforeUnmount(() => {
   }
   to {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-track,
+  .carousel-media {
+    transition: none !important;
+    transform: none !important;
   }
 }
 </style>

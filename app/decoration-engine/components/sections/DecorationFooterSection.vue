@@ -1,18 +1,20 @@
 <template>
   <footer
-    class="bg-[var(--section-background)] text-[var(--section-foreground)]"
-    :class="sectionClasses"
+    ref="rootRef"
+    class="deco-reveal bg-[var(--section-background)] text-[var(--section-foreground)]"
+    :class="[sectionClasses, { 'is-inview': isRevealed }]"
     :style="sectionStyle"
     data-section-type="footer"
   >
     <div :class="sectionInnerClasses">
-      <div class="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-6">
+      <div class="deco-stagger grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-6">
         <DecorationBlockHost
-          v-for="item in footerBlocks"
+          v-for="(item, index) in footerBlocks"
           :key="item.blockId"
           :section-id="sectionId"
           :block-id="item.blockId"
-          :root-class="item.rootClass"
+          :root-class="['deco-stagger-item', item.rootClass]"
+          :root-style="{ '--deco-delay': `${Math.min(index, 6) * 70}ms` }"
         >
           <component :is="item.component" v-bind="item.props">
             <template v-if="item.kind === 'text'">
@@ -97,6 +99,7 @@ import type {
   DecorationSection,
 } from '~/decoration-engine/types/decoration'
 import { resolveBlockSettings, resolveSectionSettings } from '~/decoration-engine/utils/resolveSettings'
+import { useDecorationReveal } from '~/decoration-engine/composables/useDecorationReveal'
 
 const props = defineProps<{
   section: DecorationSection
@@ -104,6 +107,7 @@ const props = defineProps<{
   isPreview?: boolean
   highlightedBlock?: DecorationHighlightedBlock | null
 }>()
+const { rootRef, isRevealed } = useDecorationReveal()
 const { t } = useI18n()
 const generatedKeyPattern = /^[a-f0-9]{8}\.[a-f0-9]{6}$/
 
