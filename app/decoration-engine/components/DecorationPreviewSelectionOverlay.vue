@@ -300,9 +300,12 @@ const SECTION_TYPE_LABEL: Record<string, string> = {
   header: t('0dbc43d3.917f14'),
   footer: t('0dbc43d3.4eb88f'),
   carousel: t('0dbc43d3.a5987d'),
+  'thumb-hero-carousel': t('0dbc43d3.e81201'),
+  'logo-marquee': t('0dbc43d3.230165'),
   'image-hotspot': t('0dbc43d3.081a81'),
   'native-product-list': t('0dbc43d3.437974'),
   'product-shelf': t('0dbc43d3.4a02ad'),
+  'product-tab-shelf': t('0dbc43d3.81af76'),
 }
 
 const BLOCK_TRANSLATION_LABEL: Record<string, string> = {
@@ -316,6 +319,8 @@ const BLOCK_TYPE_LABEL: Record<string, string> = {
   image: t('0dbc43d3.20def7'),
   video: t('0dbc43d3.7fcf42'),
   hotspot: t('0dbc43d3.50da72'),
+  'thumb-hero-slide': t('0dbc43d3.3db933'),
+  'logo-item': t('0dbc43d3.c10d76'),
   'nav-item': t('0dbc43d3.ff36f6'),
   'footer-link': t('0dbc43d3.406baf'),
   'footer-menu': t('0dbc43d3.4ccbdc'),

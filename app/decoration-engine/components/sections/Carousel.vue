@@ -1,7 +1,8 @@
 <template>
   <section
-    class="group relative w-full"
-    :class="sectionThemeClasses"
+    ref="rootRef"
+    class="group relative w-full deco-reveal-soft"
+    :class="[sectionThemeClasses, { 'is-inview': isRevealed }]"
     :style="sectionStyle"
     data-section-type="carousel"
   >
@@ -9,7 +10,7 @@
       <div :class="carouselInnerClasses">
         <div class="relative w-full overflow-hidden" :style="carouselViewportStyle">
           <div
-            class="flex h-full w-full transition-transform duration-500 ease-out will-change-transform"
+            class="carousel-track flex h-full w-full will-change-transform"
             :style="trackStyle"
           >
             <component
@@ -19,7 +20,7 @@
               :href="resolveSlideHref(slide.link)"
               :target="resolveSlideTarget(slide.link)"
               :rel="resolveSlideRel(slide.link)"
-              class="block h-full w-full shrink-0"
+              class="block h-full w-full shrink-0 overflow-hidden"
               :class="isActiveSlide(slide.id) ? '' : 'pointer-events-none'"
               :aria-hidden="!isActiveSlide(slide.id)"
               :data-section-id="sectionId"
@@ -35,14 +36,16 @@
                   v-if="slide.kind === 'video' && slide.posterUrl && isPreview"
                   :src="slide.posterUrl"
                   :alt="slide.alt"
-                  class="h-full w-full object-cover object-center"
+                  class="carousel-media h-full w-full object-cover object-center"
+                  :class="isActiveSlide(slide.id) ? 'is-active' : ''"
                 />
                 <video
                   v-else-if="slide.kind === 'video' && slide.videoUrl"
                   :key="slide.id"
                   :src="slide.videoUrl"
                   :poster="slide.posterUrl || undefined"
-                  class="h-full w-full object-cover object-center"
+                  class="carousel-media h-full w-full object-cover object-center"
+                  :class="isActiveSlide(slide.id) ? 'is-active' : ''"
                   autoplay
                   muted
                   playsinline
@@ -60,7 +63,8 @@
                   <img
                     :src="slide.pcImage || slide.mobileImage"
                     :alt="slide.alt"
-                    class="h-full w-full object-cover object-center"
+                    class="carousel-media h-full w-full object-cover object-center"
+                    :class="isActiveSlide(slide.id) ? 'is-active' : ''"
                   />
                 </picture>
                 <div
@@ -180,6 +184,8 @@ import {
   type DecorationLinkValue,
 } from '~/decoration-engine/utils/resolveDecorationLink'
 import { resolveBlockSettings, resolveSectionSettings } from '~/decoration-engine/utils/resolveSettings'
+import { useDecorationReveal } from '~/decoration-engine/composables/useDecorationReveal'
+import { useDecorationHeaderThemeSync } from '~/decoration-engine/composables/useDecorationHeaderThemeSync'
 
 interface CarouselSettings {
   autoplay: boolean
@@ -190,6 +196,7 @@ interface CarouselSettings {
   showDots: boolean
   showArrows: boolean
   fullWidth: boolean
+  syncHeaderTheme: boolean
 }
 
 interface CarouselSlide {
@@ -201,6 +208,8 @@ interface CarouselSlide {
   posterUrl: string
   link: Record<string, unknown>
   alt: string
+  headerBackgroundColor: string
+  headerTextColor: string
 }
 
 const props = defineProps<{
@@ -213,6 +222,8 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const slideLinkResolver = createDecorationLinkResolver((path) => localePath(path as any))
 const generatedKeyPattern = /^[a-f0-9]{8}\.[a-f0-9]{6}$/
+const { rootRef, isRevealed } = useDecorationReveal({ threshold: 0.08 })
+const { claimOrUpdateHeaderTheme, releaseHeaderTheme } = useDecorationHeaderThemeSync()
 
 function translateIfGeneratedKey(value: string) {
   return generatedKeyPattern.test(value) ? t(value) : value
@@ -249,6 +260,7 @@ const settings = computed<CarouselSettings>(() => {
     showDots: raw.showDots !== false,
     showArrows: raw.enable_arrow !== false,
     fullWidth: raw.full_width === true,
+    syncHeaderTheme: raw.sync_header_theme === true,
   }
 })
 
@@ -313,6 +325,8 @@ const slides = computed<CarouselSlide[]>(() =>
         posterUrl: String(slideSettings.posterUrl || ''),
         link: normalizeDecorationLink(slideSettings.link as DecorationLinkValue),
         alt: translateIfGeneratedKey(String(slideSettings.alt || props.section.title || '')),
+        headerBackgroundColor: String(slideSettings.header_background_color || ''),
+        headerTextColor: String(slideSettings.header_text_color || ''),
       }
     })
     .filter((slide): slide is CarouselSlide => Boolean(slide))
@@ -509,6 +523,31 @@ watch(
 
 watch(isDecorationPreview, updateAdaptiveHeight)
 
+function publishActiveHeaderTheme() {
+  if (!settings.value.syncHeaderTheme) {
+    releaseHeaderTheme(props.sectionId)
+    return
+  }
+  const slide = activeSlide.value
+  claimOrUpdateHeaderTheme(props.sectionId, {
+    background: slide?.headerBackgroundColor || '',
+    foreground: slide?.headerTextColor || '',
+  })
+}
+
+watch(
+  [
+    () => settings.value.syncHeaderTheme,
+    () => activeSlide.value?.id,
+    () => activeSlide.value?.headerBackgroundColor,
+    () => activeSlide.value?.headerTextColor,
+  ],
+  () => {
+    publishActiveHeaderTheme()
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   updateAdaptiveHeight()
   window.addEventListener('resize', updateAdaptiveHeight)
@@ -527,6 +566,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   stopAutoplay()
+  releaseHeaderTheme(props.sectionId)
   if (import.meta.client) {
     window.removeEventListener('resize', updateAdaptiveHeight)
   }
@@ -536,6 +576,19 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.carousel-track {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.carousel-media {
+  transform: scale(1);
+  transition: transform 6.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.carousel-media.is-active {
+  transform: scale(1.04);
+}
+
 .carousel-pagination-progress {
   animation: carousel-pagination-progress var(--carousel-pagination-duration) linear forwards;
 }
@@ -546,6 +599,14 @@ onBeforeUnmount(() => {
   }
   to {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-track,
+  .carousel-media {
+    transition: none !important;
+    transform: none !important;
   }
 }
 </style>
