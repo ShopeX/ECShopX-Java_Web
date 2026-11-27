@@ -1,5 +1,8 @@
 import type { Component } from 'vue'
+import '~/decoration-engine/styles/decoration-motion.css'
 import Carousel from '~/decoration-engine/components/sections/Carousel.vue'
+import ThumbHeroCarousel from '~/decoration-engine/components/sections/ThumbHeroCarousel.vue'
+import LogoMarquee from '~/decoration-engine/components/sections/LogoMarquee.vue'
 import AnnouncementBar from '~/decoration-engine/components/sections/AnnouncementBar.vue'
 import DecorationFooterSection from '~/decoration-engine/components/sections/DecorationFooterSection.vue'
 import DecorationHeaderSection from '~/decoration-engine/components/sections/DecorationHeaderSection.vue'
@@ -15,6 +18,8 @@ export const decorationRegistry: DecorationRegistry = {
   footer: DecorationFooterSection,
   carousel: Carousel,
   'main-carousel': Carousel,
+  'thumb-hero-carousel': ThumbHeroCarousel,
+  'logo-marquee': LogoMarquee,
   'image-hotspot': ImageHotspot,
   'product-shelf': ProductShelf,
   'product-tab-shelf': ProductTabShelf,

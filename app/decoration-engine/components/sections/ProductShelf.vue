@@ -1,6 +1,8 @@
 <template>
   <section
-    class="mx-auto w-full max-w-[1440px] px-6 py-14 md:px-12"
+    ref="rootRef"
+    class="deco-reveal mx-auto w-full max-w-[1440px] px-6 py-14 md:px-12"
+    :class="{ 'is-inview': isRevealed }"
     data-section-type="product-shelf"
     @click.capture="handlePreviewCapture"
   >
@@ -15,14 +17,19 @@
       {{ placeholderText }}
     </div>
 
-    <div v-else-if="products.length" class="grid gap-6" :class="gridClass">
-      <BCProductCard
-        v-for="product in products"
+    <div v-else-if="products.length" class="deco-stagger grid gap-6" :class="gridClass">
+      <div
+        v-for="(product, index) in products"
         :key="product.itemId"
-        :product="product"
-        :show-price="settings.showPrice"
-        :show-add-cart="settings.showAddCart"
-      />
+        class="deco-stagger-item"
+        :style="{ '--deco-delay': `${Math.min(index, 7) * 50}ms` }"
+      >
+        <BCProductCard
+          :product="product"
+          :show-price="settings.showPrice"
+          :show-add-cart="settings.showAddCart"
+        />
+      </div>
     </div>
 
     <div
@@ -45,6 +52,7 @@ import { itemApiClient } from '~/infrastructure/http/clients/ItemApiClient'
 import { ProductTransformer } from '~/infrastructure/transformers/productTransformer'
 import { getApiCountryCodeByLocale } from '~/shared/localeConfig'
 import { resolveSectionSettings } from '~/decoration-engine/utils/resolveSettings'
+import { useDecorationReveal } from '~/decoration-engine/composables/useDecorationReveal'
 
 interface ProductShelfSettings {
   title: string
@@ -68,6 +76,7 @@ const emit = defineEmits<{
 }>()
 
 const { locale, t } = useI18n()
+const { rootRef, isRevealed } = useDecorationReveal()
 const countryCode = computed(() => getApiCountryCodeByLocale(locale.value))
 
 const settings = computed<ProductShelfSettings>(() => {
