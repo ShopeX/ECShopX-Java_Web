@@ -185,6 +185,7 @@ import {
 } from '~/decoration-engine/utils/resolveDecorationLink'
 import { resolveBlockSettings, resolveSectionSettings } from '~/decoration-engine/utils/resolveSettings'
 import { useDecorationReveal } from '~/decoration-engine/composables/useDecorationReveal'
+import { useDecorationHeaderThemeSync } from '~/decoration-engine/composables/useDecorationHeaderThemeSync'
 
 interface CarouselSettings {
   autoplay: boolean
@@ -195,6 +196,7 @@ interface CarouselSettings {
   showDots: boolean
   showArrows: boolean
   fullWidth: boolean
+  syncHeaderTheme: boolean
 }
 
 interface CarouselSlide {
@@ -206,6 +208,8 @@ interface CarouselSlide {
   posterUrl: string
   link: Record<string, unknown>
   alt: string
+  headerBackgroundColor: string
+  headerTextColor: string
 }
 
 const props = defineProps<{
@@ -219,6 +223,7 @@ const localePath = useLocalePath()
 const slideLinkResolver = createDecorationLinkResolver((path) => localePath(path as any))
 const generatedKeyPattern = /^[a-f0-9]{8}\.[a-f0-9]{6}$/
 const { rootRef, isRevealed } = useDecorationReveal({ threshold: 0.08 })
+const { claimOrUpdateHeaderTheme, releaseHeaderTheme } = useDecorationHeaderThemeSync()
 
 function translateIfGeneratedKey(value: string) {
   return generatedKeyPattern.test(value) ? t(value) : value
@@ -255,6 +260,7 @@ const settings = computed<CarouselSettings>(() => {
     showDots: raw.showDots !== false,
     showArrows: raw.enable_arrow !== false,
     fullWidth: raw.full_width === true,
+    syncHeaderTheme: raw.sync_header_theme === true,
   }
 })
 
@@ -319,6 +325,8 @@ const slides = computed<CarouselSlide[]>(() =>
         posterUrl: String(slideSettings.posterUrl || ''),
         link: normalizeDecorationLink(slideSettings.link as DecorationLinkValue),
         alt: translateIfGeneratedKey(String(slideSettings.alt || props.section.title || '')),
+        headerBackgroundColor: String(slideSettings.header_background_color || ''),
+        headerTextColor: String(slideSettings.header_text_color || ''),
       }
     })
     .filter((slide): slide is CarouselSlide => Boolean(slide))
@@ -515,6 +523,31 @@ watch(
 
 watch(isDecorationPreview, updateAdaptiveHeight)
 
+function publishActiveHeaderTheme() {
+  if (!settings.value.syncHeaderTheme) {
+    releaseHeaderTheme(props.sectionId)
+    return
+  }
+  const slide = activeSlide.value
+  claimOrUpdateHeaderTheme(props.sectionId, {
+    background: slide?.headerBackgroundColor || '',
+    foreground: slide?.headerTextColor || '',
+  })
+}
+
+watch(
+  [
+    () => settings.value.syncHeaderTheme,
+    () => activeSlide.value?.id,
+    () => activeSlide.value?.headerBackgroundColor,
+    () => activeSlide.value?.headerTextColor,
+  ],
+  () => {
+    publishActiveHeaderTheme()
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   updateAdaptiveHeight()
   window.addEventListener('resize', updateAdaptiveHeight)
@@ -533,6 +566,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   stopAutoplay()
+  releaseHeaderTheme(props.sectionId)
   if (import.meta.client) {
     window.removeEventListener('resize', updateAdaptiveHeight)
   }

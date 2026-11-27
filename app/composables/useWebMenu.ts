@@ -84,25 +84,26 @@ export function isExternalWebMenuLink(link: string): boolean {
 /**
  * 按菜单 id 拉取 Web 端导航树。
  * 后端：`GET …/wxapp/web/menus/id/{id}` → `{ data: { id, name, key, items } }`
+ * menuId 可为 ref/computed，预览切换菜单时会重新请求。
  */
 export function useWebMenu(menuId: unknown) {
   const nuxtApp = useNuxtApp()
-  const normalizedMenu = normalizeSelectedWebMenu(menuId)
-  const normalizedMenuId = String(normalizedMenu?.id || '').trim()
-  const normalizedMenuKey = String(normalizedMenu?.key || '').trim()
-  const requestValue = normalizedMenuId || normalizedMenuKey
+  const requestValue = computed(() => resolveWebMenuRequestValue(toValue(menuId)))
+  const normalizedMenu = computed(() => normalizeSelectedWebMenu(toValue(menuId)))
 
   return useAsyncData(
-    `web-menu-${requestValue}`,
+    () => `web-menu-${requestValue.value || 'empty'}`,
     () => {
-      if (!requestValue) {
+      const value = requestValue.value
+      if (!value) {
         return null
       }
 
+      const id = String(normalizedMenu.value?.id || '').trim()
       return nuxtApp.$api(
-        normalizedMenuId
-          ? `/wxapp/web/menus/id/${encodeURIComponent(normalizedMenuId)}`
-          : `/web/menus/${encodeURIComponent(normalizedMenuKey)}`,
+        id
+          ? `/wxapp/web/menus/id/${encodeURIComponent(id)}`
+          : `/web/menus/${encodeURIComponent(value)}`,
         {
           method: 'GET',
         }
@@ -111,6 +112,7 @@ export function useWebMenu(menuId: unknown) {
     {
       server: true,
       lazy: false,
+      watch: [requestValue],
       default: () => null,
     }
   )
