@@ -208,6 +208,7 @@ interface CarouselSlide {
   posterUrl: string
   link: Record<string, unknown>
   alt: string
+  headerBackgroundColor: string
   headerTextColor: string
 }
 
@@ -324,6 +325,7 @@ const slides = computed<CarouselSlide[]>(() =>
         posterUrl: String(slideSettings.posterUrl || ''),
         link: normalizeDecorationLink(slideSettings.link as DecorationLinkValue),
         alt: translateIfGeneratedKey(String(slideSettings.alt || props.section.title || '')),
+        headerBackgroundColor: String(slideSettings.header_background_color || ''),
         headerTextColor: String(slideSettings.header_text_color || ''),
       }
     })
@@ -528,6 +530,7 @@ function publishActiveHeaderTheme() {
   }
   const slide = activeSlide.value
   claimOrUpdateHeaderTheme(props.sectionId, {
+    background: slide?.headerBackgroundColor || '',
     foreground: slide?.headerTextColor || '',
   })
 }
@@ -536,6 +539,7 @@ watch(
   [
     () => settings.value.syncHeaderTheme,
     () => activeSlide.value?.id,
+    () => activeSlide.value?.headerBackgroundColor,
     () => activeSlide.value?.headerTextColor,
   ],
   () => {

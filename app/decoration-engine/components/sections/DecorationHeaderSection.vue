@@ -382,7 +382,7 @@ const headerColors = computed(() => {
   const baseBackground = normalizeCssColor(settings.value.background_color, scheme.background)
   const baseForeground = normalizeCssColor(settings.value.text_color, scheme.foreground)
   const override = useSyncedCarouselTheme.value ? headerThemeOverride.value : null
-  const background = baseBackground
+  const background = normalizeCssColor(override?.background, baseBackground)
   const foreground = normalizeCssColor(override?.foreground, baseForeground)
   return { background, foreground, isDark: isDarkCssColor(background) }
 })
