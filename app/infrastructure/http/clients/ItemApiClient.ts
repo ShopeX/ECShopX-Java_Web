@@ -28,21 +28,11 @@ import { rateApiClient } from './RateApiClient'
  * ```
  */
 export class ItemApiClient {
-  private $api: any
-
-  constructor () {
-    // 不在构造函数中初始化，延迟到第一次使用时
-  }
-
   /**
-   * 获取 HTTP 实例（延迟初始化，SSR 安全）
+   * 每次从当前 Nuxt 请求获取 HTTP 实例，避免 SSR 单例复用上一次请求的上下文。
    */
   private get http() {
-    if (!this.$api) {
-      const nuxtApp = useNuxtApp()
-      this.$api = nuxtApp.$api
-    }
-    return this.$api
+    return useNuxtApp().$api
   }
 
   /**

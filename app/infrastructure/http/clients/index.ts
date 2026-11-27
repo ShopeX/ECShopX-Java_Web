@@ -56,3 +56,7 @@ export {
   MerchantSettlementApiClient,
   merchantSettlementApiClient,
 } from './MerchantSettlementApiClient'
+export {
+  SearchHotwordApiClient,
+  searchHotwordApiClient,
+} from './SearchHotwordApiClient'
