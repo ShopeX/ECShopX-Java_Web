@@ -951,10 +951,6 @@
         "type": "string",
         "default": "pure"
       },
-      "header_background_color": {
-        "type": "string",
-        "default": ""
-      },
       "header_text_color": {
         "type": "string",
         "default": ""
@@ -1201,10 +1197,6 @@
       "color_style": {
         "type": "string",
         "default": "pure"
-      },
-      "header_background_color": {
-        "type": "string",
-        "default": ""
       },
       "header_text_color": {
         "type": "string",

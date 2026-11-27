@@ -30,13 +30,14 @@ test('Carousel can sync active slide colors to header theme', () => {
   const header = read('app/decoration-engine/components/sections/DecorationHeaderSection.vue')
 
   assert.match(source, /syncHeaderTheme|sync_header_theme/)
-  assert.match(source, /headerBackgroundColor|header_background_color/)
+  assert.match(source, /headerTextColor|header_text_color/)
+  assert.doesNotMatch(source, /headerBackgroundColor|header_background_color/)
   assert.match(source, /claimOrUpdateHeaderTheme|publishActiveHeaderTheme/)
   assert.match(themeSync, /claimOrUpdateHeaderTheme/)
   assert.match(header, /headerThemeOverride/)
   assert.match(header, /useSyncedCarouselTheme|HEADER_THEME_SYNC_SCROLL_LIMIT/)
   assert.match(schema, /"sync_header_theme"/)
-  assert.match(schema, /"header_background_color"/)
+  assert.doesNotMatch(schema, /"header_background_color"/)
   assert.match(schema, /"header_text_color"/)
 })
 

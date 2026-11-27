@@ -1,13 +1,11 @@
 import { computed, ref } from 'vue'
 
 export type DecorationHeaderThemeOverride = {
-  background?: string
   foreground?: string
 }
 
 type ThemeOwnerState = {
   ownerId: string
-  background: string
   foreground: string
 }
 
@@ -18,7 +16,7 @@ function normalizeColor(value: unknown) {
 }
 
 /**
- * 页面级 Header 主题联动：同一时间只允许一个挂件占用。
+ * 页面级 Header 文字色联动：同一时间只允许一个挂件占用。
  * 后到的非占用者发布会被忽略；占用者可更新/释放。
  */
 export function useDecorationHeaderThemeSync() {
@@ -26,7 +24,6 @@ export function useDecorationHeaderThemeSync() {
     const current = themeOwner.value
     if (!current) return null
     return {
-      background: current.background || undefined,
       foreground: current.foreground || undefined,
     }
   })
@@ -51,7 +48,6 @@ export function useDecorationHeaderThemeSync() {
 
     themeOwner.value = {
       ownerId: id,
-      background: normalizeColor(theme.background),
       foreground: normalizeColor(theme.foreground),
     }
     return true
