@@ -20,7 +20,7 @@
               :href="resolveSlideHref(slide.link)"
               :target="resolveSlideTarget(slide.link)"
               :rel="resolveSlideRel(slide.link)"
-              class="block h-full w-full shrink-0"
+              class="block h-full w-full shrink-0 overflow-hidden"
               :class="isActiveSlide(slide.id) ? '' : 'pointer-events-none'"
               :aria-hidden="!isActiveSlide(slide.id)"
               :data-section-id="sectionId"
@@ -581,12 +581,12 @@ onBeforeUnmount(() => {
 }
 
 .carousel-media {
-  transform: scale(1.04);
+  transform: scale(1);
   transition: transform 6.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .carousel-media.is-active {
-  transform: scale(1);
+  transform: scale(1.04);
 }
 
 .carousel-pagination-progress {
