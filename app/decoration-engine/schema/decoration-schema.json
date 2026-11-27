@@ -14,8 +14,17 @@
         "default": false
       },
       "sticky_header_type": {
+        "type": "enum",
+        "default": "none",
+        "values": ["none", "always"]
+      },
+      "background_color": {
         "type": "string",
-        "default": "none"
+        "default": "#ffffff"
+      },
+      "text_color": {
+        "type": "string",
+        "default": "#191A1D"
       },
       "padding_top": {
         "type": "string",
@@ -26,8 +35,9 @@
         "default": "pure"
       },
       "menu_type_desktop": {
-        "type": "string",
-        "default": "dropdown"
+        "type": "enum",
+        "default": "drawer",
+        "values": ["drawer", "dropdown", "mega"]
       },
       "show_line_separator": {
         "type": "boolean",
@@ -264,6 +274,10 @@
         "default": 5
       },
       "show_text_below": {
+        "type": "boolean",
+        "default": false
+      },
+      "sync_header_theme": {
         "type": "boolean",
         "default": false
       },
@@ -936,6 +950,14 @@
       "color_style": {
         "type": "string",
         "default": "pure"
+      },
+      "header_background_color": {
+        "type": "string",
+        "default": ""
+      },
+      "header_text_color": {
+        "type": "string",
+        "default": ""
       }
     },
     "logo-item": {
@@ -1179,6 +1201,14 @@
       "color_style": {
         "type": "string",
         "default": "pure"
+      },
+      "header_background_color": {
+        "type": "string",
+        "default": ""
+      },
+      "header_text_color": {
+        "type": "string",
+        "default": ""
       }
     },
     "hotspot": {
