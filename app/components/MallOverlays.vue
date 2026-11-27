@@ -4,9 +4,9 @@
       <template #content>
         <BCSearchDrawer
           v-model="showSearchDrawer"
-          :hot-keywords="hotKeywords"
           @close="showSearchDrawer = false"
           @search="handleSearch"
+          @navigate="handleHotwordNavigate"
         />
       </template>
     </USlideover>
@@ -117,15 +117,6 @@ const isDesignMode = computed(() => isDecorationPreviewActiveOnRoute(route))
 const isAiAssistantFeatureEnabled = computed(() =>
   isAiAssistantEnabled((runtimeConfig.public as AiAssistantPublicConfig).aiAssistant)
 )
-const hotKeywords = computed(() => [
-  t('de7d1d34.6e4493'),
-  t('de7d1d34.9f351b'),
-  t('de7d1d34.5f3ca6'),
-  t('de7d1d34.abc55f'),
-  t('de7d1d34.3fdf19'),
-  t('de7d1d34.247d42'),
-  t('de7d1d34.89d075'),
-])
 const aiAssistantTitle = computed(() => t('b4039f35.354274'))
 const aiAssistantDescription = computed(() => t('b4039f35.4aaf06'))
 
@@ -137,6 +128,16 @@ function handleSearch(keyword: string) {
       query: { keyword },
     })
   }
+}
+
+function handleHotwordNavigate(href: string) {
+  if (!href?.trim()) return
+  showSearchDrawer.value = false
+  if (/^https?:\/\//i.test(href)) {
+    window.location.assign(href)
+    return
+  }
+  router.push(href)
 }
 
 function handleCategorySearch(keyword: string) {
