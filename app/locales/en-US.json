@@ -1364,5 +1364,8 @@
   "e2af2108.81af76": "Product Lineup",
   "0dbc43d3.78964b": "Tab Product Shelf",
   "1e2ff869.bdc336": "Buy",
-  "1e2ff869.78f678": "Select products and upload lifestyle images"
+  "1e2ff869.78f678": "Select products and upload lifestyle images",
+  "account.orderIdSearchPlaceholder": "Enter order number",
+  "account.search": "Search",
+  "account.clearSearch": "Clear"
 }

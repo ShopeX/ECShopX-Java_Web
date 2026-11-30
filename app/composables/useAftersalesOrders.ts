@@ -24,6 +24,7 @@ export function useAftersalesOrders() {
   const currentPage = ref(1)
   const pageSize = ref(10)
   const total = ref(0)
+  const orderId = ref('')
 
   const isEmpty = computed(() => hasLoaded.value && !loading.value && orders.value.length === 0)
   const totalPages = computed(() =>
@@ -39,6 +40,7 @@ export function useAftersalesOrders() {
         page,
         pageSize: pageSize.value,
         aftersales_status: AFTERSALES_STATUS_QUERY_MAP[status],
+        order_id: orderId.value || undefined,
       })
 
       const result = AftersalesTransformer.toAftersalesListModel(response)
@@ -58,6 +60,11 @@ export function useAftersalesOrders() {
   async function changeStatus(status: AftersalesTabKey) {
     if (status === currentStatus.value) return
     await loadAftersalesOrders(status, 1)
+  }
+
+  async function searchOrders(value: string) {
+    orderId.value = value.trim()
+    await loadAftersalesOrders(currentStatus.value, 1)
   }
 
   async function refresh() {
@@ -89,10 +96,12 @@ export function useAftersalesOrders() {
     currentPage,
     pageSize,
     total,
+    orderId,
     totalPages,
     isEmpty,
     loadAftersalesOrders,
     changeStatus,
+    searchOrders,
     refresh,
     cancelAftersales,
   }

@@ -40,6 +40,10 @@
             </div>
           </div>
 
+          <div class="w-full bg-white px-4 py-4 lg:px-0">
+            <OrderIdSearch v-model="orderIdInput" @search="searchOrders" />
+          </div>
+
           <div class="w-full bg-white px-4 lg:px-0">
             <div v-if="(!hasLoaded || loading) && orders.length === 0" class="space-y-4 pt-4">
               <div v-for="i in 3" :key="i" class="border-b border-[#e5e7eb] py-[32px]">
@@ -109,6 +113,7 @@ import { useAftersalesOrders } from '~/composables/useAftersalesOrders'
 import AccountMenu from '../components/AccountMenu.vue'
 import AccountH5FilterBar from '../components/AccountH5FilterBar.vue'
 import AftersalesOrderCard from '../components/AftersalesOrderCard.vue'
+import OrderIdSearch from '../components/OrderIdSearch.vue'
 import { getBusinessMode } from '~/composables/useTemplate'
 
 definePageMeta({
@@ -130,11 +135,13 @@ const {
   isEmpty,
   loadAftersalesOrders,
   changeStatus,
+  searchOrders,
   cancelAftersales,
 } = useAftersalesOrders()
 
 const activeMenu = ref('aftersales')
 const showMobileMenu = ref(false)
+const orderIdInput = ref('')
 const isBBC = computed(() => getBusinessMode() === 'bbc')
 
 const tabs = computed<{ key: AftersalesTabKey; label: string }[]>(() => [
