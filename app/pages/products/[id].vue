@@ -258,7 +258,7 @@
                 {{ addToCartButtonText }}
               </button>
               <button
-                class="w-full px-0 py-4 text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
+                class="flex w-full items-center justify-center px-0 py-4 text-center text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
                 :class="primaryPurchaseButtonClass"
                 :disabled="isAddingToCart || !canPurchase"
                 @click="buyNow"
@@ -326,7 +326,7 @@
               {{ addToCartButtonText }}
             </button>
             <button
-              class="flex flex-1 px-0 py-4 text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
+              class="flex flex-1 items-center justify-center px-0 py-4 text-center text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
               :class="primaryPurchaseButtonClass"
               :disabled="isAddingToCart || !canPurchase"
               @click="buyNow"

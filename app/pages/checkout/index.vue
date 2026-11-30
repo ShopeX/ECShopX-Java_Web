@@ -255,10 +255,14 @@
         <!-- 优惠券下边框 -->
         <div class="mx-4 lg:mx-6 h-px bg-[rgba(0,0,0,0.1)]"></div>
 
-        <!-- 积分抵扣 -->
-        <div class="bg-white flex flex-col gap-4 p-4 lg:p-6 mb-4 lg:mb-6 rounded-md">
-          <div class="flex items-center gap-2 relative" ref="popoverWrapperRef">
-            <h3 class="text-[16px] font-medium text-[#101828] leading-[20px] whitespace-nowrap">
+        <!-- 积分抵扣（Figma 8:646） -->
+        <div
+          v-if="showPointsSection"
+          class="bg-white flex flex-col gap-4 p-4 lg:p-6 mb-4 lg:mb-6 rounded-md"
+          data-testid="checkout-points-section"
+        >
+          <div class="flex items-center gap-1.5 relative" ref="popoverWrapperRef">
+            <h3 class="text-base font-medium text-[#111] leading-5 whitespace-nowrap">
               {{ $t('ee3264ed.d443a9') }}
             </h3>
             <button
@@ -268,32 +272,32 @@
             >
               <UIcon
                 name="i-heroicons-information-circle"
-                class="w-4 h-4 text-[#4a5565] pointer-events-none"
+                class="w-3.5 h-3.5 text-[#4a5565] pointer-events-none"
               />
             </button>
 
-            <!-- PC 端弹窗 (大屏幕显示) -->
+            <!-- PC 端规则弹窗 -->
             <div
               v-show="showPointsRules"
-              class="hidden lg:block absolute top-[32px] left-[70px] z-[61] bg-white px-[16px] shadow-[0px_2px_6px_0px_#dbdbdb] transition-opacity pointer-events-none"
+              class="hidden lg:block absolute top-[32px] left-[70px] z-[61] bg-white px-4 shadow-[0px_2px_6px_0px_#dbdbdb] transition-opacity pointer-events-none"
             >
               <div
-                class="bg-white flex flex-col gap-[8px] items-start justify-center p-[16px] text-[14px] whitespace-nowrap"
+                class="bg-white flex flex-col gap-2 items-start justify-center p-4 text-sm whitespace-nowrap"
               >
-                <div class="font-medium text-[#0f0f10] leading-[20px]">
+                <div class="font-medium text-[#0f0f10] leading-5">
                   {{ $t('ee3264ed.2e6e96') }}
                 </div>
-                <div class="text-[#4a5565] font-normal leading-[20px]">
+                <div class="text-[#4a5565] font-normal leading-5">
                   {{ $t('ee3264ed.0f8505') }}
                 </div>
-                <div class="text-[#4a5565] font-normal leading-[20px]">
+                <div class="text-[#4a5565] font-normal leading-5">
                   <p class="mb-0">{{ $t('ee3264ed.d2fec8') }}</p>
                   <p class="mb-0">{{ $t('ee3264ed.1ae505') }}</p>
                 </div>
               </div>
             </div>
 
-            <!-- H5 底部弹窗 (小屏幕显示) -->
+            <!-- H5 规则底部弹窗 -->
             <Teleport to="body">
               <div
                 v-if="showPointsRules"
@@ -301,38 +305,29 @@
                 @touchmove.prevent
                 @wheel.prevent
               >
-                <!-- 遮罩背景 -->
                 <div
                   class="absolute inset-0 bg-[#282828]/50 transition-opacity"
                   @click.stop="showPointsRules = false"
                 ></div>
-
-                <!-- H5 底部弹窗内容 -->
                 <div
-                  class="lg:hidden relative w-full bg-white flex flex-col gap-[16px] items-start px-[16px] py-[32px] shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1),0px_4px_6px_-4px_rgba(0,0,0,0.1)] overflow-clip transform transition-transform"
+                  class="lg:hidden relative w-full bg-white flex flex-col gap-4 items-start px-4 py-8 shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1),0px_4px_6px_-4px_rgba(0,0,0,0.1)] overflow-clip"
                 >
                   <div class="flex items-center justify-between w-full mb-2">
-                    <p
-                      class="font-medium leading-[20px] text-[20px] text-[#191a1d] whitespace-nowrap"
-                    >
+                    <p class="font-medium leading-5 text-xl text-[#191a1d] whitespace-nowrap">
                       {{ $t('ee3264ed.117486') }}
                     </p>
                     <button
                       type="button"
-                      class="block cursor-pointer outline-none w-[24px] h-[24px]"
+                      class="block cursor-pointer outline-none w-6 h-6"
                       @click.stop="showPointsRules = false"
                     >
                       <UIcon name="i-heroicons-x-mark" class="w-full h-full text-[#191a1d]" />
                     </button>
                   </div>
-                  <div
-                    class="text-[14px] font-normal text-[#4a5565] leading-[20px] w-full text-left"
-                  >
+                  <div class="text-sm font-normal text-[#4a5565] leading-5 w-full text-left">
                     {{ $t('ee3264ed.0f8505') }}
                   </div>
-                  <div
-                    class="text-[14px] font-normal text-[#4a5565] leading-[20px] w-full text-left"
-                  >
+                  <div class="text-sm font-normal text-[#4a5565] leading-5 w-full text-left">
                     <p class="mb-1">{{ $t('ee3264ed.d2fec8') }}</p>
                     <p class="mb-0">{{ $t('ee3264ed.1ae505') }}</p>
                   </div>
@@ -342,35 +337,87 @@
           </div>
 
           <div
-            v-if="calculateResult"
-            class="flex flex-col lg:flex-row lg:items-center justify-between gap-y-2 text-[14px] text-[#101828] font-medium leading-[20px]"
+            class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm font-normal leading-5 text-[#666]"
           >
-            <span>{{ $t('ee3264ed.648843', { count: calculateResult?.userPoint || 0 }) }}</span>
-            <span>{{ $t('ee3264ed.6c9425', { count: calculateResult?.maxPoint || 0 }) }}</span>
+            <span>{{ $t('ee3264ed.648843', { count: pointsUserAvailable }) }}</span>
+            <span>{{ $t('ee3264ed.6c9425', { count: pointsMaxAvailable }) }}</span>
           </div>
 
-          <ECCheckbox
-            :checked="form.usePoint"
-            size="sm"
-            :label="$t('ee3264ed.f929c7')"
-            @change="toggleUsePoint"
-          />
+          <div
+            v-if="appliedPoints > 0"
+            class="flex items-center gap-3 text-sm leading-5 text-[#111]"
+            data-testid="checkout-points-applied"
+          >
+            <span>
+              {{ $t('ee3264ed.f929c7') }}：
+              <span class="font-bold">{{ appliedPoints }}</span>
+            </span>
+            <button
+              type="button"
+              class="text-sm leading-5 text-[#666] underline"
+              data-testid="checkout-points-cancel-use"
+              @click="cancelUsingPoints"
+            >
+              {{ $t('ecx10974.cancelUsePoints') }}
+            </button>
+          </div>
 
-          <div v-if="form.usePoint" class="flex items-center gap-2">
-            <ECCheckbox
-              :checked="form.useFullPoint"
-              size="sm"
-              :label="$t('ee3264ed.a23745')"
-              @change="toggleUseFullPoint"
-            />
-            <input
-              v-if="!form.useFullPoint"
-              v-model.number="form.pointUse"
-              type="number"
-              :max="calculateResult?.maxPoint || 0"
-              class="border border-[#99a1af] h-5 w-[100px] px-2 text-sm outline-none focus:border-[#101828]"
-              @input="calculateOrderAmount"
-            />
+          <div class="relative w-fit" ref="pointsEditorWrapperRef">
+            <button
+              type="button"
+              class="inline-flex items-center justify-center border border-[#111] bg-white px-[15px] py-[5px] text-[13px] font-medium leading-normal text-[#111] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              data-testid="checkout-points-set-button"
+              :disabled="pointsMaxAvailable <= 0"
+              @click.stop="openPointsEditor"
+            >
+              {{ $t('ecx10974.setUsePoints') }}
+            </button>
+
+            <div
+              v-if="showPointsEditor"
+              class="absolute left-0 top-[calc(100%+8px)] z-[70] w-[min(336px,calc(100vw-2rem))] bg-white p-5 shadow-[0_2px_8px_rgba(0,0,0,0.12)]"
+              data-testid="checkout-points-editor"
+              @click.stop
+            >
+              <p class="text-sm font-normal leading-5 text-[#666] whitespace-nowrap">
+                {{ $t('ee3264ed.648843', { count: pointsUserAvailable }) }}
+              </p>
+              <input
+                v-model.number="pointsDraft"
+                type="number"
+                min="0"
+                :max="pointsMaxAvailable"
+                :placeholder="$t('ecx10974.pointsPlaceholder')"
+                class="mt-5 h-[42px] w-full border border-[#8f99aa] px-3.5 py-2.5 text-sm leading-5 text-[#191a1d] outline-none placeholder:text-[#8f99aa] focus:border-[#111]"
+                data-testid="checkout-points-input"
+              />
+              <div class="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center border border-[#111] bg-white px-5 py-2.5 text-xs font-medium leading-normal text-[#111]"
+                  data-testid="checkout-points-editor-cancel"
+                  @click="closePointsEditor"
+                >
+                  {{ $t('0747dfee.625fb2') }}
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center bg-[#1a1d20] px-5 py-2.5 text-xs font-normal leading-normal text-white"
+                  data-testid="checkout-points-editor-use-all"
+                  @click="useAllPointsInEditor"
+                >
+                  {{ $t('ecx10974.useAllPoints') }}
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center bg-[#1a1d20] px-5 py-2.5 text-xs font-normal leading-normal text-white"
+                  data-testid="checkout-points-editor-confirm"
+                  @click="confirmPointsEditor"
+                >
+                  {{ $t('0747dfee.38cf16') }}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -441,7 +488,10 @@
                 class="text-xs leading-4 text-[#4a5565]"
                 data-testid="checkout-item-deposit"
               >
-                {{ $t('ecx10653.depositAmountLabel', { amount: depositAmountDisplay }) }}
+                {{ $t('ecx10653.depositRow') }}
+                <span class="font-bold" data-testid="checkout-item-deposit-amount">{{
+                  depositAmountDisplay
+                }}</span>
               </p>
             </div>
           </div>
@@ -641,7 +691,10 @@
                 class="text-xs leading-4 text-[#4a5565]"
                 data-testid="checkout-item-deposit"
               >
-                {{ $t('ecx10653.depositAmountLabel', { amount: depositAmountDisplay }) }}
+                {{ $t('ecx10653.depositRow') }}
+                <span class="font-bold" data-testid="checkout-item-deposit-amount">{{
+                  depositAmountDisplay
+                }}</span>
               </p>
             </div>
           </div>
@@ -845,18 +898,36 @@ const router = useRouter()
 const route = useRoute()
 const localePath = useLocalePath()
 const showPointsRules = ref(false)
+const showPointsEditor = ref(false)
+const pointsDraft = ref<number | null>(null)
 
 const popoverWrapperRef = ref<HTMLElement | null>(null)
+const pointsEditorWrapperRef = ref<HTMLElement | null>(null)
+
+function handleDocumentClick(e: MouseEvent) {
+  const target = e.target as Node
+  if (
+    showPointsRules.value &&
+    popoverWrapperRef.value &&
+    !popoverWrapperRef.value.contains(target)
+  ) {
+    showPointsRules.value = false
+  }
+  if (
+    showPointsEditor.value &&
+    pointsEditorWrapperRef.value &&
+    !pointsEditorWrapperRef.value.contains(target)
+  ) {
+    showPointsEditor.value = false
+  }
+}
+
 onMounted(() => {
-  document.addEventListener('click', (e) => {
-    if (
-      showPointsRules.value &&
-      popoverWrapperRef.value &&
-      !popoverWrapperRef.value.contains(e.target as Node)
-    ) {
-      showPointsRules.value = false
-    }
-  })
+  document.addEventListener('click', handleDocumentClick)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocumentClick)
 })
 
 const {
@@ -893,8 +964,6 @@ const {
   unselectCoupon,
   searchStores,
   selectStore,
-  toggleUsePoint,
-  toggleUseFullPoint,
   calculateOrderAmount,
   refreshCheckoutSession,
   addRecommendationToCheckout,
@@ -1068,6 +1137,59 @@ async function handleRemoveCheckoutRecommendation(productId: string) {
   if (success) {
     await reloadRecommendations()
   }
+}
+
+const showPointsSection = computed(
+  () => !calculateResult.value || Boolean(calculateResult.value.isOpenDeductPoint)
+)
+const pointsUserAvailable = computed(() => Number(calculateResult.value?.userPoint || 0))
+const pointsMaxAvailable = computed(() => Number(calculateResult.value?.maxPoint || 0))
+const appliedPoints = computed(() =>
+  form.value.usePoint ? Math.max(0, Number(form.value.pointUse || 0)) : 0
+)
+
+function clampPointsDraft(value: unknown) {
+  const max = pointsMaxAvailable.value
+  const num = Math.round(Number(value))
+  if (!Number.isFinite(num) || num <= 0) return 0
+  return Math.min(num, max)
+}
+
+function openPointsEditor() {
+  if (pointsMaxAvailable.value <= 0) return
+  pointsDraft.value = appliedPoints.value > 0 ? appliedPoints.value : null
+  showPointsEditor.value = true
+}
+
+function closePointsEditor() {
+  showPointsEditor.value = false
+}
+
+function useAllPointsInEditor() {
+  pointsDraft.value = pointsMaxAvailable.value
+}
+
+function confirmPointsEditor() {
+  const next = clampPointsDraft(pointsDraft.value)
+  if (next <= 0) {
+    form.value.usePoint = false
+    form.value.useFullPoint = false
+    form.value.pointUse = 0
+  } else {
+    form.value.usePoint = true
+    form.value.pointUse = next
+    form.value.useFullPoint = next >= pointsMaxAvailable.value && pointsMaxAvailable.value > 0
+  }
+  showPointsEditor.value = false
+  calculateOrderAmount()
+}
+
+function cancelUsingPoints() {
+  form.value.usePoint = false
+  form.value.useFullPoint = false
+  form.value.pointUse = 0
+  showPointsEditor.value = false
+  calculateOrderAmount()
 }
 
 // 运费显示文本（useCheckout 已在运费为 0 时返回翻译文案）

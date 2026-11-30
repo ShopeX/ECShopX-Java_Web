@@ -185,10 +185,34 @@ export class OrderTransformer {
   }
 
   static toCheckoutItemModel(apiItem: any): ICheckoutItem {
-    const price = Number(apiItem.price || 0) / 100 // 分转元
-    const marketPrice = Number(apiItem.market_price || 0) / 100
+    const saleCents = Number(apiItem.price || 0)
+    const marketCents = Number(apiItem.market_price || 0)
     const quantity = OrderTransformer.resolveItemQuantity(apiItem)
-    const subtotal = price * quantity
+    const discountCents = Number(apiItem.discount_fee)
+    const totalFeeCents = Number(apiItem.total_fee)
+    const hasAllocation =
+      Number.isFinite(discountCents) &&
+      discountCents > 0 &&
+      Number.isFinite(totalFeeCents) &&
+      totalFeeCents >= 0
+    const lineCents = hasAllocation ? totalFeeCents : saleCents * quantity
+    const unitCents = hasAllocation
+      ? quantity > 0
+        ? totalFeeCents / quantity
+        : totalFeeCents
+      : saleCents
+    const price = unitCents / 100
+    const saleYuan = saleCents / 100
+    const marketYuan = marketCents / 100
+    // 划线价取更高的原价：优先市场价，否则用分摊前销售价
+    const marketPrice = hasAllocation
+      ? marketYuan > price
+        ? marketYuan
+        : saleYuan > price
+          ? saleYuan
+          : 0
+      : marketYuan
+    const subtotal = lineCents / 100
     const skuFields = OrderTransformer.extractSkuFields(apiItem)
 
     return {
