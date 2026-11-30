@@ -40,7 +40,6 @@
         <div v-if="showPrice" class="sp-product-card__price w-full flex justify-center">
           <BCProductPrice
             :sale-price-cents="props.product.price"
-            :group-price-cents="props.product.groupPrice"
             :market-price-cents="props.product.marketPrice"
             :member-price-cents="props.product.memberPrice"
             size="sm"

@@ -7,7 +7,6 @@ import {
   prependPresaleMarketingTag,
 } from '~/utils/productPresale'
 import { mapPromotionTags } from '~/utils/promotionTags'
-import { resolveGroupPriceCents } from '~/utils/groupPrice'
 
 type ProductLike = Partial<IProductListItem> & {
   item_name?: string
@@ -122,7 +121,6 @@ export class ProductTransformer {
       imgs: normalizedProduct.pics || [],
       price: normalizedProduct.price || 0,
       activityPrice: normalizedProduct.activity_price || 0,
-      groupPrice: resolveGroupPriceCents(normalizedProduct),
       marketPrice: normalizedProduct.market_price || 0,
       memberPrice: isPresaleItemActive(extractItemPresale(apiProduct))
         ? 0

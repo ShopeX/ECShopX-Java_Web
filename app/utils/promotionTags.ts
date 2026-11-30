@@ -132,12 +132,25 @@ export function resolvePromotionActivities(source: any): any[] {
 }
 
 function pushUniqueTag(tags: IMarketingTag[], tag: IMarketingTag | null) {
-  if (!tag) return
+  // WEB has no group purchase flow, including tags passed directly by callers.
+  if (!tag || isGroupPromotionType(tag.type)) return
   const fingerprint = `${tag.type}|${tag.text || ''}|${tag.textKey || ''}|${JSON.stringify(tag.textParams || {})}`
   if (tags.some((item) => `${item.type}|${item.text || ''}|${item.textKey || ''}|${JSON.stringify(item.textParams || {})}` === fingerprint)) {
     return
   }
   tags.push(tag)
+}
+
+export function isGroupPromotionType(type: unknown): boolean {
+  return type === 'group' || type === 'single_group'
+}
+
+export function hasGroupPromotion(source: any): boolean {
+  return [source?.activity_type, source?.activityType, source?.tag_type, source?.marketing_type]
+    .some(isGroupPromotionType) || isGroupPromotionType(resolveActivityTagType(source)) ||
+    resolvePromotionActivities(source).some((item) =>
+      isGroupPromotionType(item?.tag_type || item?.marketing_type || item?.type)
+    )
 }
 
 /** 合并多来源营销标签（推荐列表 + 详情等），按 type/text 去重 */
@@ -378,7 +391,7 @@ export function mapPromotionTags(raw: any): IMarketingTag[] {
     const flatTag = String(source.promotion_tag || '').trim()
     if (flatTag) {
       pushUniqueTag(tags, {
-        type: String(source.tag_type || source.marketing_type || 'promotion'),
+        type: String(source.tag_type || source.marketing_type || resolveActivityTagType(source) || 'promotion'),
         text: flatTag,
         variant: resolveMarketingTagVariant(
           String(source.tag_type || source.marketing_type || '')

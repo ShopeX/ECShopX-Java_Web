@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
 import {
+  mergeMarketingTags,
   resolveMarketingTagText,
   type IMarketingTag,
 } from '~/utils/promotionTags'
@@ -44,7 +45,7 @@ const placementClass = computed(() =>
 )
 
 const resolvedTags = computed(() => {
-  const list = Array.isArray(props.tags) ? props.tags : []
+  const list = mergeMarketingTags(props.tags)
   return list
     .map((tag) => {
       const label = resolveMarketingTagText(tag, t).trim()

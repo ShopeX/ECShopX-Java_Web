@@ -41,17 +41,17 @@ describe('group price', () => {
   ])('hides absent or invalid group prices %j', (data) => {
     expect(resolveGroupPriceCents(data)).toBe(0)
   })
-  it('retains group price through product list transformation', () => {
+  it('does not expose group price through WEB product list transformation', () => {
     const product = ProductTransformer.toModel({
       item_id: '1',
       itemName: 'test',
       price: 1000,
       promotion_activity: [{ tag_type: 'single_group', activity_price: 500 }],
     })
-    expect(product.groupPrice).toBe(500)
+    expect(product).not.toHaveProperty('groupPrice')
     expect(product.price).toBe(1000)
   })
-  it('converts group cents to yuan in recommendation cards', () => {
+  it('does not expose group price in WEB recommendation cards', () => {
     const [product] = RecommendationMatchTransformer.toRecommendationList({
       items: [
         {
@@ -61,7 +61,7 @@ describe('group price', () => {
         },
       ],
     })
-    expect(product.groupPrice).toBe(5)
+    expect(product).not.toHaveProperty('groupPrice')
     expect(product.price).toBe(10)
   })
 })

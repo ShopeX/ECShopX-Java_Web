@@ -17,13 +17,11 @@ test('mapPromotionTags prefers promotion_tag then tag_name then i18n key', () =>
     ],
   })
 
-  assert.equal(tags.length, 3)
-  assert.equal(tags[0].text, '今日拼团')
-  assert.equal(tags[0].variant, 'solid')
-  assert.equal(tags[1].text, '满100减20')
-  assert.equal(tags[1].variant, 'outline')
-  assert.equal(tags[2].textKey, PROMOTION_TAG_I18N_KEYS.normal)
-  assert.equal(tags[2].variant, 'solid')
+  assert.equal(tags.length, 2)
+  assert.equal(tags[0].text, '满100减20')
+  assert.equal(tags[0].variant, 'outline')
+  assert.equal(tags[1].textKey, PROMOTION_TAG_I18N_KEYS.normal)
+  assert.equal(tags[1].variant, 'solid')
 })
 
 test('mapPromotionTags filters limited_buy from activities and collects limited buy tags', () => {
