@@ -50,6 +50,10 @@
           </div>
 
           <div class="flex flex-col gap-1">
+            <div v-if="groupPriceCents > 0" class="flex items-center gap-1">
+              <span class="text-2xl font-medium">{{ formatDisplayFromFen(groupPriceCents) }}</span>
+              <span class="text-xs text-[#4a5565]">{{ t('productPrice.groupPrice') }}</span>
+            </div>
             <template v-if="hasMemberPrice">
               <div class="flex items-center gap-1">
                 <span class="font-['Inter'] text-2xl font-medium leading-9 text-[#191a1d]">
@@ -133,6 +137,7 @@ import QuantityStepper from '~/components/BCMiniCartItem/QuantityStepper.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
 import BCProductSpecSelector from '~/components/BCProductSpecSelector/BCProductSpecSelector.vue'
 import { useProductPriceDisplay } from '~/composables/useProductPriceDisplay'
+import { resolveGroupPriceCents } from '~/utils/groupPrice'
 import { mapPromotionTags, mergeMarketingTags } from '~/utils/promotionTags'
 import type { IMarketingTag } from '~/utils/promotionTags'
 import {
@@ -223,6 +228,10 @@ const quantityMax = computed(() => {
 
 const salePriceCents = computed(() =>
   resolvePriceCents(props.productData, currentSpecIdString.value, 'price')
+)
+
+const groupPriceCents = computed(() =>
+  resolveGroupPriceCents(props.productData, currentSpecIdString.value)
 )
 
 const marketPriceCents = computed(() =>

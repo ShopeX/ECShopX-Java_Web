@@ -26,6 +26,10 @@
       </NuxtLink>
 
       <div class="flex items-center justify-center gap-2 whitespace-nowrap">
+        <p v-if="product.groupPrice && product.groupPrice > 0" class="text-base font-medium">
+          ￥{{ formatPrice(product.groupPrice) }}
+          <span class="text-xs">{{ t('productPrice.groupPrice') }}</span>
+        </p>
         <p class="text-base font-medium leading-5 text-[#191a1d]">
           ￥{{ formatPrice(displayPrice) }}
         </p>

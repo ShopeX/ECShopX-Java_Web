@@ -8,6 +8,7 @@ export interface ProductRecommendation {
   marketPrice?: number
   memberPrice?: number
   activityPrice?: number
+  groupPrice?: number
   image: string
   matchedMainItemId?: string
   distributorId?: number

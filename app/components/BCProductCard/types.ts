@@ -18,6 +18,7 @@ export interface IProduct {
   marketPrice: number
   /** 活动价（分） */
   activityPrice: number
+  groupPrice?: number
   /** 会员价（分） */
   memberPrice: number
   /** 销量 */
