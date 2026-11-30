@@ -2,6 +2,7 @@ import type { IProductListItem } from '~/types/api/item'
 import type { IProduct } from '~/components/BCProductCard/types'
 import { MoneyValueObject, DiscountValueObject } from '~/shared/value-objects'
 import { mapPromotionTags } from '~/utils/promotionTags'
+import { resolveGroupPriceCents } from '~/utils/groupPrice'
 
 type ProductLike = Partial<IProductListItem> & {
   item_name?: string
@@ -116,6 +117,7 @@ export class ProductTransformer {
       imgs: normalizedProduct.pics || [],
       price: normalizedProduct.price || 0,
       activityPrice: normalizedProduct.activity_price || 0,
+      groupPrice: resolveGroupPriceCents(normalizedProduct),
       marketPrice: normalizedProduct.market_price || 0,
       memberPrice: normalizedProduct.member_price || 0,
       sales: normalizedProduct.sales || 0,

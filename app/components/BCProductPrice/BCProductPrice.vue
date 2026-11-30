@@ -1,5 +1,9 @@
 <template>
   <div class="flex flex-col items-start" :class="variant === 'detail' ? 'gap-1' : 'gap-0.5'">
+    <div v-if="groupPriceCents > 0" class="flex items-center gap-1">
+      <span :class="primaryPriceClass">{{ formatMoneyFen(groupPriceCents) }}</span>
+      <span class="text-xs text-[#4a5565]">{{ t('productPrice.groupPrice') }}</span>
+    </div>
     <template v-if="hasMemberPrice">
       <div class="flex items-center gap-1">
         <span :class="primaryPriceClass">{{ formatMoneyFen(memberPriceCents) }}</span>
@@ -40,6 +44,7 @@ interface Props {
   salePriceCents: number
   marketPriceCents?: number
   memberPriceCents?: number
+  groupPriceCents?: number
   size?: 'lg' | 'sm'
   /** inline：销售价与划线价同一行；stack：上下排列 */
   layout?: 'inline' | 'stack'
@@ -50,6 +55,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   marketPriceCents: 0,
   memberPriceCents: 0,
+  groupPriceCents: 0,
   size: 'lg',
   layout: undefined,
   variant: 'default',

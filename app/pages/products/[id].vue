@@ -187,6 +187,7 @@
             <BCProductPrice
               variant="detail"
               :sale-price-cents="currentSalePriceCents"
+              :group-price-cents="currentGroupPriceCents"
               :market-price-cents="currentMarketPriceCents"
               :member-price-cents="currentMemberPriceCents"
               size="lg"
@@ -311,6 +312,7 @@ import BCProductDetailTabs from '~/components/BCProductDetailTabs/BCProductDetai
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
+import { resolveGroupPriceCents } from '~/utils/groupPrice'
 import BCProductSpecSelector from '~/components/BCProductSpecSelector/BCProductSpecSelector.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
 import BCShopHeader from '~/components/BCShopHeader/BCShopHeader.vue'
@@ -778,6 +780,9 @@ const resolveItemPriceCents = (field: 'price' | 'market_price' | 'member_price')
 }
 
 const currentSalePriceCents = computed(() => resolveItemPriceCents('price'))
+const currentGroupPriceCents = computed(() =>
+  resolveGroupPriceCents(rawProductData.value, currentSpecIdString.value)
+)
 const currentMarketPriceCents = computed(() => resolveItemPriceCents('market_price'))
 const currentMemberPriceCents = computed(() => resolveItemPriceCents('member_price'))
 
