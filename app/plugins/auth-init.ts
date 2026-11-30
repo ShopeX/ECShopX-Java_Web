@@ -30,8 +30,8 @@ export default defineNuxtPlugin({
     if (!import.meta.client) return
 
     nuxtApp.hook('app:mounted', () => {
-      cartStore.restoreCachedCart()
-      cartStore.loadCart().catch((e) => console.error('Cart init failed:', e))
+      // loadCart 内部：有 token 拉服务端；游客只恢复本地缓存，不打会员接口
+      cartStore.loadCart({ silent: true }).catch((e) => console.error('Cart init failed:', e))
     })
   },
 })

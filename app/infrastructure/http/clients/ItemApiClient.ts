@@ -196,10 +196,11 @@ export class ItemApiClient {
         : {}),
     }
 
+    // 后端匿名可访问该接口，但 Content-Type: application/json 会被鉴权拦成 401；
+    // 与其它 h5app 接口一致走 form-urlencoded。
     return this.http('/wxapp/goods/recommendations/match', {
       method: 'POST',
       body,
-      useJson: true,
       skipErrorCodes: [400],
       cache: 'default',
     })

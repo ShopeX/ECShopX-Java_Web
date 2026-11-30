@@ -122,7 +122,6 @@ describe('ItemApiClient.matchRecommendations', () => {
         main_item_ids: [101, 202],
         exclude_item_ids: [303],
       },
-      useJson: true,
       skipErrorCodes: [400],
       cache: 'default',
     })
@@ -143,7 +142,6 @@ describe('ItemApiClient.matchRecommendations', () => {
         distributor_id: 284,
         main_item_ids: [101],
       },
-      useJson: true,
       skipErrorCodes: [400],
       cache: 'default',
     })

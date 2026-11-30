@@ -5,6 +5,7 @@ import type { ICartItemModel, ICartStoreGroupMeta } from '~/types/cart'
 import type { IAddCartRequest } from '~/types/api/cart'
 import { useCartUIStore } from './cartUI'
 import { useDistributorStore } from './distributor'
+import { useUserStore } from './user'
 import { MoneyValueObject, QuantityValueObject } from '~/shared/value-objects'
 import { normalizeCartQuantityParts } from '~/utils/cartQuantity'
 import { getBusinessMode } from '~/composables/useTemplate'
@@ -144,6 +145,14 @@ export const useCartStore = defineStore('cart', {
     async loadCart(options: { silent?: boolean; summaryOnly?: boolean } = {}) {
       const { silent = false, summaryOnly = false } = options
       const cartUI = useCartUIStore()
+      const userStore = useUserStore()
+
+      // 游客无服务端购物车：不调用 /wxapp/cart/list，只读本地缓存
+      if (!userStore.token) {
+        this.restoreCachedCart()
+        this.initialized = true
+        return
+      }
 
       if (!silent) {
         cartUI.setLoading(true)
