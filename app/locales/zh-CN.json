@@ -1408,5 +1408,8 @@
   "e2af2108.81af76": "产品系列",
   "0dbc43d3.78964b": "Tab产品系列",
   "1e2ff869.bdc336": "购买",
-  "1e2ff869.78f678": "请选择商品并上传生活图"
+  "1e2ff869.78f678": "请选择商品并上传生活图",
+  "account.orderIdSearchPlaceholder": "输入订单号",
+  "account.search": "搜索",
+  "account.clearSearch": "清空"
 }

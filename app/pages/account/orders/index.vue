@@ -54,6 +54,10 @@
               </div>
             </div>
 
+            <div class="w-full bg-white px-4 py-4 lg:px-0">
+              <OrderIdSearch v-model="orderIdInput" @search="searchOrders" />
+            </div>
+
             <!-- 订单列表 -->
             <div class="relative shrink-0 w-full bg-white px-4 lg:px-0">
               <!-- 加载中 -->
@@ -429,6 +433,7 @@ import OrderReviewModal from '../components/OrderReviewModal.vue'
 import AftersalesPanel from '../components/AftersalesPanel.vue'
 import OrderItemThumb from '../components/OrderItemThumb.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import OrderIdSearch from '../components/OrderIdSearch.vue'
 import type { AftersalesPanelItem } from '../components/AftersalesFormContent.vue'
 
 definePageMeta({
@@ -460,6 +465,7 @@ const {
   cancelSubmitting,
   loadOrders,
   changeStatus,
+  searchOrders,
   cancelOrder,
   submitCancel,
   closeReasonModal,
@@ -476,6 +482,7 @@ const { reasonOptions, loadReasonOptions } = useAftersalesReasonOptions()
 // 状态定义
 const activeMenu = ref('orders')
 const showMobileMenu = ref(false)
+const orderIdInput = ref('')
 const isBBC = computed(() => getBusinessMode() === 'bbc')
 
 const tabs = computed(() => [

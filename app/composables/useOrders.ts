@@ -34,6 +34,7 @@ export function useOrders() {
   const currentPage = ref(1)
   const pageSize = ref(10)
   const total = ref(0)
+  const orderId = ref('')
   const logisticsDialogVisible = ref(false)
   const logisticsLoading = ref(false)
   const logisticsError = ref<string | null>(null)
@@ -139,6 +140,7 @@ export function useOrders() {
         status: apiStatus,
         page,
         pageSize: pageSize.value,
+        order_id: orderId.value || undefined,
       })
 
       const result = OrderTransformer.toOrderListModel(response)
@@ -172,6 +174,11 @@ export function useOrders() {
   async function changeStatus(status: OrderStatus) {
     if (status === currentStatus.value) return
     await loadOrders(status, 1)
+  }
+
+  async function searchOrders(value: string) {
+    orderId.value = value.trim()
+    await loadOrders(currentStatus.value, 1)
   }
 
   /**
@@ -354,6 +361,7 @@ export function useOrders() {
     currentPage,
     pageSize,
     total,
+    orderId,
     totalPages,
     hasMore,
     isEmpty,
@@ -369,6 +377,7 @@ export function useOrders() {
     // 方法
     loadOrders,
     changeStatus,
+    searchOrders,
     loadMore,
     refresh,
     cancelOrder,

@@ -233,6 +233,7 @@ export class OrderApiClient {
     page?: number
     pageSize?: number
     is_rate?: string
+    order_id?: string
   }): Promise<any> {
     return this.http('/wxapp/orders', {
       method: 'GET',
@@ -242,6 +243,7 @@ export class OrderApiClient {
         pageSize: params?.pageSize || 10,
         order_type: 'normal',
         ...(params?.is_rate && { is_rate: params.is_rate }),
+        ...(params?.order_id && { order_id: params.order_id }),
       },
       skipDistributorId: true,
     })

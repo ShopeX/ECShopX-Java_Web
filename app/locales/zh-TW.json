@@ -1408,5 +1408,8 @@
   "e2af2108.81af76": "產品系列",
   "0dbc43d3.78964b": "Tab產品系列",
   "1e2ff869.bdc336": "購買",
-  "1e2ff869.78f678": "請選擇商品並上傳生活圖"
+  "1e2ff869.78f678": "請選擇商品並上傳生活圖",
+  "account.orderIdSearchPlaceholder": "輸入訂單編號",
+  "account.search": "搜尋",
+  "account.clearSearch": "清除"
 }
