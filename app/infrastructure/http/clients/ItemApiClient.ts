@@ -6,6 +6,13 @@ import type {
 } from '~/types/api/item'
 import { rateApiClient } from './RateApiClient'
 
+const ITEM_LIST_SORT_MAP: Record<string, string> = {
+  sales: '1',
+  price_desc: '2',
+  price_asc: '3',
+  new: '4',
+}
+
 /**
  * 商品 HTTP 客户端
  *
@@ -46,6 +53,7 @@ export class ItemApiClient {
    * @returns 原始 API 响应
    */
   async getItemList(params: IItemListParams): Promise<any> {
+    const goodsSort = params.sort ? ITEM_LIST_SORT_MAP[params.sort] : undefined
     const apiParams = {
       page: params.page,
       pageSize: params.pageSize,
@@ -56,7 +64,7 @@ export class ItemApiClient {
       type: params.type,
       // company_id 由 HTTP 插件自动添加，无需手动传递
       ...(params.brand_id && { brand_id: params.brand_id }),
-      ...(params.sort && { sort: params.sort }),
+      ...(goodsSort && { goodsSort }),
       ...(params.start_price && { start_price: params.start_price }),
       ...(params.end_price && { end_price: params.end_price }),
       ...(params.keywords && { keywords: params.keywords }),
