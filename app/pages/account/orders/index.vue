@@ -54,7 +54,7 @@
               </div>
             </div>
 
-            <div class="w-full bg-white px-4 py-4 lg:px-0">
+            <div class="w-full bg-white px-4 py-4 lg:px-0 lg:pb-0">
               <OrderIdSearch v-model="orderIdInput" @search="searchOrders" />
             </div>
 
@@ -87,7 +87,7 @@
               </div>
 
               <!-- 列表内容（Figma: 订单卡片 py-32 gap-16，商品行 gap-16，单价/数量右对齐竖排） -->
-              <div v-else class="flex flex-col gap-0 pb-8 lg:pb-[32px] lg:pt-[32px]">
+              <div v-else class="flex flex-col gap-0 pb-8 lg:pb-[32px]">
                 <div
                   v-for="order in orders"
                   :key="order.orderId"
