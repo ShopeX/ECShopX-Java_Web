@@ -6,6 +6,13 @@ import type {
 } from '~/types/api/item'
 import { rateApiClient } from './RateApiClient'
 
+const ITEM_LIST_SORT_MAP: Record<string, string> = {
+  sales: '1',
+  price_desc: '2',
+  price_asc: '3',
+  new: '4',
+}
+
 /**
  * 商品 HTTP 客户端
  *
@@ -28,21 +35,11 @@ import { rateApiClient } from './RateApiClient'
  * ```
  */
 export class ItemApiClient {
-  private $api: any
-
-  constructor () {
-    // 不在构造函数中初始化，延迟到第一次使用时
-  }
-
   /**
-   * 获取 HTTP 实例（延迟初始化，SSR 安全）
+   * 每次从当前 Nuxt 请求获取 HTTP 实例，避免 SSR 单例复用上一次请求的上下文。
    */
   private get http() {
-    if (!this.$api) {
-      const nuxtApp = useNuxtApp()
-      this.$api = nuxtApp.$api
-    }
-    return this.$api
+    return useNuxtApp().$api
   }
 
   /**
@@ -56,6 +53,7 @@ export class ItemApiClient {
    * @returns 原始 API 响应
    */
   async getItemList(params: IItemListParams): Promise<any> {
+    const goodsSort = params.sort ? ITEM_LIST_SORT_MAP[params.sort] : undefined
     const apiParams = {
       page: params.page,
       pageSize: params.pageSize,
@@ -66,7 +64,7 @@ export class ItemApiClient {
       type: params.type,
       // company_id 由 HTTP 插件自动添加，无需手动传递
       ...(params.brand_id && { brand_id: params.brand_id }),
-      ...(params.sort && { sort: params.sort }),
+      ...(goodsSort && { goodsSort }),
       ...(params.start_price && { start_price: params.start_price }),
       ...(params.end_price && { end_price: params.end_price }),
       ...(params.keywords && { keywords: params.keywords }),

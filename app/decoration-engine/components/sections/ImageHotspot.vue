@@ -1,7 +1,8 @@
 <template>
   <section
-    class="relative w-full overflow-hidden bg-[var(--section-background)] text-[var(--section-foreground)]"
-    :class="sectionClasses"
+    ref="rootRef"
+    class="deco-reveal relative w-full overflow-hidden bg-[var(--section-background)] text-[var(--section-foreground)]"
+    :class="[sectionClasses, { 'is-inview': isRevealed }]"
     :style="sectionStyle"
     data-section-type="image-hotspot"
   >
@@ -20,7 +21,7 @@
           <img
             :src="backgroundImage || mobileBackgroundImage"
             :alt="sectionAlt"
-            class="block w-full h-auto"
+            class="block h-auto w-full transition-transform duration-[1200ms] ease-out will-change-transform hover:scale-[1.02]"
           />
         </picture>
         <div
@@ -78,6 +79,7 @@ import {
 } from '~/decoration-engine/utils/sectionAppearance'
 import { createDecorationLinkResolver } from '~/decoration-engine/utils/resolveDecorationLink'
 import { resolveBlockSettings, resolveSectionSettings } from '~/decoration-engine/utils/resolveSettings'
+import { useDecorationReveal } from '~/decoration-engine/composables/useDecorationReveal'
 
 interface HotspotBlock {
   id: string
@@ -103,6 +105,8 @@ const props = defineProps<{
   sectionId: string
   isPreview?: boolean
 }>()
+
+const { rootRef, isRevealed } = useDecorationReveal()
 
 const { t } = useI18n()
 const localePath = useLocalePath()

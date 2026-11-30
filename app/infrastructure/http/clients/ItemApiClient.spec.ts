@@ -2,13 +2,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ItemApiClient } from './ItemApiClient'
 
 const httpMock = vi.fn()
+let activeHttp = httpMock
 
 vi.stubGlobal('useNuxtApp', () => ({
-  $api: httpMock,
+  $api: activeHttp,
 }))
+
+describe('ItemApiClient.getItemDetail across SSR requests', () => {
+  it('uses the current request API after another request has loaded a product', async () => {
+    const firstRequestApi = vi.fn().mockResolvedValue({ itemName: 'another tenant' })
+    const currentRequestApi = vi.fn().mockResolvedValue({ itemName: 'current tenant' })
+    const client = new ItemApiClient()
+
+    activeHttp = firstRequestApi
+    await client.getItemDetail({ id: '123' })
+    activeHttp = currentRequestApi
+
+    await expect(client.getItemDetail({ id: '123' })).resolves.toEqual({
+      itemName: 'current tenant',
+    })
+  })
+})
 
 describe('ItemApiClient.getItemList', () => {
   beforeEach(() => {
+    activeHttp = httpMock
     httpMock.mockReset()
     httpMock.mockResolvedValue({})
   })
@@ -58,6 +76,27 @@ describe('ItemApiClient.getItemList', () => {
     const query = httpMock.mock.calls[0]?.[1]?.query
     expect(query.main_category).toBeUndefined()
     expect(query.category_id).toBe('6539')
+  })
+
+  it.each([
+    ['sales', '1'],
+    ['price_desc', '2'],
+    ['price_asc', '3'],
+    ['new', '4'],
+  ])('maps PLP sort %s to goodsSort %s', async (sort, goodsSort) => {
+    const client = new ItemApiClient()
+    await client.getItemList({ ...baseParams, sort })
+
+    const query = httpMock.mock.calls[0]?.[1]?.query
+    expect(query.goodsSort).toBe(goodsSort)
+    expect(query.sort).toBeUndefined()
+  })
+
+  it('omits goodsSort for the default ordering', async () => {
+    const client = new ItemApiClient()
+    await client.getItemList(baseParams)
+
+    expect(httpMock.mock.calls[0]?.[1]?.query.goodsSort).toBeUndefined()
   })
 })
 

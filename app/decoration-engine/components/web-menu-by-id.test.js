@@ -11,6 +11,7 @@ test('web menu composable requests h5 menu endpoint by menu id', () => {
   const source = read('app/composables/useWebMenu.ts')
 
   assert.match(source, /export function useWebMenu\(menuId:/)
+  assert.match(source, /toValue\(menuId\)/)
   assert.match(source, /\/wxapp\/web\/menus\/id\//)
   assert.match(source, /\/web\/menus\//)
   assert.match(source, /resolveWebMenuId/)
@@ -18,7 +19,7 @@ test('web menu composable requests h5 menu endpoint by menu id', () => {
   assert.match(source, /resolveWebMenuItemLink/)
   assert.match(source, /case 'sale_category':/)
   assert.match(source, /case 'category':/)
-  assert.match(source, /link_type=/)
+  assert.match(source, /'link_type'/)
   assert.match(source, /\/collections\//)
   assert.match(source, /case 'goods':/)
 })
@@ -27,19 +28,20 @@ test('resolveWebMenuItemLink routes both category types to collections page with
   const source = read('app/composables/useWebMenu.ts')
 
   assert.doesNotMatch(source, /\/category\//)
-  assert.match(source, /encodeURIComponent\(item\.link_type\)/)
+  assert.match(source, /appendQueryParam\(basePath,\s*'link_type',\s*item\.link_type\)/)
   assert.match(source, /encodeURIComponent\(value\)/)
 })
 
 test('layout passes header menu id into category drawer', () => {
-  const source = read('app/layouts/default.vue')
+  const layout = read('app/layouts/default.vue')
+  const overlays = read('app/components/MallOverlays.vue')
 
-  assert.match(source, /const headerMenuId = computed\(/)
+  assert.match(layout, /const headerMenuId = computed\(/)
   assert.match(
-    source,
+    layout,
     /resolveWebMenuRequestValue\(dsl\.sections\?\.\[sectionId\]\?\.settings\?\.menu\)/
   )
-  assert.match(source, /:menu-id="headerMenuId"/)
+  assert.match(overlays, /:menu-id="headerMenuId"/)
 })
 
 test('category drawer and footer menu block both consume web menus by menu id', () => {

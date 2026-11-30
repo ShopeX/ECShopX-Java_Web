@@ -7,6 +7,7 @@ vi.mock('~/infrastructure/http/clients', () => ({
   paymentApiClient: {
     getOrderPaymentInfo: vi.fn(),
     getOrderInfo: vi.fn(),
+    getPaymentMethodList: vi.fn(),
   },
 }))
 
@@ -20,9 +21,11 @@ describe('doumen_intl external redirect waiting state', () => {
     vi.setSystemTime(new Date('2026-06-28T00:00:00Z'))
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.mocked(paymentApiClient.getOrderPaymentInfo).mockResolvedValue({ data: { pay_url: payUrl } })
-    vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({ data: { payStatus: 'pending' } })
+    vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({
+      data: { order_id: 'presale-order-1', total_fee: '1000', payStatus: 'pending' },
+    })
     vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }))
-    vi.stubGlobal('useRoute', () => ({ query: {} }))
+    vi.stubGlobal('useRoute', () => ({ path: '/payment', query: {} }))
     vi.stubGlobal('useState', <T,>(_key: string, init: () => T) => ref(init()))
     vi.stubGlobal('window', {
       open: vi.fn(),
@@ -93,10 +96,71 @@ describe('doumen_intl external redirect waiting state', () => {
     vi.advanceTimersByTime(65000)
     await vi.runOnlyPendingTimersAsync()
 
-    vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({ data: { payStatus: 'paid' } })
+    vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({
+      data: { order_id: 'presale-order-1', total_fee: '1000', payStatus: 'paid' },
+    })
     await payment.recheckPaymentResult()
 
     expect(payment.payResult.value).toBe('success')
     expect(payment.isExternalWaiting.value).toBe(false)
+  })
+
+  it('sends Alipay back to this order payment result instead of the storefront', async () => {
+    vi.stubGlobal('useRoute', () => ({ path: '/zh-CN/payment', query: {} }))
+    const payment = usePayment(ref('presale-order-1'))
+    payment.selectedPayType.value = 'alipay'
+
+    await payment.payNow()
+
+    const request = vi.mocked(paymentApiClient.getOrderPaymentInfo).mock.calls[0]?.[0]
+    const returnUrl = new URL(request?.return_url ?? '')
+    expect(returnUrl.origin).toBe('https://shop.example.com')
+    expect(returnUrl.pathname).toBe('/zh-CN/payment')
+    expect(returnUrl.searchParams.get('orderId')).toBe('presale-order-1')
+    expect(returnUrl.searchParams.get('payment_return')).toBe('1')
+    expect(returnUrl.searchParams.get('pay_type')).toBe('alipay')
+  })
+
+  it('shows success after an Alipay return confirms the deposit payment', async () => {
+    vi.stubGlobal('useRoute', () => ({
+      path: '/payment',
+      query: { orderId: 'presale-order-1', payment_return: '1', pay_type: 'alipay' },
+    }))
+    vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({
+      data: {
+        order_id: 'presale-order-1',
+        total_fee: '1000',
+        payStatus: '1',
+        orderInfo: { order_status: 'WAIT_BUYER_PAY_TAIL' },
+      },
+    })
+    vi.mocked(paymentApiClient.getPaymentMethodList).mockResolvedValue([
+      { pay_type_code: 'alipay', pay_type_name: '支付宝' },
+    ] as any)
+    const payment = usePayment(ref('presale-order-1'))
+
+    await payment.bootstrapPayment()
+
+    expect(payment.payResult.value).toBe('success')
+  })
+
+  it('keeps an unconfirmed Alipay return pending until the order reports payment', async () => {
+    vi.stubGlobal('useRoute', () => ({
+      path: '/payment',
+      query: { orderId: 'presale-order-1', payment_return: '1', pay_type: 'alipay' },
+    }))
+    vi.mocked(paymentApiClient.getPaymentMethodList).mockResolvedValue([
+      { pay_type_code: 'alipay', pay_type_name: '支付宝' },
+    ] as any)
+    const payment = usePayment(ref('presale-order-1'))
+
+    await payment.bootstrapPayment()
+
+    expect(payment.payResult.value).toBe('pending')
+    vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({
+      data: { order_id: 'presale-order-1', total_fee: '1000', payStatus: '1' },
+    })
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(payment.payResult.value).toBe('success')
   })
 })
