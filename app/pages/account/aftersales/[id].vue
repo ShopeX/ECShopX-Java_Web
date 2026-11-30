@@ -155,6 +155,7 @@ const paymentRows = computed(() => [
 const orderRows = computed(() => [
   { label: t('932460cc.3e8657'), value: detail.value?.orderId || '', copyable: true },
   { label: t('932460cc.2240cc'), value: detail.value?.orderTime || '' },
+  { label: t('account.aftersalesApplyTime'), value: detail.value?.applyTime || '' },
   { label: t('932460cc.a03deb'), value: formatAmount(detail.value?.goodsAmount) },
   { label: t('932460cc.9a935b'), value: formatAmount(detail.value?.freightAmount) },
   { label: t('932460cc.f06ebf'), value: formatAmount(detail.value?.discountAmount) },

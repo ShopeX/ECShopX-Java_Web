@@ -1411,5 +1411,6 @@
   "1e2ff869.78f678": "请选择商品并上传生活图",
   "account.orderIdSearchPlaceholder": "输入订单号",
   "account.search": "搜索",
-  "account.clearSearch": "清空"
+  "account.clearSearch": "清空",
+  "account.aftersalesApplyTime": "售后申请时间"
 }
