@@ -200,6 +200,7 @@
                 v-else
                 variant="detail"
                 :sale-price-cents="currentSalePriceCents"
+                :group-price-cents="currentGroupPriceCents"
                 :market-price-cents="currentMarketPriceCents"
                 :member-price-cents="currentMemberPriceCents"
                 size="lg"
@@ -266,71 +267,6 @@
                 {{ purchaseButtonLabel }}
               </button>
             </div>
-
-            <BCProductPrice
-              variant="detail"
-              :sale-price-cents="currentSalePriceCents"
-              :group-price-cents="currentGroupPriceCents"
-              :market-price-cents="currentMarketPriceCents"
-              :member-price-cents="currentMemberPriceCents"
-              size="lg"
-            />
-          </div>
-
-          <div class="flex w-full flex-col gap-4">
-            <BCProductSpecSelector
-              :specs="product.specs"
-              :selected-specs="selectedSpecs"
-              :product-data="productSkuData"
-              @select="selectSpecValue"
-            />
-
-            <div class="flex w-full items-center gap-6 py-6">
-              <p
-                class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
-              >
-                <span>{{ t('ee3264ed.0bf60b') }}</span>
-                <span
-                  v-if="showStartNum"
-                  class="text-xs font-normal leading-4 text-[#8f99aa]"
-                >
-                  {{ t('2043bbcc.989408', { count: quantityMin }) }}
-                </span>
-              </p>
-              <QuantityStepper
-                class="shrink-0"
-                :quantity="quantity"
-                :min="quantityMin"
-                :max="quantityMax"
-                :loading="isAddingToCart"
-                @decrease="decreaseQuantity"
-                @increase="increaseQuantity"
-              />
-            </div>
-          </div>
-
-          <div class="hidden w-full flex-col gap-4 lg:flex">
-            <button
-              class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
-              :disabled="isAddingToCart || !canAddToCart"
-              @click="addToCart"
-            >
-              <UIcon
-                v-if="isAddingToCart"
-                name="i-heroicons-arrow-path"
-                class="h-5 w-5 animate-spin"
-              />
-              {{ addToCartButtonText }}
-            </button>
-            <button
-              class="w-full border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="!canAddToCart"
-              @click="buyNow"
-            >
-              {{ $t('464b6330.5fd2f9') }}
-            </button>
-          </div>
-
           </div>
         </div>
       </div>
