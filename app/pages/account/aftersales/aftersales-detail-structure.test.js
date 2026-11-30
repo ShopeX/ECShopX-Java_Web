@@ -39,6 +39,11 @@ test('aftersales detail page composes dedicated data flow and sections', () => {
   assert.match(pageSource, /联系客户|处理售后/)
 })
 
+test('aftersales detail order info includes apply time after order time', () => {
+  assert.match(pageSource, /t\('932460cc\.2240cc'\).*detail\.value\?\.orderTime/s)
+  assert.match(pageSource, /t\('account\.aftersalesApplyTime'\).*detail\.value\?\.applyTime/s)
+})
+
 test('aftersales detail progress component renders figma-style step rail', () => {
   assert.ok(existsSync(progressPath))
   assert.match(progressSource, /progressSteps/)

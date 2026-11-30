@@ -22,6 +22,10 @@ test('aftersales detail mapping reads live payload sections', () => {
   assert.match(transformerSource, /description:\s*String\(record\.description \|\| ''\)/)
   assert.match(transformerSource, /paymentMethod:\s*String\(orderInfo\.app_pay_type_desc \|\| orderInfo\.pay_type \|\| ''\)/)
   assert.match(transformerSource, /payTime:\s*AftersalesTransformer\.formatTimestamp\(/)
+  assert.match(
+    transformerSource,
+    /applyTime:\s*AftersalesTransformer\.formatTimestamp\(record\.create_time\)/
+  )
 })
 
 test('aftersales detail mapping uses detail order item data and refund values', () => {

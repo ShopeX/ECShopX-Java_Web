@@ -1367,5 +1367,6 @@
   "1e2ff869.78f678": "Select products and upload lifestyle images",
   "account.orderIdSearchPlaceholder": "Enter order number",
   "account.search": "Search",
-  "account.clearSearch": "Clear"
+  "account.clearSearch": "Clear",
+  "account.aftersalesApplyTime": "After-sales request time"
 }

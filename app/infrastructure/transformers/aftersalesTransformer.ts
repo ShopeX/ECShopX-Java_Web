@@ -216,6 +216,7 @@ export class AftersalesTransformer {
     return {
       aftersalesId: String(record.aftersales_id || record.id || record.aftersales_bn || ''),
       orderId: String(record.order_id || record.tid || ''),
+      applyTime: AftersalesTransformer.formatTimestamp(record.create_time),
       status: statusBucket,
       statusText:
         record.aftersales_status_name || record.status_name || STATUS_TEXT_MAP[statusBucket],
@@ -278,7 +279,8 @@ export class AftersalesTransformer {
       payTime: AftersalesTransformer.formatTimestamp(
         orderInfo.delivery_time || orderInfo.update_time
       ),
-      orderTime: AftersalesTransformer.formatTimestamp(orderInfo.create_time || record.create_time),
+      orderTime: AftersalesTransformer.formatTimestamp(orderInfo.create_time),
+      applyTime: AftersalesTransformer.formatTimestamp(record.create_time),
       goodsAmount: AftersalesTransformer.normalizeFenAmount(orderInfo.item_fee),
       freightAmount: AftersalesTransformer.normalizeFenAmount(orderInfo.freight_fee),
       discountAmount: AftersalesTransformer.normalizeFenAmount(orderInfo.discount_fee),
