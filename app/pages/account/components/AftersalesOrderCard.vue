@@ -1,6 +1,6 @@
 <template>
   <div
-    class="w-full border-b border-[#e5e7eb] bg-white py-[32px] cursor-pointer"
+    class="w-full border-b border-[#e5e7eb] bg-white pt-4 pb-[32px] cursor-pointer"
     role="link"
     tabindex="0"
     @click="openDetail"
