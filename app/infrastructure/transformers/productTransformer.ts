@@ -1,6 +1,11 @@
 import type { IProductListItem } from '~/types/api/item'
 import type { IProduct } from '~/components/BCProductCard/types'
 import { MoneyValueObject, DiscountValueObject } from '~/shared/value-objects'
+import {
+  extractItemPresale,
+  isPresaleItemActive,
+  prependPresaleMarketingTag,
+} from '~/utils/productPresale'
 import { mapPromotionTags } from '~/utils/promotionTags'
 import { resolveGroupPriceCents } from '~/utils/groupPrice'
 
@@ -119,7 +124,9 @@ export class ProductTransformer {
       activityPrice: normalizedProduct.activity_price || 0,
       groupPrice: resolveGroupPriceCents(normalizedProduct),
       marketPrice: normalizedProduct.market_price || 0,
-      memberPrice: normalizedProduct.member_price || 0,
+      memberPrice: isPresaleItemActive(extractItemPresale(apiProduct))
+        ? 0
+        : normalizedProduct.member_price || 0,
       sales: normalizedProduct.sales || 0,
       // 注意：API 返回的数据中可能没有规格和库存信息
       // 这些字段在商品详情中才有，列表中为可选
@@ -127,7 +134,7 @@ export class ProductTransformer {
       specName: undefined,
       stock: undefined,
       // 对齐 vshop：promotion_activity → marketingTags
-      marketingTags: mapPromotionTags(apiProduct),
+      marketingTags: prependPresaleMarketingTag(mapPromotionTags(apiProduct), apiProduct),
     }
   }
 

@@ -7,7 +7,7 @@ import type {
   ICaptchaResponse,
 } from '~/types/api/auth'
 
-const INVALID_AVATAR_URL = '/images/default-avatar.png'
+const INVALID_AVATAR_URL = '/images/default-avatar.svg'
 
 /**
  * 转换后的登录数据模型
@@ -201,7 +201,7 @@ export class AuthTransformer {
    */
   private static getDefaultAvatar(): string {
     // 返回默认头像 URL（可以是占位图或默认图标）
-    return '/images/default-avatar.png'
+    return '/images/default-avatar.svg'
   }
 
   /**

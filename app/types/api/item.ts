@@ -1,4 +1,5 @@
 import type { PaginationParams, PaginationResponse } from './common'
+import type { IItemPresaleApi } from './presale'
 
 // 商品源数据接口 - 基于 ItemDetailTransformer 的字段映射
 export interface IItem {
@@ -62,6 +63,9 @@ export interface IItem {
   kaquan_list: any[]
   groups_list: any[]
   regions: any[]
+
+  /** 预售信息；无此字段或缺省表示非预售商品 */
+  presale?: IItemPresaleApi | null
 }
 
 // 商品列表项类型别名（与 IItem 相同）

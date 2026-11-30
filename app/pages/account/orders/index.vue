@@ -135,7 +135,12 @@
                       />
                       <div class="flex flex-1 min-w-0 gap-[16px] lg:gap-[32px] items-start">
                         <div class="flex-[1_0_0] min-w-0 flex flex-col gap-[4px]">
-                          <!-- 对齐 vshop SpTradeItem：订单列表不展示营销标签 -->
+                          <!-- 对齐 vshop SpTradeItem：订单列表不展示营销标签，仅保留预售标签 -->
+                          <BCProductMarketingTags
+                            v-if="getPresaleTags(item).length > 0"
+                            :tags="getPresaleTags(item)"
+                            placement="inline"
+                          />
                           <h3 class="text-[14px] font-medium leading-5 text-[#101828]">
                             {{ item.itemName }}
                           </h3>
@@ -185,9 +190,9 @@
                     >
                       <span>{{ t('ee3264ed.0bf60b') }}: {{ getTotalQuantity(order) }}</span>
                       <span
-                        >{{ t('de8076e6.450efd') }}:
+                        >{{ getPayableLabel(order) }}:
                         <span class="font-medium text-[16px] text-[#191a1d]"
-                          >{{ formatAmount(order.totalAmount) }}</span
+                          >{{ formatAmount(order.payableAmount) }}</span
                         ></span
                       >
                     </div>
@@ -248,14 +253,16 @@
                             :key="`${order.orderId}-${action}`"
                             type="button"
                             :disabled="
-                              action === 'aftersales' && isOpeningAftersales(order.orderId)
+                              (action === 'aftersales' && isOpeningAftersales(order.orderId)) ||
+                              (action === 'pay' && isPayLocked(order))
                             "
                             :class="[
                               'flex h-[34px] items-center justify-center text-[12px] font-medium leading-4 transition-colors',
                               isMobilePrimaryAction(action)
                                 ? 'bg-[#0f0f10] px-[16px] text-white transition-opacity hover:opacity-90'
                                 : 'border border-[#0f0f10] px-[17px] text-[#191a1d] hover:bg-gray-50',
-                              action === 'aftersales' && isOpeningAftersales(order.orderId)
+                              (action === 'aftersales' && isOpeningAftersales(order.orderId)) ||
+                              (action === 'pay' && isPayLocked(order))
                                 ? 'cursor-not-allowed opacity-60'
                                 : '',
                             ]"
@@ -294,7 +301,8 @@
                         <button
                           v-if="order.canPay"
                           type="button"
-                          class="flex h-[50px] w-auto items-center justify-center bg-[#0f0f10] px-8 text-[12px] font-medium leading-4 text-white transition-opacity hover:opacity-90"
+                          :disabled="isPayLocked(order)"
+                          class="flex h-[50px] w-auto items-center justify-center bg-[#0f0f10] px-8 text-[12px] font-medium leading-4 text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:opacity-50"
                           @click.stop="payNow(order.orderId, order.distributorId)"
                         >
                           {{ t('de8076e6.747349') }}
@@ -408,13 +416,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAftersalesReasonOptions } from '~/composables/useAftersalesReasonOptions'
 import { getBusinessMode } from '~/composables/useTemplate'
 import { orderApiClient } from '~/infrastructure/http/clients/OrderApiClient'
 import { OrderTransformer } from '~/infrastructure/transformers/orderTransformer'
 import { formatMoneyYuan } from '~/utils/currencyFormat'
+import { isPresaleTailPayLocked } from '~/utils/orderPresale'
 import { OrderStatus } from '~/types/api/order'
 import { useOrders } from '~/composables/useOrders'
 import AccountMenu from '../components/AccountMenu.vue'
@@ -423,6 +432,7 @@ import OrderLogisticsDialog from '../components/OrderLogisticsDialog.vue'
 import OrderReviewModal from '../components/OrderReviewModal.vue'
 import AftersalesPanel from '../components/AftersalesPanel.vue'
 import OrderItemThumb from '../components/OrderItemThumb.vue'
+import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
 import OrderIdSearch from '../components/OrderIdSearch.vue'
 import type { AftersalesPanelItem } from '../components/AftersalesFormContent.vue'
 
@@ -602,6 +612,7 @@ function isOpeningAftersales(orderId: string) {
 }
 
 function handleMobileAction(action: MobileOrderAction, order: any) {
+  if (action === 'pay' && isPayLocked(order)) return
   switch (action) {
     case 'pay':
       payNow(order.orderId, order.distributorId)
@@ -657,8 +668,58 @@ function getTotalQuantity(order: any) {
   return order.items.reduce((acc: number, item: any) => acc + item.quantity, 0)
 }
 
+/** 订单列表只展示预售 / 定金预售标签 */
+function getPresaleTags(item: any) {
+  const tags = Array.isArray(item?.marketingTags) ? item.marketingTags : []
+  return tags.filter(
+    (tag: any) => tag?.type === 'presale_deposit' || tag?.type === 'presale_full'
+  )
+}
+
+/**
+ * 定金预售待付尾款：未到尾款支付开始时间（tail_window.tail_start）时禁用「立即支付」
+ * 与订单详情页的「支付尾款」按钮保持一致
+ */
+const tailPayNowTs = ref(Date.now())
+let tailPayTimer: ReturnType<typeof setInterval> | null = null
+
+function isPayLocked(order: any) {
+  return isPresaleTailPayLocked(order?.presale, tailPayNowTs.value)
+}
+
+/** 只有存在「未到尾款时间」的订单时才走秒级计时，避免列表每秒全量重渲染 */
+function syncTailPayTimer() {
+  const hasLocked = (orders.value || []).some((order: any) => isPayLocked(order))
+  if (hasLocked && !tailPayTimer) {
+    tailPayTimer = setInterval(() => {
+      tailPayNowTs.value = Date.now()
+      if (!(orders.value || []).some((order: any) => isPayLocked(order))) {
+        stopTailPayTimer()
+      }
+    }, 1000)
+  } else if (!hasLocked) {
+    stopTailPayTimer()
+  }
+}
+
+function stopTailPayTimer() {
+  if (tailPayTimer) {
+    clearInterval(tailPayTimer)
+    tailPayTimer = null
+  }
+}
+
 function formatAmount(amount: number) {
   return formatMoneyYuan(Number(amount || 0))
+}
+
+/**
+ * 金额标签对齐小程序 comp-tradeitem：
+ * 预售待付款显示当前节点「应付定金 / 应付尾款」，其余仍为「合计」
+ */
+function getPayableLabel(order: any) {
+  if (!order?.isPresalePayableAmount) return t('de8076e6.450efd')
+  return order.payableNode === 'tail' ? t('ecx10653.payableTail') : t('ecx10653.payableDeposit')
 }
 
 function handlePageChange(page: number) {
@@ -777,6 +838,13 @@ function onReviewSubmitted() {
 // 初始化
 onMounted(() => {
   loadOrders()
+})
+
+// 列表数据变化后决定是否需要为尾款按钮计时
+watch(orders, () => syncTailPayTimer(), { immediate: true, deep: false })
+
+onUnmounted(() => {
+  stopTailPayTimer()
 })
 </script>
 

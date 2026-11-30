@@ -95,7 +95,9 @@
         />
 
         <div class="flex items-center gap-6 py-6">
-          <p class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]">
+          <p
+            class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
+          >
             <span>{{ t('ee3264ed.0bf60b') }}</span>
             <span v-if="showStartNum" class="text-xs font-normal leading-4 text-[#8f99aa]">
               {{ t('2043bbcc.989408', { count: quantityMin }) }}
@@ -238,20 +240,17 @@ const marketPriceCents = computed(() =>
   resolvePriceCents(props.productData, currentSpecIdString.value, 'market_price')
 )
 
-const memberPriceCents = computed(() =>
-  resolvePriceCents(props.productData, currentSpecIdString.value, 'member_price')
-)
-
-const {
-  hasMemberPrice,
-  showMarketPrice,
-  showNonMemberPrice,
-  formatDisplayFromFen,
-} = useProductPriceDisplay({
-  salePriceCents,
-  marketPriceCents,
-  memberPriceCents,
+const memberPriceCents = computed(() => {
+  if (isPresaleItemActive(extractItemPresale(props.productData))) return 0
+  return resolvePriceCents(props.productData, currentSpecIdString.value, 'member_price')
 })
+
+const { hasMemberPrice, showMarketPrice, showNonMemberPrice, formatDisplayFromFen } =
+  useProductPriceDisplay({
+    salePriceCents,
+    marketPriceCents,
+    memberPriceCents,
+  })
 
 const canConfirm = computed(() => Boolean(resolvedItemId.value) && currentStock.value > 0)
 

@@ -1,0 +1,245 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AdminAPI",
+    "description": "由《抽奖-接口契约.md》整理而成的 OpenAPI 文档。\n说明：AdminAuth 与 FrontAuth 共享同一套抽奖业务语义，但 base path 不同。\n",
+    "version": "1.0.0",
+    "x-download-time": "2026-09-16T07:01:52.138Z"
+  },
+  "paths": {
+    "/api/v1/promotions/turntableconfig": {
+      "$ref": "/paths/_api_v1_promotions_turntableconfig.json",
+      "post": {
+        "summary": "保存活动"
+      },
+      "get": {
+        "summary": "读取配置"
+      }
+    },
+    "/api/v1/promotions/getturntable": {
+      "$ref": "/paths/_api_v1_promotions_getturntable.json",
+      "get": {
+        "summary": "活动详情"
+      }
+    },
+    "/api/v1/promotions/getturntableList": {
+      "$ref": "/paths/_api_v1_promotions_getturntableList.json",
+      "get": {
+        "summary": "活动列表"
+      }
+    },
+    "/api/v1/promotions/down_lucky_draw/byid": {
+      "$ref": "/paths/_api_v1_promotions_down_lucky_draw_byid.json",
+      "get": {
+        "summary": "手动结束活动"
+      }
+    },
+    "/api/v1/promotions/turntable/copy": {
+      "$ref": "/paths/_api_v1_promotions_turntable_copy.json",
+      "post": {
+        "summary": "复制活动"
+      }
+    },
+    "/api/v1/promotions/getturntable_count/byid": {
+      "$ref": "/paths/_api_v1_promotions_getturntable_count_byid.json",
+      "get": {
+        "summary": "统计"
+      }
+    },
+    "/api/v1/promotions/getturntable_log/byid": {
+      "$ref": "/paths/_api_v1_promotions_getturntable_log_byid.json",
+      "get": {
+        "summary": "记录列表"
+      }
+    },
+    "/api/v1/promotions/down_lucky_draw/export": {
+      "$ref": "/paths/_api_v1_promotions_down_lucky_draw_export.json",
+      "get": {
+        "summary": "导出"
+      }
+    },
+    "/api/v1/setting/language": {
+      "$ref": "/paths/_api_v1_setting_language.json",
+      "get": {
+        "summary": "读取语言配置（配置页）"
+      },
+      "post": {
+        "summary": "保存语言配置"
+      }
+    },
+    "/api/v1/goods/recommend-rules": {
+      "$ref": "/paths/_api_v1_goods_recommend-rules.json",
+      "get": {
+        "summary": "商品推荐规则列表"
+      },
+      "post": {
+        "summary": "新增商品推荐规则"
+      },
+      "put": {
+        "summary": "更新商品推荐规则"
+      }
+    },
+    "/api/v1/goods/recommend-display-settings": {
+      "$ref": "/paths/_api_v1_goods_recommend-display-settings.json",
+      "get": {
+        "summary": "读取商品推荐展示设置"
+      },
+      "put": {
+        "summary": "保存商品推荐展示设置"
+      }
+    },
+    "/api/v1/goods/recommend-rules/{id}": {
+      "$ref": "/paths/_api_v1_goods_recommend-rules_%7Bid%7D.json",
+      "get": {
+        "summary": "商品推荐规则详情"
+      },
+      "delete": {
+        "summary": "删除商品推荐规则"
+      }
+    },
+    "/api/v1/deposit/settings": {
+      "$ref": "/paths/_api_v1_deposit_settings.json",
+      "get": {
+        "summary": "读取储值设置"
+      },
+      "put": {
+        "summary": "保存储值设置"
+      }
+    },
+    "/api/v1/deposit/flows/{type}": {
+      "$ref": "/paths/_api_v1_deposit_flows_%7Btype%7D.json",
+      "get": {
+        "summary": "储值流水列表"
+      }
+    },
+    "/api/v1/deposit/flows/recharge/summary": {
+      "$ref": "/paths/_api_v1_deposit_flows_recharge_summary.json",
+      "get": {
+        "summary": "充值流水概览"
+      }
+    },
+    "/api/v1/deposit/flows/{type}/export": {
+      "$ref": "/paths/_api_v1_deposit_flows_%7Btype%7D_export.json",
+      "get": {
+        "summary": "导出储值流水 CSV"
+      }
+    },
+    "/api/v1/deposit/agreement": {
+      "$ref": "/paths/_api_v1_deposit_agreement.json",
+      "get": {
+        "summary": "读取充值协议"
+      },
+      "put": {
+        "summary": "保存充值协议"
+      }
+    },
+    "/api/v1/promotions/member-signin/daily-points": {
+      "$ref": "/paths/_api_v1_promotions_member-signin_daily-points.json",
+      "get": {
+        "summary": "读取周一至周日日常积分配置"
+      },
+      "put": {
+        "summary": "保存周一至周日日常积分配置"
+      }
+    },
+    "/api/v1/promotions/member-signin/activities": {
+      "$ref": "/paths/_api_v1_promotions_member-signin_activities.json",
+      "get": {
+        "summary": "活动列表"
+      },
+      "post": {
+        "summary": "新增活动（含阶梯）"
+      }
+    },
+    "/api/v1/promotions/member-signin/activities/{id}": {
+      "$ref": "/paths/_api_v1_promotions_member-signin_activities_%7Bid%7D.json",
+      "get": {
+        "summary": "活动详情（含 tiers）"
+      },
+      "put": {
+        "summary": "编辑活动（config_version 乐观锁）"
+      }
+    },
+    "/api/v1/promotions/member-signin/activities/{id}/stop": {
+      "$ref": "/paths/_api_v1_promotions_member-signin_activities_%7Bid%7D_stop.json",
+      "post": {
+        "summary": "中止活动（仅 end_time=now）"
+      }
+    },
+    "/api/v1/promotions/member-signin/coupons/candidates": {
+      "$ref": "/paths/_api_v1_promotions_member-signin_coupons_candidates.json",
+      "get": {
+        "summary": "阶梯券候选（有效且有库存）"
+      }
+    }
+  },
+  "webhooks": {},
+  "components": {
+    "schemas": {
+      "$ref": "/components/schemas/index.json"
+    },
+    "responses": {
+      "$ref": "/components/responses/index.json"
+    },
+    "securitySchemes": {
+      "$ref": "/components/securitySchemes/index.json"
+    },
+    "parameters": {
+      "ActivityIdQuery": {
+        "name": "id",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "PageQuery": {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "default": 1
+        }
+      },
+      "PageSizeQuery": {
+        "name": "pageSize",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "default": 20
+        }
+      },
+      "FlowType": {
+        "name": "type",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "recharge",
+            "consume",
+            "refund"
+          ]
+        }
+      },
+      "ActivityId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    }
+  },
+  "servers": [],
+  "security": [
+    {
+      "OperatorBearer": []
+    }
+  ]
+}

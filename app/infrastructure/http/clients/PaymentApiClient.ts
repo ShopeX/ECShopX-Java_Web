@@ -21,6 +21,8 @@ export interface IGetPaymentListParams {
   platform?: string
   /** BBC 店铺范围判断依赖，缺省按 0（平台/自营） */
   distributor_id?: string | number
+  /** 储值充值页传 deposit_recharge，服务端排除 offline_pay / deposit / point */
+  order_type?: string
 }
 
 /** 获取支付方式 - 200 响应 */
@@ -61,6 +63,8 @@ export interface IOrderPaymentInfoRequest {
   pay_type: string
   return_url: string
   pay_channel: string
+  /** 预售尾款支付节点（对齐 vshop node_type: tail） */
+  node_type?: 'tail'
 }
 
 /** 查询订单支付信息 - 200 响应 data */
@@ -170,6 +174,9 @@ export class PaymentApiClient {
     if (params?.distributor_id != null && params.distributor_id !== '') {
       query.distributor_id = String(params.distributor_id)
     }
+    if (params?.order_type) {
+      query.order_type = String(params.order_type)
+    }
     return this.http('/wxapp/trade/payment/list', {
       method: 'GET',
       query,
@@ -210,6 +217,7 @@ export class PaymentApiClient {
         pay_type: body.pay_type,
         return_url: body.return_url,
         pay_channel: body.pay_channel,
+        ...(body.node_type ? { node_type: body.node_type } : {}),
       },
       ...options,
     } as any)

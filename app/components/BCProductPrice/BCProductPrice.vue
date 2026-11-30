@@ -33,6 +33,9 @@
         {{ formatMoneyFen(marketPriceCents) }}
       </span>
     </div>
+    <p v-if="showPresaleDeposit" :class="depositPriceClass" data-testid="product-price-deposit">
+      {{ t('ecx10653.depositAmountLabel', { amount: formatMoneyFen(depositAmountCents) }) }}
+    </p>
   </div>
 </template>
 
@@ -50,6 +53,8 @@ interface Props {
   layout?: 'inline' | 'stack'
   /** detail：详情页 / SKU 抽屉样式（会员价标签在价格右侧） */
   variant?: 'default' | 'detail'
+  /** 定金预售：定金金额（分），>0 时在价格下方展示 */
+  depositAmountCents?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -59,6 +64,7 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'lg',
   layout: undefined,
   variant: 'default',
+  depositAmountCents: 0,
 })
 
 const { t } = useI18n()
@@ -100,5 +106,15 @@ const marketPriceClass = computed(() =>
   props.size === 'lg'
     ? 'text-base font-normal leading-6 text-[#99a1af] line-through decoration-solid'
     : 'text-xs font-normal leading-4 text-[#99a1af] line-through decoration-solid'
+)
+
+const depositAmountCents = computed(() => Math.max(0, props.depositAmountCents))
+
+const showPresaleDeposit = computed(() => depositAmountCents.value > 0)
+
+const depositPriceClass = computed(() =>
+  props.size === 'lg'
+    ? "font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
+    : "font-['Noto_Sans_SC'] text-xs font-normal leading-4 text-[#4a5565]"
 )
 </script>

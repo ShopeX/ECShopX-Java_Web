@@ -75,8 +75,18 @@ export function useOrders() {
     }
   }
 
-  /** 对齐 vshop：线下凭证待审显示「待商家确认」 */
+  /**
+   * 对齐 vshop：线下凭证待审显示「待商家确认」
+   * 预售订单（presaleDetail 快照存在）优先用订单级状态文案：待付定金 / 待付尾款
+   */
   function resolveOrderListStatusText(order: any) {
+    if (order?.presale?.isPresaleOrder) {
+      // 预售订单状态文案取订单级 order_status_msg（待付定金 / 待付尾款 …）
+      const presaleStatusText = String(order?.displayStatusBadge || '').trim()
+      if (presaleStatusText) {
+        return presaleStatusText
+      }
+    }
     if (order?.isOfflinePendingReview || String(order?.offlinePayCheckStatus) === '0') {
       return t('eab46cc2.awaitingMerchantConfirm')
     }

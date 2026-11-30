@@ -11,7 +11,9 @@ export class RecommendationMatchTransformer {
     return list.map((item: any) => {
       const price = Number(item.price ?? 0) / 100
       const marketPrice = this.toYuan(item.market_price ?? item.marketPrice)
-      const memberPrice = this.toYuan(item.member_price ?? item.memberPrice)
+      const memberPrice = isPresaleItemActive(extractItemPresale(item))
+        ? undefined
+        : this.toYuan(item.member_price ?? item.memberPrice)
       const activityPrice = this.toYuan(item.activity_price ?? item.activityPrice)
       const groupPrice = resolveGroupPriceCents(item) / 100
 
