@@ -5,6 +5,7 @@ import enUS from '../../locales/en-US.json'
 import ar from '../../locales/ar.json'
 import jaJP from '../../locales/ja-JP.json'
 import ruRU from '../../locales/ru-RU.json'
+import koKR from '../../locales/ko-KR.json'
 
 export const availableLocales: ILocaleConfig[] = [
   {
@@ -43,6 +44,12 @@ export const availableLocales: ILocaleConfig[] = [
     direction: 'ltr',
     currencySymbol: '₽',
   },
+  {
+    code: 'ko-KR',
+    name: '한국어',
+    direction: 'ltr',
+    currencySymbol: '₩',
+  },
 ]
 
 export const defaultLocale = availableLocales[0]!
@@ -54,6 +61,7 @@ const messagesMap: Record<string, IMessages> = {
   ar: ar,
   'ja-JP': jaJP,
   'ru-RU': ruRU,
+  'ko-KR': koKR,
 }
 
 export function getLocale(code: string): ILocaleConfig {
