@@ -10,10 +10,10 @@
     <div :class="innerClasses">
       <div class="col-start-1 row-start-1 flex items-center gap-3 lg:gap-6">
         <a v-if="isLogoLeft && isExternalLogoLink" :href="logoLink" class="flex items-center">
-          <img :src="logoUrl" :alt="section.title || 'logo'" class="h-10 w-auto object-contain" />
+          <img :src="logoUrl" :alt="section.title || 'logo'" class="h-[90px] w-auto max-w-full object-contain" />
         </a>
         <NuxtLink v-else-if="isLogoLeft" :to="resolvedLogoLink" class="flex items-center">
-          <img :src="logoUrl" :alt="section.title || 'logo'" class="h-10 w-auto object-contain" />
+          <img :src="logoUrl" :alt="section.title || 'logo'" class="h-[90px] w-auto max-w-full object-contain" />
         </NuxtLink>
 
         <button
@@ -55,14 +55,14 @@
         :href="logoLink"
         class="col-start-2 row-start-1 flex items-center justify-self-center"
       >
-        <img :src="logoUrl" :alt="section.title || 'logo'" class="h-10 w-auto object-contain" />
+        <img :src="logoUrl" :alt="section.title || 'logo'" class="h-[90px] w-auto max-w-full object-contain" />
       </a>
       <NuxtLink
         v-else-if="!isLogoLeft"
         :to="resolvedLogoLink"
         class="col-start-2 row-start-1 flex items-center justify-self-center"
       >
-        <img :src="logoUrl" :alt="section.title || 'logo'" class="h-10 w-auto object-contain" />
+        <img :src="logoUrl" :alt="section.title || 'logo'" class="h-[90px] w-auto max-w-full object-contain" />
       </NuxtLink>
 
       <div class="col-start-3 row-start-1 flex h-5 items-center justify-end gap-3 lg:gap-6">
