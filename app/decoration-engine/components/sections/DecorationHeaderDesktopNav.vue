@@ -1,5 +1,5 @@
 <template>
-  <nav class="dh-nav" :data-mode="mode" :style="panelStyle" aria-label="primary">
+  <nav class="dh-nav" :data-mode="mode" :style="panelStyle" aria-label="primary" @keydown.esc="closeMenu">
     <ul class="dh-nav__list">
       <li
         v-for="item in items"
@@ -23,6 +23,7 @@
             :style="panelStyle"
             @mouseenter="openItem(item.id)"
             @mouseleave="scheduleClose"
+            @keydown.esc="closeMenu"
           >
             <div class="dh-nav__mega" :style="panelSurfaceStyle">
               <div class="dh-nav__mega-grid">
@@ -51,6 +52,7 @@
           :style="panelStyle"
           @mouseenter="openItem(item.id)"
           @mouseleave="scheduleClose"
+          @keydown.esc="closeMenu"
         >
           <div class="dh-nav__mega" :style="panelSurfaceStyle">
             <div class="dh-nav__mega-grid">
@@ -154,6 +156,7 @@ const openId = ref<number | null>(null)
 let closeTimer: ReturnType<typeof setTimeout> | null = null
 
 function setOpenId(next: number | null) {
+  if (openId.value === next) return
   openId.value = next
   emit('open-change', next !== null)
 }
@@ -163,7 +166,14 @@ function openItem(id: number) {
     clearTimeout(closeTimer)
     closeTimer = null
   }
-  setOpenId(id)
+  const item = props.items.find((item) => item.id === id)
+  setOpenId(item?.children?.length ? id : null)
+}
+
+function closeMenu() {
+  if (closeTimer) clearTimeout(closeTimer)
+  closeTimer = null
+  setOpenId(null)
 }
 
 function scheduleClose() {
@@ -174,7 +184,10 @@ function scheduleClose() {
   }, 140)
 }
 
+onMounted(() => window.addEventListener('blur', closeMenu))
+
 onBeforeUnmount(() => {
+  window.removeEventListener('blur', closeMenu)
   if (closeTimer) clearTimeout(closeTimer)
   if (openId.value !== null) emit('open-change', false)
 })
@@ -378,7 +391,6 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   z-index: 90;
-  animation: dh-nav-mega-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dh-nav__mega-layer--fixed {
@@ -395,6 +407,8 @@ onBeforeUnmount(() => {
 }
 
 .dh-nav__mega {
+  /* Animate content, leaving the local layer's translateX centering intact. */
+  animation: dh-nav-mega-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   background-color: var(--dh-panel-bg, #fff);
   color: var(--dh-panel-fg, #191a1d);
   opacity: 1;
@@ -508,6 +522,7 @@ onBeforeUnmount(() => {
   .dh-nav__trigger::after,
   .dh-nav__flyout,
   .dh-nav__mega-layer,
+  .dh-nav__mega,
   .dh-nav__dropdown :deep(a),
   .dh-nav__mega-heading :deep(a::after),
   .dh-nav__mega-links :deep(a) {
