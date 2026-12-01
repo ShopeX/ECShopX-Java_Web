@@ -16,7 +16,8 @@ type FetchUserInfoResult =
   | { success: true; data: UserInfo }
   | { success: false; error: string }
 
-let fetchUserInfoTask: Promise<FetchUserInfoResult> | null = null
+// SSR requests have separate stores; only deduplicate within the same store.
+const fetchUserInfoTasks = new WeakMap<object, Promise<FetchUserInfoResult>>()
 
 /**
  * 用户状态接口
@@ -196,16 +197,18 @@ export const useUserStore = defineStore('user', {
      * 获取用户信息
      */
     async fetchUserInfo(): Promise<FetchUserInfoResult> {
-      if (fetchUserInfoTask) {
-        return fetchUserInfoTask
+      const pending = fetchUserInfoTasks.get(this)
+      if (pending) {
+        return pending
       }
 
-      fetchUserInfoTask = this.fetchUserInfoInternal()
+      const task = this.fetchUserInfoInternal()
+      fetchUserInfoTasks.set(this, task)
 
       try {
-        return await fetchUserInfoTask
+        return await task
       } finally {
-        fetchUserInfoTask = null
+        fetchUserInfoTasks.delete(this)
       }
     },
 
