@@ -46,6 +46,10 @@
                 class="flex flex-col gap-4 py-8 border-b border-[#e5e7eb] last:border-0"
               >
                 <!-- 商品行 -->
+                <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-[#4a5565]">
+                  <p class="break-all">{{ t('de8076e6.1e8dc2') }}: {{ review.orderId || '-' }}</p>
+                  <p>{{ t('de8076e6.2240cc') }}: {{ review.orderTime || '-' }}</p>
+                </div>
                 <div class="flex items-start gap-4">
                   <img
                     :src="review.itemImage"
@@ -138,6 +142,10 @@
             :key="index"
             class="flex flex-col gap-4 py-6 border-b border-[#e5e7eb] last:border-0"
           >
+            <div class="flex flex-col gap-1 text-xs text-[#4a5565]">
+              <p class="break-all">{{ t('de8076e6.1e8dc2') }}: {{ review.orderId || '-' }}</p>
+              <p>{{ t('de8076e6.2240cc') }}: {{ review.orderTime || '-' }}</p>
+            </div>
             <div class="flex items-start gap-4">
               <img
                 :src="review.itemImage"
@@ -244,6 +252,8 @@ async function loadData(page = 1) {
     result.orders.forEach((order: any) => {
       order.items.forEach((item: any) => {
         mappedReviews.push({
+          orderId: order.orderId,
+          orderTime: order.orderTime,
           itemName: item.itemName,
           itemImage: item.itemImage,
           skuNo: item.skuNo,
