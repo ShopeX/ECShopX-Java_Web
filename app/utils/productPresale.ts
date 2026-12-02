@@ -17,6 +17,12 @@ function toBool(value: unknown): boolean {
   return false
 }
 
+/** 与小程序一致：仅 false / 0 / '0' 视为不可退，缺省可退 */
+function resolveDepositRefundable(value: unknown): boolean {
+  if (value === false || value === 0 || value === '0') return false
+  return true
+}
+
 function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null
   const num = Number(value)
@@ -202,7 +208,7 @@ export function resolveProductPresaleView(
   const locale = 'zh-CN'
   const deliveryText = resolveDeliveryText(presale, locale)
   const ruleContent = String(presale.rule_content ?? '').trim()
-  const depositRefundable = presale.deposit_refundable !== false
+  const depositRefundable = resolveDepositRefundable(presale.deposit_refundable)
 
   return {
     isPresale: true,

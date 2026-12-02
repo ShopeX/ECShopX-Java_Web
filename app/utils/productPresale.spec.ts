@@ -62,6 +62,42 @@ describe('productPresale', () => {
     expect(view.depositAmountCents).toBe(100)
     expect(view.presaleStock).toBe(8)
     expect(view.deliveryText).toBeTruthy()
+    expect(view.showDepositNonRefundableNote).toBe(false)
+  })
+
+  it('shows deposit non-refundable note when deposit_refundable is falsey', () => {
+    for (const value of [false, 0, '0'] as const) {
+      const view = resolveProductPresaleView(
+        {
+          nospec: 1,
+          presale: { ...samplePresale, deposit_refundable: value },
+        },
+        'default',
+        1_000
+      )
+      expect(view.depositRefundable).toBe(false)
+      expect(view.showDepositNonRefundableNote).toBe(true)
+    }
+  })
+
+  it('keeps deposit refundable by default for full or missing flags', () => {
+    expect(
+      resolveProductPresaleView(
+        { nospec: 1, presale: { ...samplePresale, deposit_refundable: undefined } },
+        'default',
+        1_000
+      ).showDepositNonRefundableNote
+    ).toBe(false)
+    expect(
+      resolveProductPresaleView(
+        {
+          nospec: 1,
+          presale: { ...samplePresale, presale_type: 'full', deposit_refundable: false },
+        },
+        'default',
+        1_000
+      ).showDepositNonRefundableNote
+    ).toBe(false)
   })
 
   it('returns inactive view for normal goods', () => {
