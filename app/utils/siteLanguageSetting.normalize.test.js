@@ -10,6 +10,10 @@ const API_CODE_TO_LOCALE = {
   'zh-TW': 'zhtw',
   'ja-JP': 'ja',
   'ru-RU': 'ru',
+  'ko-KR': 'ko',
+  ko_KR: 'ko',
+  kr: 'ko',
+  ko: 'ko',
 }
 
 function normalize(raw) {
@@ -66,5 +70,22 @@ test('normalize maps ja-JP and ru-RU api codes', () => {
   assert.deepEqual(
     result.enabledLanguages.map((i) => i.locale),
     ['zh', 'ja', 'ru']
+  )
+})
+
+test('normalize maps ko-KR / ko_KR / kr api codes', () => {
+  const result = normalize({
+    defaultLanguage: 'ko-KR',
+    enabledLanguages: [
+      { code: 'zh-CN', name: '中文', sort: 1 },
+      { code: 'ko-KR', name: '한국어', sort: 2 },
+      { code: 'ko_KR', name: '한국어', sort: 3 },
+      { code: 'kr', name: '한국어', sort: 4 },
+    ],
+  })
+  assert.equal(result.defaultLanguage, 'ko')
+  assert.deepEqual(
+    result.enabledLanguages.map((i) => i.locale),
+    ['zh', 'ko', 'ko', 'ko']
   )
 })

@@ -40,6 +40,13 @@ const API_CODE_TO_LOCALE: Record<string, AppLocaleCode> = {
   'ru-RU': 'ru',
   'ru-ru': 'ru',
   ru: 'ru',
+  'ko-KR': 'ko',
+  'ko-kr': 'ko',
+  ko_KR: 'ko',
+  ko_kr: 'ko',
+  ko: 'ko',
+  kr: 'ko',
+  KR: 'ko',
 }
 
 export type SiteLanguageItem = {
@@ -61,7 +68,13 @@ function mapApiCodeToLocale(code?: string | null): AppLocaleCode | '' {
   if (API_CODE_TO_LOCALE[raw]) return API_CODE_TO_LOCALE[raw]
   const lower = raw.toLowerCase()
   if (API_CODE_TO_LOCALE[lower]) return API_CODE_TO_LOCALE[lower]
+  // 兼容 ko_KR / KO-KR 等写法
+  const underscored = raw.replace(/-/g, '_')
+  if (API_CODE_TO_LOCALE[underscored]) return API_CODE_TO_LOCALE[underscored]
+  const underscoredLower = lower.replace(/-/g, '_')
+  if (API_CODE_TO_LOCALE[underscoredLower]) return API_CODE_TO_LOCALE[underscoredLower]
   if (isSupportedLocale(raw)) return raw
+  if (isSupportedLocale(lower)) return lower as AppLocaleCode
   return ''
 }
 
