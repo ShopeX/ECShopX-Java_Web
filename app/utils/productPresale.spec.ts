@@ -6,6 +6,7 @@ import {
   formatPresaleShipDate,
   mapPresaleMarketingTag,
   prependPresaleMarketingTag,
+  resolveListProductStock,
   resolvePresaleStockForSku,
   resolveProductPresaleView,
 } from '~/utils/productPresale'
@@ -154,6 +155,24 @@ describe('productPresale', () => {
     expect(
       mapPresaleMarketingTag({ presale: { ...samplePresale, presale_type: 'full' } })?.variant
     ).toBe('solid')
+  })
+
+  it('resolveListProductStock reads presale_stock_total for presale list items', () => {
+    expect(
+      resolveListProductStock({
+        store: 100,
+        presale: { is_presale: true, presale_stock_total: 3 },
+      })
+    ).toBe(3)
+    expect(resolveListProductStock({ store: 10 })).toBe(10)
+    expect(
+      resolveListProductStock({
+        store: 100,
+        is_presale: true,
+        presale_type: 'full',
+        presale: { is_presale: true },
+      })
+    ).toBe(0)
   })
 
   it('prepends presale tag before promotion tags', () => {

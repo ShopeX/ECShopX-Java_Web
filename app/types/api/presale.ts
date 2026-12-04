@@ -37,6 +37,8 @@ export interface IItemPresaleApi {
   grade_ids?: Array<string | number>
   /** 单规格商品的预售库存；多规格在 spec_items[].presale_stock */
   presale_stock?: number | string
+  /** 列表/挂件：预售可售总量（多规格汇总）；列表侧库存以此为准 */
+  presale_stock_total?: number | string
   rule_content?: string
   refund_rule?: string
   [key: string]: unknown

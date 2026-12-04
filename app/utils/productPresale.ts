@@ -53,11 +53,43 @@ export function normalizePresaleMode(raw: unknown): PresaleMode | null {
 
 const PRESALE_TAG_TYPES = new Set(['presale_deposit', 'presale_full'])
 
-/** 商品/购物车传的是 payload.presale；订单行传的是平铺的 presaleDetail */
+/** 列表/挂件：是否按预售商品处理（对齐 vshop presaleFlag） */
+export function isPresaleListItem(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false
+  const record = payload as Record<string, unknown>
+  return isPresaleItemActive(extractItemPresale(payload)) || toBool(record.is_presale)
+}
+
+/** 商品/购物车传的是 payload.presale；订单行也可能是平铺的 is_presale / presale_type */
 function resolvePresaleModeForTag(payload: unknown): PresaleMode | null {
-  const source = extractItemPresale(payload) ?? (payload as Record<string, unknown> | null)
-  if (!source || !toBool(source.is_presale)) return null
-  return normalizePresaleMode(source.presale_type)
+  if (!isPresaleListItem(payload)) return null
+  const record = payload as Record<string, unknown>
+  const presale = extractItemPresale(payload)
+  return normalizePresaleMode(presale?.presale_type ?? record.presale_type)
+}
+
+function readListStockValue(value: unknown): number | undefined {
+  if (value == null || value === '') return undefined
+  const num = Number(value)
+  if (!Number.isFinite(num)) return undefined
+  return Math.max(0, Math.floor(num))
+}
+
+/**
+ * 列表/batch/挂件库存：普通商品读 store；预售读 presale.presale_stock_total（不读 store）
+ * 对齐 vshop pickListStore
+ */
+export function resolveListProductStock(payload: unknown): number | undefined {
+  if (!payload || typeof payload !== 'object') return undefined
+  const record = payload as Record<string, unknown>
+
+  if (!isPresaleListItem(payload)) {
+    return readListStockValue(record.store ?? record.goods_store ?? record.stock)
+  }
+
+  const total = extractItemPresale(payload)?.presale_stock_total
+  const parsed = readListStockValue(total)
+  return parsed ?? 0
 }
 
 /** 商详/列表营销标签：定金预售 / 全款预售（PRD §3.2，排在满减等活动标签前） */

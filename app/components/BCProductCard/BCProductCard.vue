@@ -19,6 +19,13 @@
           @error="handleImageError"
         />
         <BCProductMarketingTags :tags="product.marketingTags" placement="overlay" />
+        <div
+          v-if="isSoldOut"
+          class="absolute inset-0 z-[1] flex items-center justify-center bg-black/45 pointer-events-none"
+          data-testid="product-card-sold-out"
+        >
+          <span class="text-sm font-medium text-white">{{ t('c23b194b.outOfStock') }}</span>
+        </div>
       </div>
 
       <!-- 商品信息区域 - 带灰色背景 -->
@@ -87,6 +94,10 @@ const props = withDefaults(defineProps<Props>(), {
 const localePath = useLocalePath()
 const { t } = useI18n()
 const productLink = computed(() => localePath(`/products/${props.product.itemId}` as any))
+
+const isSoldOut = computed(
+  () => props.product.stock !== undefined && props.product.stock <= 0
+)
 
 // BBC 模式判断（NUXT_PUBLIC_BUSINESS_MODE=bbc 时为 BBC 模式）
 const isBBC = computed(() => getBusinessMode() === 'bbc')
