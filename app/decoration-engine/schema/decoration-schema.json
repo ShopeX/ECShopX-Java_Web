@@ -16,7 +16,10 @@
       "sticky_header_type": {
         "type": "enum",
         "default": "none",
-        "values": ["none", "always"]
+        "values": [
+          "none",
+          "always"
+        ]
       },
       "background_color": {
         "type": "string",
@@ -37,7 +40,11 @@
       "menu_type_desktop": {
         "type": "enum",
         "default": "drawer",
-        "values": ["drawer", "dropdown", "mega"]
+        "values": [
+          "drawer",
+          "dropdown",
+          "mega"
+        ]
       },
       "show_line_separator": {
         "type": "boolean",
@@ -717,6 +724,49 @@
         "type": "boolean",
         "default": true
       }
+    },
+    "gallery": {
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "subtitle": {
+        "type": "string",
+        "default": ""
+      },
+      "header_alignment": {
+        "type": "enum",
+        "default": "left",
+        "values": [
+          "left",
+          "center",
+          "right"
+        ]
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "light",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "m"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "m"
+      }
     }
   },
   "blocks": {
@@ -1090,7 +1140,11 @@
       "content_layout": {
         "type": "enum",
         "default": "left",
-        "values": ["left", "center", "right"]
+        "values": [
+          "left",
+          "center",
+          "right"
+        ]
       },
       "title": {
         "type": "string",
@@ -1217,6 +1271,57 @@
         "default": ""
       },
       "header_text_color": {
+        "type": "string",
+        "default": ""
+      }
+    },
+    "gallery-item": {
+      "media_type": {
+        "type": "enum",
+        "default": "image",
+        "values": [
+          "image",
+          "video"
+        ]
+      },
+      "media_side": {
+        "type": "enum",
+        "default": "left",
+        "values": [
+          "left",
+          "right"
+        ]
+      },
+      "content_alignment": {
+        "type": "enum",
+        "default": "left",
+        "values": [
+          "left",
+          "center",
+          "right"
+        ]
+      },
+      "image": {
+        "type": "string",
+        "default": ""
+      },
+      "video_url": {
+        "type": "string",
+        "default": ""
+      },
+      "poster_url": {
+        "type": "string",
+        "default": ""
+      },
+      "tag": {
+        "type": "string",
+        "default": ""
+      },
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "description": {
         "type": "string",
         "default": ""
       }

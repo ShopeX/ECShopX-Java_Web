@@ -9,6 +9,7 @@ import DecorationHeaderSection from '~/decoration-engine/components/sections/Dec
 import ImageHotspot from '~/decoration-engine/components/sections/ImageHotspot.vue'
 import ProductShelf from '~/decoration-engine/components/sections/ProductShelf.vue'
 import ProductTabShelf from '~/decoration-engine/components/sections/ProductTabShelf.vue'
+import Gallery from '~/decoration-engine/components/sections/Gallery.vue'
 
 export type DecorationRegistry = Record<string, Component>
 
@@ -23,6 +24,7 @@ export const decorationRegistry: DecorationRegistry = {
   'image-hotspot': ImageHotspot,
   'product-shelf': ProductShelf,
   'product-tab-shelf': ProductTabShelf,
+  gallery: Gallery,
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
