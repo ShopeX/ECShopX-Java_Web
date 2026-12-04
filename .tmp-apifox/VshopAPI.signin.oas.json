@@ -1,0 +1,5805 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AdminAPI",
+    "description": "由《抽奖-接口契约.md》整理而成的 OpenAPI 文档。\n说明：AdminAuth 与 FrontAuth 共享同一套抽奖业务语义，但 base path 不同。\n",
+    "version": "1.0.0"
+  },
+  "tags": [
+    {
+      "name": "AdminLuckyDraw"
+    },
+    {
+      "name": "语言设置"
+    },
+    {
+      "name": "商品推荐"
+    },
+    {
+      "name": "会员储值"
+    },
+    {
+      "name": "会员签到"
+    }
+  ],
+  "paths": {
+    "/api/v1/promotions/turntableconfig": {
+      "post": {
+        "summary": "保存活动",
+        "deprecated": false,
+        "description": "创建时不传 id（或 id=0）；更新时必须传正整数 id 和读取时对应的 config_version。\nactivity_type 固定为 wheel，cost_type 固定为 2（积分）。\n",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TurntableConfigCreateRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TurntableConfigUpdateRequest"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TurntableSaveResponse"
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "400": {
+            "description": "业务校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResult"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 1
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "f0dsU8P_8INbgfeNzbTSp",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "f0dsU8P_8INbgfeNzbTSp",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "f0dsU8P_8INbgfeNzbTSp": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047172-run"
+      },
+      "get": {
+        "summary": "读取配置",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/TurntableConfig"
+                            },
+                            {
+                              "type": "array",
+                              "description": "现网兼容：无数据时可返回空数组",
+                              "items": {
+                                "$ref": "#/components/schemas/TurntableConfig"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "P9VE54nr8SOFOue3ExAtY",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "P9VE54nr8SOFOue3ExAtY",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "P9VE54nr8SOFOue3ExAtY": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047173-run"
+      }
+    },
+    "/api/v1/promotions/getturntable": {
+      "get": {
+        "summary": "活动详情",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TurntableDetail"
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "8Ec68GepNN6NiHcD2xMs1",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "8Ec68GepNN6NiHcD2xMs1",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "8Ec68GepNN6NiHcD2xMs1": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047174-run"
+      }
+    },
+    "/api/v1/promotions/getturntableList": {
+      "get": {
+        "summary": "活动列表",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "activity_id",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "activity_name",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ActivityStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TurntableListPage"
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "JNNSGTLoLha1pae4MCIyb",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "JNNSGTLoLha1pae4MCIyb",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "JNNSGTLoLha1pae4MCIyb": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047175-run"
+      }
+    },
+    "/api/v1/promotions/down_lucky_draw/byid": {
+      "get": {
+        "summary": "手动结束活动",
+        "deprecated": false,
+        "description": "仅允许进行中活动，将 end_time 置为 now。",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "query",
+            "description": "",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ManualStopResponse"
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "vEOcRkseRe8IkAGX7Dvv-",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "vEOcRkseRe8IkAGX7Dvv-",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "vEOcRkseRe8IkAGX7Dvv-": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047176-run"
+      }
+    },
+    "/api/v1/promotions/turntable/copy": {
+      "post": {
+        "summary": "复制活动",
+        "deprecated": false,
+        "description": "只复制配置，不复制抽奖历史；所有 prize_id 重生，config_version 置为 1。",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurntableCopyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TurntableCopyResponse"
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "o3Cf3BG6JawYWoet7FQFE",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "o3Cf3BG6JawYWoet7FQFE",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "o3Cf3BG6JawYWoet7FQFE": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047177-run"
+      }
+    },
+    "/api/v1/promotions/getturntable_count/byid": {
+      "get": {
+        "summary": "统计",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "query",
+            "description": "",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TurntableStatistics"
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "bKrCd2XQNVTklh4roTPCC",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "bKrCd2XQNVTklh4roTPCC",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "bKrCd2XQNVTklh4roTPCC": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047178-run"
+      }
+    },
+    "/api/v1/promotions/getturntable_log/byid": {
+      "get": {
+        "summary": "记录列表",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [
+          {
+            "name": "activity_id",
+            "in": "query",
+            "description": "",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TurntableRecordPage"
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "UCNuQcxbwWkanLov4iUAM",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "UCNuQcxbwWkanLov4iUAM",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "UCNuQcxbwWkanLov4iUAM": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047179-run"
+      }
+    },
+    "/api/v1/promotions/down_lucky_draw/export": {
+      "get": {
+        "summary": "导出",
+        "deprecated": false,
+        "description": "",
+        "tags": [
+          "AdminLuckyDraw"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "x-apifox-orders": [],
+                          "properties": {},
+                          "x-apifox-ignore-properties": []
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "data"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "AdminAuth": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "9IQe7XyN2LhfaKJZjHkFm",
+                  "schemeIds": [
+                    "AdminAuth"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "9IQe7XyN2LhfaKJZjHkFm",
+                "configs": {
+                  "AdminAuth": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "9IQe7XyN2LhfaKJZjHkFm": {
+                  "AdminAuth": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "营销抽奖",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511047180-run"
+      }
+    },
+    "/api/v1/setting/language": {
+      "get": {
+        "summary": "读取语言配置（配置页）",
+        "deprecated": false,
+        "description": "routeAlias: setting.language.get\n固定返回四种语言（含 enabled=false）；无 Redis 键时 version=0，仅 zh-CN 启用。\n",
+        "operationId": "settingLanguageGet",
+        "tags": [
+          "语言设置"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功或业务错误（422 时 body.data.status_code=422）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResultLanguageAdminSetting"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Dingo422Response"
+                    }
+                  ]
+                },
+                "examples": {
+                  "default": {
+                    "summary": "无 Redis 键缺省",
+                    "value": {
+                      "code": 200,
+                      "msg": "success",
+                      "data": {
+                        "version": 0,
+                        "configValid": true,
+                        "configWarning": null,
+                        "defaultLanguage": "zh-CN",
+                        "enabledCount": 1,
+                        "languages": [
+                          {
+                            "code": "zh-CN",
+                            "displayName": "中文",
+                            "enabled": true,
+                            "sort": 1
+                          },
+                          {
+                            "code": "en-CN",
+                            "displayName": "English",
+                            "enabled": false,
+                            "sort": 2
+                          },
+                          {
+                            "code": "ar-SA",
+                            "displayName": "العربية",
+                            "enabled": false,
+                            "sort": 3
+                          },
+                          {
+                            "code": "zh-TW",
+                            "displayName": "中文繁体",
+                            "enabled": false,
+                            "sort": 4
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "401": {
+            "description": "未登录 / 无权限",
+            "headers": {},
+            "x-apifox-ordering": 1
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "语言设置",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511492204-run"
+      },
+      "post": {
+        "summary": "保存语言配置",
+        "deprecated": false,
+        "description": "routeAlias: setting.language.set\n全量替换 Redis；已有配置时 body.version 必填且与 GET 一致。\n",
+        "operationId": "settingLanguageSet",
+        "tags": [
+          "语言设置"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageSettingSaveRequest"
+              },
+              "example": {
+                "version": 1,
+                "defaultLanguage": "zh-CN",
+                "languages": [
+                  {
+                    "code": "zh-CN",
+                    "enabled": true
+                  },
+                  {
+                    "code": "en-CN",
+                    "enabled": true
+                  },
+                  {
+                    "code": "ar-SA",
+                    "enabled": false
+                  },
+                  {
+                    "code": "zh-TW",
+                    "enabled": false
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功或业务错误（422）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResultLanguageSaveResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Dingo422Response"
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "success",
+                    "value": {
+                      "code": 200,
+                      "msg": "success",
+                      "data": {
+                        "result": true,
+                        "version": 2,
+                        "defaultLanguage": "zh-CN",
+                        "enabledCount": 2,
+                        "message": "语言设置已保存",
+                        "languages": [
+                          {
+                            "code": "zh-CN",
+                            "displayName": "中文",
+                            "enabled": true,
+                            "sort": 1
+                          },
+                          {
+                            "code": "en-CN",
+                            "displayName": "English",
+                            "enabled": true,
+                            "sort": 2
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "versionConflict": {
+                    "summary": "乐观锁冲突",
+                    "value": {
+                      "data": {
+                        "message": "配置已被他人修改，请刷新后重试",
+                        "status_code": 422
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "401": {
+            "description": "未登录 / 无权限",
+            "headers": {},
+            "x-apifox-ordering": 1
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "语言设置",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-511492205-run"
+      }
+    },
+    "/api/v1/goods/recommend-rules": {
+      "get": {
+        "summary": "商品推荐规则列表",
+        "deprecated": false,
+        "description": "",
+        "operationId": "goodsRecommendRulesList",
+        "tags": [
+          "商品推荐"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "规则名称包含匹配（不区分大小写）",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultRuleList"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "NjLI-aj1OR0rPm96EikNa",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "NjLI-aj1OR0rPm96EikNa",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "NjLI-aj1OR0rPm96EikNa": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "商品推荐",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-512177805-run"
+      },
+      "post": {
+        "summary": "新增商品推荐规则",
+        "deprecated": false,
+        "description": "body **不含** `id`（或省略 `id`）。\n关联商品 **全量替换**：以本次 `main_item_ids` / `recommend_item_ids` 为准。\n",
+        "operationId": "goodsRecommendRulesCreate",
+        "tags": [
+          "商品推荐"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleSaveInput"
+              },
+              "example": {
+                "rule_name": "平台多规格推荐",
+                "main_item_ids": [
+                  7666,
+                  7663
+                ],
+                "recommend_item_ids": [
+                  6749,
+                  6754
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功，data 为规则详情（同 GET /{id} 结构）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultRuleDetail"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "409": {
+            "description": "主商品冲突（含 conflicts）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultConflict"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 1
+          },
+          "422": {
+            "description": "校验失败",
+            "headers": {},
+            "x-apifox-ordering": 2
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "hxZnwdLI1d5GBhcrBtl2h",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "hxZnwdLI1d5GBhcrBtl2h",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "hxZnwdLI1d5GBhcrBtl2h": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "商品推荐",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-512177806-run"
+      },
+      "put": {
+        "summary": "更新商品推荐规则",
+        "deprecated": false,
+        "description": "与 POST 同路径；**URL 不带** `{id}`，在 body 中传 `id`。\n误用 `PUT /recommend-rules/{id}` 将返回 405。\n",
+        "operationId": "goodsRecommendRulesUpdate",
+        "tags": [
+          "商品推荐"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RuleSaveInput"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "待更新规则 ID（必填）"
+                      }
+                    },
+                    "x-apifox-orders": [
+                      "id"
+                    ],
+                    "x-apifox-ignore-properties": []
+                  }
+                ]
+              },
+              "example": {
+                "id": 2,
+                "rule_name": "测试001",
+                "main_item_ids": [
+                  7663,
+                  7666
+                ],
+                "recommend_item_ids": [
+                  6749,
+                  6754
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultRuleDetail"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "404": {
+            "description": "规则不存在",
+            "headers": {},
+            "x-apifox-ordering": 1
+          },
+          "409": {
+            "description": "主商品冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultConflict"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 2
+          },
+          "422": {
+            "description": "校验失败",
+            "headers": {},
+            "x-apifox-ordering": 3
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "zJyhJG5HJCNIQhtPzhIdw",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "zJyhJG5HJCNIQhtPzhIdw",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "zJyhJG5HJCNIQhtPzhIdw": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "商品推荐",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-512177808-run"
+      }
+    },
+    "/api/v1/goods/recommend-display-settings": {
+      "get": {
+        "summary": "读取商品推荐展示设置",
+        "deprecated": false,
+        "description": "",
+        "operationId": "goodsRecommendDisplaySettingsGet",
+        "tags": [
+          "商品推荐"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultDisplaySetting"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "neYTRcPts_j0gGmE16Urg",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "neYTRcPts_j0gGmE16Urg",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "neYTRcPts_j0gGmE16Urg": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "商品推荐",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-512177803-run"
+      },
+      "put": {
+        "summary": "保存商品推荐展示设置",
+        "deprecated": false,
+        "description": "",
+        "operationId": "goodsRecommendDisplaySettingsPut",
+        "tags": [
+          "商品推荐"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisplaySettingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultDisplaySetting"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "422": {
+            "description": "校验失败（如 limit 超出 1～50）",
+            "headers": {},
+            "x-apifox-ordering": 1
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "Mmhx2r5C_Iygss506S_8w",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "Mmhx2r5C_Iygss506S_8w",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "Mmhx2r5C_Iygss506S_8w": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "商品推荐",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-512177804-run"
+      }
+    },
+    "/api/v1/goods/recommend-rules/{id}": {
+      "get": {
+        "summary": "商品推荐规则详情",
+        "deprecated": false,
+        "description": "主商品、推荐商品分别分页；行内 `goods_id` 为持久化键，`item_id` 为展示 SKU。",
+        "operationId": "goodsRecommendRulesDetail",
+        "tags": [
+          "商品推荐"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "main_page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "main_page_size",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "recommend_page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "recommend_page_size",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultRuleDetail"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "404": {
+            "description": "规则不存在",
+            "headers": {},
+            "x-apifox-ordering": 1
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "TTk6NmCSt-KKD8XiENcI9",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "TTk6NmCSt-KKD8XiENcI9",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "TTk6NmCSt-KKD8XiENcI9": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "商品推荐",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-512177807-run"
+      },
+      "delete": {
+        "summary": "删除商品推荐规则",
+        "deprecated": false,
+        "description": "",
+        "operationId": "goodsRecommendRulesDelete",
+        "tags": [
+          "商品推荐"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "examples": [
+                        200
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "id"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  },
+                  "x-apifox-orders": [
+                    "code",
+                    "data"
+                  ],
+                  "x-apifox-ignore-properties": []
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "vOw2Lo9lvUyZqPKYzW-J0",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "vOw2Lo9lvUyZqPKYzW-J0",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "vOw2Lo9lvUyZqPKYzW-J0": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "商品推荐",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-512177809-run"
+      }
+    },
+    "/api/v1/deposit/settings": {
+      "get": {
+        "summary": "读取储值设置",
+        "deprecated": false,
+        "description": "routeAlias deposit.settings.get\n返回开关 enabled 与全量面额列表 denominations。\nenabled 来自 Redis recharge_status；无键时默认 true。\nenabled=false 时仍返回已保存面额（只读展示）。\n",
+        "operationId": "depositSettingsGet",
+        "tags": [
+          "会员储值"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultDepositSettings"
+                },
+                "example": {
+                  "code": 200,
+                  "msg": "success",
+                  "data": {
+                    "enabled": true,
+                    "denominations": [
+                      {
+                        "id": 4,
+                        "amount_yuan": "50.00",
+                        "benefit_type": "none"
+                      },
+                      {
+                        "id": 5,
+                        "amount_yuan": "100.00",
+                        "benefit_type": "money",
+                        "benefit_amount": "10"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "401": {
+            "description": "未登录",
+            "headers": {},
+            "x-apifox-ordering": 1
+          },
+          "403": {
+            "description": "未激活 / 无权限",
+            "headers": {},
+            "x-apifox-ordering": 2
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员储值",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-513973460-run"
+      },
+      "put": {
+        "summary": "保存储值设置",
+        "deprecated": false,
+        "description": "routeAlias deposit.settings.save\n\n三种提交路径（G12）：\n- 路径 A：仅 enabled=false，只写 Redis 开关\n- 路径 C：仅 enabled=true，只写 Redis 开关\n- 路径 B：denominations 全量替换面额（事务内 UPDATE/INSERT/DELETE）；成功后强制 enabled=true\n\n冲突与校验：\n- enabled=false 且含 denominations → HTTP 409「会员储值已关闭」\n- 面额/权益校验失败 → Dingo status_code=400\n",
+        "operationId": "depositSettingsSave",
+        "tags": [
+          "会员储值"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositSettingsSaveRequest"
+              },
+              "examples": {
+                "pathB": {
+                  "value": {
+                    "enabled": true,
+                    "denominations": [
+                      {
+                        "id": 5,
+                        "amount_yuan": "100.00",
+                        "benefit_type": "money",
+                        "benefit_amount": "10"
+                      },
+                      {
+                        "amount_yuan": "200",
+                        "benefit_type": "none"
+                      }
+                    ]
+                  },
+                  "summary": "路径 B — 统一保存面额"
+                },
+                "pathA": {
+                  "value": {
+                    "enabled": false
+                  },
+                  "summary": "路径 A — 仅关闭开关"
+                },
+                "pathC": {
+                  "value": {
+                    "enabled": true
+                  },
+                  "summary": "路径 C — 仅开启开关"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "保存成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultDepositSettings"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "401": {
+            "description": "未登录",
+            "headers": {},
+            "x-apifox-ordering": 1
+          },
+          "403": {
+            "description": "未激活 / 无权限",
+            "headers": {},
+            "x-apifox-ordering": 2
+          },
+          "409": {
+            "description": "关闭状态下提交面额变更",
+            "headers": {},
+            "x-apifox-ordering": 3
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员储值",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-513973461-run"
+      }
+    },
+    "/api/v1/deposit/flows/{type}": {
+      "get": {
+        "summary": "储值流水列表",
+        "deprecated": false,
+        "description": "routeAlias deposit.flows.list\ntype 取值 recharge / consume / refund。\n仅返回 trade_status=SUCCESS；默认排序 time_start DESC, deposit_trade_id DESC。\n",
+        "operationId": "depositFlowsList",
+        "tags": [
+          "会员储值"
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recharge",
+                "consume",
+                "refund"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "start_time",
+            "in": "query",
+            "description": "datetime；与 end_time 仅填一端 → status_code=422",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "2026-09-01 00:00:00"
+              ]
+            }
+          },
+          {
+            "name": "end_time",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "2026-09-09 23:59:59"
+              ]
+            }
+          },
+          {
+            "name": "member_keyword",
+            "in": "query",
+            "description": "会员号/手机号；充值类型另匹配流水号 flow_id（G16）",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "description": "消费流水筛选",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shop_ids",
+            "in": "query",
+            "description": "充值流水门店多选，逗号分隔 distributor_id",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "0,12"
+              ]
+            }
+          },
+          {
+            "name": "sort_field",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "time_start",
+                "amount_yuan",
+                "money",
+                "flow_id",
+                "order_id"
+              ],
+              "default": "time_start"
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功或业务错误（如时间范围不完整 status_code=422）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResultDepositFlowPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DingoErrorEnvelope"
+                    }
+                  ]
+                },
+                "examples": {
+                  "recharge": {
+                    "summary": "充值流水",
+                    "value": {
+                      "code": 200,
+                      "msg": "success",
+                      "data": {
+                        "total_count": 2,
+                        "list": [
+                          {
+                            "flow_id": "CZ20260909001",
+                            "recharge_method": "direct",
+                            "member_no": "M001",
+                            "mobile_masked": "138****8000",
+                            "amount_yuan": "100.00",
+                            "recharged_at": "2026-09-09 14:30:00",
+                            "shop_name": "平台店",
+                            "shop_code": ""
+                          },
+                          {
+                            "flow_id": "CZ20260909002",
+                            "recharge_method": "gift",
+                            "member_no": "M001",
+                            "mobile_masked": "138****8000",
+                            "amount_yuan": "10.00",
+                            "recharged_at": "2026-09-09 14:30:01",
+                            "shop_name": "平台店",
+                            "shop_code": ""
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "consume": {
+                    "summary": "消费流水",
+                    "value": {
+                      "code": 200,
+                      "msg": "success",
+                      "data": {
+                        "total_count": 1,
+                        "list": [
+                          {
+                            "flow_id": "XF20260909001",
+                            "member_no": "M001",
+                            "mobile_masked": "138****8000",
+                            "amount_yuan": "50.00",
+                            "order_id": "2026090912345678",
+                            "consumed_at": "2026-09-09 15:00:00"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "401": {
+            "description": "未登录",
+            "headers": {},
+            "x-apifox-ordering": 1
+          },
+          "403": {
+            "description": "未激活 / 无权限",
+            "headers": {},
+            "x-apifox-ordering": 2
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员储值",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-513973462-run"
+      }
+    },
+    "/api/v1/deposit/flows/recharge/summary": {
+      "get": {
+        "summary": "充值流水概览",
+        "deprecated": false,
+        "description": "routeAlias deposit.flows.recharge.summary\n与充值列表相同筛选条件（不含分页），返回直充/赠送总额。\n",
+        "operationId": "depositFlowsRechargeSummary",
+        "tags": [
+          "会员储值"
+        ],
+        "parameters": [
+          {
+            "name": "start_time",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "end_time",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "member_keyword",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shop_ids",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultRechargeSummary"
+                },
+                "example": {
+                  "code": 200,
+                  "msg": "success",
+                  "data": {
+                    "direct_total_yuan": "1000.00",
+                    "gift_total_yuan": "100.00"
+                  }
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员储值",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-513973463-run"
+      }
+    },
+    "/api/v1/deposit/flows/{type}/export": {
+      "get": {
+        "summary": "导出储值流水 CSV",
+        "deprecated": false,
+        "description": "routeAlias deposit.flows.export\n筛选参数同列表；单次最多 50,000 行（G7）；UTF-8 BOM。\n无匹配数据 → Dingo status_code=404「暂无匹配流水」。\n成功返回 OSS 下载信息 url / filename / filedir。\n",
+        "operationId": "depositFlowsExport",
+        "tags": [
+          "会员储值"
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recharge",
+                "consume",
+                "refund"
+              ]
+            }
+          },
+          {
+            "name": "start_time",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "end_time",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "member_keyword",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shop_ids",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_field",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功或业务错误（无数据 status_code=404；超 5 万行 status_code=422）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResultCsvExport"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DingoErrorEnvelope"
+                    }
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "success",
+                    "value": {
+                      "code": 200,
+                      "msg": "success",
+                      "data": {
+                        "url": "https://cdn.example.com/file/export/csv/20260909143000_充值流水.csv",
+                        "filename": "20260909143000_充值流水.csv",
+                        "filedir": "export/csv/20260909143000_充值流水.csv"
+                      }
+                    }
+                  },
+                  "empty": {
+                    "summary": "empty",
+                    "value": {
+                      "data": {
+                        "message": "暂无匹配流水",
+                        "status_code": 404
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员储值",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-513973464-run"
+      }
+    },
+    "/api/v1/deposit/agreement": {
+      "get": {
+        "summary": "读取充值协议",
+        "deprecated": false,
+        "description": "routeAlias deposit.agreement.get",
+        "operationId": "depositAgreementGet",
+        "tags": [
+          "会员储值"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultDepositAgreement"
+                },
+                "example": {
+                  "code": 200,
+                  "msg": "success",
+                  "data": {
+                    "protocol_content": "<p>储值协议 HTML</p>",
+                    "description_content": "<p>会员储值说明 HTML</p>"
+                  }
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员储值",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-513973465-run"
+      },
+      "put": {
+        "summary": "保存充值协议",
+        "deprecated": false,
+        "description": "routeAlias deposit.agreement.save\n两字段同时提交；至少一项 trim 后非空；失败不覆盖已存内容。\n",
+        "operationId": "depositAgreementSave",
+        "tags": [
+          "会员储值"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositAgreementSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功或业务错误（内容为空 status_code=400）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResultDepositAgreement"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DingoErrorEnvelope"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员储值",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-513973466-run"
+      }
+    },
+    "/api/v1/promotions/member-signin/daily-points": {
+      "get": {
+        "summary": "读取周一至周日日常积分配置",
+        "deprecated": false,
+        "description": "routeAlias promotions.member_signin.daily_points.get\n无配置行时七项均为 0。\n",
+        "operationId": "memberSigninDailyPointsGet",
+        "tags": [
+          "会员签到"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultDailyPoints"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "401": {
+            "description": "未登录",
+            "headers": {},
+            "x-apifox-ordering": 1
+          },
+          "403": {
+            "description": "无权限",
+            "headers": {},
+            "x-apifox-ordering": 2
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员签到",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-515659446-run"
+      },
+      "put": {
+        "summary": "保存周一至周日日常积分配置",
+        "deprecated": false,
+        "description": "routeAlias promotions.member_signin.daily_points.save\n七项均为非负整数；缺省字段按 0；负数/小数/非数字返回 422。\n",
+        "operationId": "memberSigninDailyPointsSave",
+        "tags": [
+          "会员签到"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyPointsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultDailyPoints"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "401": {
+            "description": "未登录",
+            "headers": {},
+            "x-apifox-ordering": 1
+          },
+          "422": {
+            "description": "参数无效",
+            "headers": {},
+            "x-apifox-ordering": 2
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员签到",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-515659447-run"
+      }
+    },
+    "/api/v1/promotions/member-signin/activities": {
+      "get": {
+        "summary": "活动列表",
+        "deprecated": false,
+        "description": "routeAlias promotions.member_signin.activities.list",
+        "operationId": "memberSigninActivitiesList",
+        "tags": [
+          "会员签到"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultActivityList"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员签到",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-515659448-run"
+      },
+      "post": {
+        "summary": "新增活动（含阶梯）",
+        "deprecated": false,
+        "description": "routeAlias promotions.member_signin.activities.create",
+        "operationId": "memberSigninActivitiesCreate",
+        "tags": [
+          "会员签到"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySaveBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultActivityDetail"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "422": {
+            "description": "校验失败",
+            "headers": {},
+            "x-apifox-ordering": 1
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员签到",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-515659449-run"
+      }
+    },
+    "/api/v1/promotions/member-signin/activities/{id}": {
+      "get": {
+        "summary": "活动详情（含 tiers）",
+        "deprecated": false,
+        "description": "routeAlias promotions.member_signin.activities.get",
+        "operationId": "memberSigninActivitiesGet",
+        "tags": [
+          "会员签到"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultActivityDetail"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "404": {
+            "description": "活动不存在",
+            "headers": {},
+            "x-apifox-ordering": 1
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员签到",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-515659450-run"
+      },
+      "put": {
+        "summary": "编辑活动（config_version 乐观锁）",
+        "deprecated": false,
+        "description": "routeAlias promotions.member_signin.activities.update",
+        "operationId": "memberSigninActivitiesUpdate",
+        "tags": [
+          "会员签到"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ActivitySaveBody"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "config_version"
+                    ],
+                    "properties": {
+                      "config_version": {
+                        "type": "integer",
+                        "format": "int64"
+                      }
+                    },
+                    "x-apifox-orders": [
+                      "config_version"
+                    ],
+                    "x-apifox-ignore-properties": []
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "headers": {},
+            "x-apifox-ordering": 0
+          },
+          "409": {
+            "description": "乐观锁冲突",
+            "headers": {},
+            "x-apifox-ordering": 1
+          },
+          "422": {
+            "description": "校验失败或活动已结束不可编辑",
+            "headers": {},
+            "x-apifox-ordering": 2
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员签到",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-515659451-run"
+      }
+    },
+    "/api/v1/promotions/member-signin/activities/{id}/stop": {
+      "post": {
+        "summary": "中止活动（仅 end_time=now）",
+        "deprecated": false,
+        "description": "routeAlias promotions.member_signin.activities.stop",
+        "operationId": "memberSigninActivitiesStop",
+        "tags": [
+          "会员签到"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "",
+            "required": true,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "end_time": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "秒级 Unix"
+                        },
+                        "display_status": {
+                          "type": "string",
+                          "enum": [
+                            "ended"
+                          ]
+                        }
+                      },
+                      "x-apifox-orders": [
+                        "id",
+                        "end_time",
+                        "display_status"
+                      ],
+                      "x-apifox-ignore-properties": []
+                    }
+                  },
+                  "x-apifox-orders": [
+                    "code",
+                    "msg",
+                    "data"
+                  ],
+                  "x-apifox-ignore-properties": []
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员签到",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-515659452-run"
+      }
+    },
+    "/api/v1/promotions/member-signin/coupons/candidates": {
+      "get": {
+        "summary": "阶梯券候选（有效且有库存）",
+        "deprecated": false,
+        "description": "routeAlias promotions.member_signin.coupons.candidates",
+        "operationId": "memberSigninCouponCandidates",
+        "tags": [
+          "会员签到"
+        ],
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResultCouponCandidates"
+                }
+              }
+            },
+            "headers": {},
+            "x-apifox-ordering": 0
+          }
+        },
+        "security": [
+          {
+            "OperatorBearer": [],
+            "x-apifox": {
+              "schemeGroups": [
+                {
+                  "id": "EwBrGYuOsSB67FHOIawCj",
+                  "schemeIds": [
+                    "OperatorBearer"
+                  ]
+                }
+              ],
+              "required": true,
+              "use": {
+                "id": "EwBrGYuOsSB67FHOIawCj",
+                "configs": {
+                  "OperatorBearer": {
+                    "authConfigs": {
+                      "x-apifox": {
+                        "token": "{{bearerToken}}"
+                      }
+                    }
+                  }
+                }
+              },
+              "scopes": {
+                "EwBrGYuOsSB67FHOIawCj": {
+                  "OperatorBearer": []
+                }
+              }
+            }
+          }
+        ],
+        "x-apifox-folder": "会员签到",
+        "x-apifox-status": "released",
+        "x-run-in-apifox": "https://app.apifox.com/web/project/8796324/apis/api-515659453-run"
+      }
+    }
+  },
+  "webhooks": {},
+  "components": {
+    "schemas": {
+      "ApiResult": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "业务码，0 或成功态表示成功",
+            "examples": [
+              0
+            ]
+          },
+          "message": {
+            "type": "string",
+            "examples": [
+              "ok"
+            ]
+          },
+          "data": {
+            "description": "业务数据"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "message",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiErrorResult": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "LUCKY_DRAW_ACTIVITY_NOT_FOUND",
+              "LUCKY_DRAW_NOT_STARTED",
+              "LUCKY_DRAW_ENDED",
+              "LUCKY_DRAW_TOTAL_LIMIT",
+              "LUCKY_DRAW_DAILY_LIMIT",
+              "LUCKY_DRAW_POINT_NOT_ENOUGH",
+              "LUCKY_DRAW_REQUEST_ID_INVALID",
+              "LUCKY_DRAW_GRANT_FAILED",
+              "LUCKY_DRAW_COST_FAILED",
+              "LUCKY_DRAW_CONFIG_VERSION_CONFLICT"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "中文错误说明"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "message"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ActivityStatus": {
+        "type": "string",
+        "enum": [
+          "notstart",
+          "online",
+          "expire"
+        ],
+        "description": "与时间窗一致",
+        "x-apifox-folder": ""
+      },
+      "TurntableConfigBase": {
+        "type": "object",
+        "required": [
+          "begin_time",
+          "end_time",
+          "cost_value",
+          "limit_total",
+          "limit_day",
+          "prize_data"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "更新时必填；创建可省略或传 0"
+          },
+          "config_version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "更新时必填"
+          },
+          "begin_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "end_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cost_value": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "limit_total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "limit_day": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "activity_name": {
+            "type": "string"
+          },
+          "intro": {
+            "type": "string"
+          },
+          "activity_template_config": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": true,
+                "x-apifox-orders": [],
+                "properties": {},
+                "x-apifox-ignore-properties": []
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "prize_data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrizeConfig"
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "config_version",
+          "begin_time",
+          "end_time",
+          "cost_value",
+          "limit_total",
+          "limit_day",
+          "activity_name",
+          "intro",
+          "activity_template_config",
+          "prize_data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableConfigCreateRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TurntableConfigBase"
+          }
+        ],
+        "description": "创建请求不传 id 或传 0，不传 config_version",
+        "x-apifox-folder": ""
+      },
+      "TurntableConfigUpdateRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TurntableConfigBase"
+          }
+        ],
+        "required": [
+          "id",
+          "config_version",
+          "begin_time",
+          "end_time",
+          "cost_value",
+          "limit_total",
+          "limit_day",
+          "prize_data"
+        ],
+        "description": "更新请求必须传 id 与 config_version",
+        "x-apifox-folder": ""
+      },
+      "TurntableConfig": {
+        "type": "object",
+        "required": [
+          "id",
+          "config_version",
+          "begin_time",
+          "end_time",
+          "cost_value",
+          "limit_total",
+          "limit_day",
+          "prize_data"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "config_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "begin_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "end_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cost_value": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "limit_total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "limit_day": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activity_name": {
+            "type": "string"
+          },
+          "intro": {
+            "type": "string"
+          },
+          "activity_template_config": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": true,
+                "x-apifox-orders": [],
+                "properties": {},
+                "x-apifox-ignore-properties": []
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "prize_data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrizeConfig"
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "config_version",
+          "begin_time",
+          "end_time",
+          "cost_value",
+          "limit_total",
+          "limit_day",
+          "activity_name",
+          "intro",
+          "activity_template_config",
+          "prize_data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TurntableConfig"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "prize_data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PrizeDetail"
+                }
+              }
+            },
+            "x-apifox-orders": [
+              "prize_data"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        ],
+        "x-apifox-folder": ""
+      },
+      "PrizeConfig": {
+        "type": "object",
+        "required": [
+          "prize_id",
+          "sort",
+          "name",
+          "type",
+          "probability"
+        ],
+        "properties": {
+          "prize_id": {
+            "type": "string",
+            "description": "服务端生成；复制时重生"
+          },
+          "sort": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "thanks",
+              "points",
+              "coupon",
+              "coupons"
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true,
+                "x-apifox-orders": [],
+                "properties": {},
+                "x-apifox-ignore-properties": []
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "x-apifox-orders": [],
+                  "properties": {},
+                  "x-apifox-ignore-properties": []
+                }
+              }
+            ],
+            "description": "points 为正整数；coupon/coupons 为非空值"
+          },
+          "probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "dailyStock": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "coupon / coupons 必填；0 表示今日不可中"
+          },
+          "backgroundColor": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "prize_type": {
+            "type": "string",
+            "description": "旧键兼容"
+          },
+          "prize_probability": {
+            "type": "number",
+            "description": "旧键兼容"
+          },
+          "prize_value": {
+            "description": "旧键兼容"
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32",
+            "description": "旧键兼容"
+          }
+        },
+        "x-apifox-orders": [
+          "prize_id",
+          "sort",
+          "name",
+          "type",
+          "value",
+          "probability",
+          "dailyStock",
+          "backgroundColor",
+          "image",
+          "prize_type",
+          "prize_probability",
+          "prize_value",
+          "stock"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "PrizeDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PrizeConfig"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "coupon_detail": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "券/券包展开信息",
+                "x-apifox-orders": [],
+                "properties": {},
+                "x-apifox-ignore-properties": []
+              }
+            },
+            "x-apifox-orders": [
+              "coupon_detail"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        ],
+        "x-apifox-folder": ""
+      },
+      "TurntableSaveResponse": {
+        "type": "object",
+        "required": [
+          "result",
+          "id",
+          "config_version"
+        ],
+        "properties": {
+          "result": {
+            "type": "boolean",
+            "examples": [
+              true
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "config_version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "x-apifox-orders": [
+          "result",
+          "id",
+          "config_version"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableCopyRequest": {
+        "type": "object",
+        "properties": {
+          "activity_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "description": "activity_id 或 id 二选一",
+        "x-apifox-orders": [
+          "activity_id",
+          "id"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableCopyResponse": {
+        "type": "object",
+        "required": [
+          "result",
+          "id",
+          "config_version"
+        ],
+        "properties": {
+          "result": {
+            "type": "boolean",
+            "examples": [
+              true
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "config_version": {
+            "type": "integer",
+            "format": "int64",
+            "examples": [
+              1
+            ]
+          }
+        },
+        "x-apifox-orders": [
+          "result",
+          "id",
+          "config_version"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ManualStopResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "boolean",
+            "examples": [
+              true
+            ]
+          }
+        },
+        "x-apifox-orders": [
+          "status"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableListPage": {
+        "type": "object",
+        "required": [
+          "list",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TurntableListItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "x-apifox-orders": [
+          "list",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "company_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "begin_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "end_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cost_value": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activity_name": {
+            "type": "string"
+          },
+          "activity_template_config": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": true,
+                "x-apifox-orders": [],
+                "properties": {},
+                "x-apifox-ignore-properties": []
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "prize_data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrizeConfig"
+            }
+          },
+          "intro": {
+            "type": "string"
+          },
+          "config_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "limit_total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "limit_day": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ActivityStatus"
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "company_id",
+          "begin_time",
+          "end_time",
+          "cost_value",
+          "activity_name",
+          "activity_template_config",
+          "prize_data",
+          "intro",
+          "config_version",
+          "limit_total",
+          "limit_day",
+          "status"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableStatistics": {
+        "type": "object",
+        "properties": {
+          "drawCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "抽奖次数，status in (SUCCESS, GRANT_FAILED)"
+          },
+          "winCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "中奖次数，SUCCESS 且 prizeType != thanks"
+          },
+          "winUserCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "中奖人数，按 user_id 去重"
+          }
+        },
+        "x-apifox-orders": [
+          "drawCount",
+          "winCount",
+          "winUserCount"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableRecordPage": {
+        "type": "object",
+        "required": [
+          "list",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TurntableRecordItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "x-apifox-orders": [
+          "list",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "TurntableRecordItem": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "记录列表字段以现网为准，这里保留扩展对象",
+        "x-apifox-orders": [],
+        "properties": {},
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultLanguageAdminSetting": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LanguageAdminSetting"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultLanguageSaveResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LanguageSaveResult"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "Dingo422Response": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "message",
+              "status_code"
+            ],
+            "properties": {
+              "message": {
+                "type": "string",
+                "description": "i18n 用户可见文案"
+              },
+              "status_code": {
+                "type": "integer",
+                "examples": [
+                  422
+                ]
+              }
+            },
+            "x-apifox-orders": [
+              "message",
+              "status_code"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        },
+        "x-apifox-orders": [
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "LanguageAdminSetting": {
+        "type": "object",
+        "required": [
+          "version",
+          "configValid",
+          "defaultLanguage",
+          "enabledCount",
+          "languages"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "无 Redis 键时为 0"
+          },
+          "configValid": {
+            "type": "boolean"
+          },
+          "configWarning": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "defaultLanguage": {
+            "$ref": "#/components/schemas/LanguageCode"
+          },
+          "enabledCount": {
+            "type": "integer"
+          },
+          "languages": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "$ref": "#/components/schemas/LanguageAdminRow"
+            }
+          },
+          "updatedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "毫秒时间戳"
+          }
+        },
+        "x-apifox-orders": [
+          "version",
+          "configValid",
+          "configWarning",
+          "defaultLanguage",
+          "enabledCount",
+          "languages",
+          "updatedAt"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "LanguageAdminRow": {
+        "type": "object",
+        "required": [
+          "code",
+          "displayName",
+          "enabled",
+          "sort"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/LanguageCode"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "sort": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "displayName",
+          "enabled",
+          "sort"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "LanguageSettingSaveRequest": {
+        "type": "object",
+        "required": [
+          "defaultLanguage",
+          "languages"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "首次保存可省略或 0；已有配置必填"
+          },
+          "defaultLanguage": {
+            "$ref": "#/components/schemas/LanguageCode"
+          },
+          "languages": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "$ref": "#/components/schemas/LanguageSaveRow"
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "version",
+          "defaultLanguage",
+          "languages"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "LanguageSaveRow": {
+        "type": "object",
+        "required": [
+          "code",
+          "enabled"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "canonical 或别名（en-US→en-CN）"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "enabled"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "LanguageSaveResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "defaultLanguage": {
+            "$ref": "#/components/schemas/LanguageCode"
+          },
+          "enabledCount": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LanguageAdminRow"
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "result",
+          "version",
+          "defaultLanguage",
+          "enabledCount",
+          "message",
+          "languages"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "LanguageCode": {
+        "type": "string",
+        "enum": [
+          "zh-CN",
+          "en-CN",
+          "ar-SA",
+          "zh-TW"
+        ],
+        "x-apifox-folder": ""
+      },
+      "ApiResultDisplaySetting": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DisplaySetting"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DisplaySetting": {
+        "type": "object",
+        "description": "四场景开关/limit/sort；persisted 表示是否已落库",
+        "additionalProperties": true,
+        "x-apifox-orders": [],
+        "properties": {},
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DisplaySettingInput": {
+        "type": "object",
+        "properties": {
+          "detail_enabled": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "detail_limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "detail_sort": {
+            "type": "string",
+            "enum": [
+              "sales_desc",
+              "price_asc"
+            ]
+          },
+          "cart_enabled": {
+            "type": "integer"
+          },
+          "cart_limit": {
+            "type": "integer"
+          },
+          "cart_sort": {
+            "type": "string"
+          },
+          "checkout_enabled": {
+            "type": "integer"
+          },
+          "checkout_limit": {
+            "type": "integer"
+          },
+          "checkout_sort": {
+            "type": "string"
+          },
+          "order_detail_enabled": {
+            "type": "integer"
+          },
+          "order_detail_limit": {
+            "type": "integer"
+          },
+          "order_detail_sort": {
+            "type": "string"
+          }
+        },
+        "x-apifox-orders": [
+          "detail_enabled",
+          "detail_limit",
+          "detail_sort",
+          "cart_enabled",
+          "cart_limit",
+          "cart_sort",
+          "checkout_enabled",
+          "checkout_limit",
+          "checkout_sort",
+          "order_detail_enabled",
+          "order_detail_limit",
+          "order_detail_sort"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultRuleList": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "pageSize": {
+                "type": "integer"
+              },
+              "list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RuleSummary"
+                }
+              }
+            },
+            "x-apifox-orders": [
+              "total",
+              "page",
+              "pageSize",
+              "list"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "RuleSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rule_name": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix 秒"
+          },
+          "main_total": {
+            "type": "integer",
+            "description": "主商品 goods 数"
+          },
+          "recommend_total": {
+            "type": "integer",
+            "description": "推荐商品 goods 数"
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "rule_name",
+          "created",
+          "main_total",
+          "recommend_total"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "RuleSaveInput": {
+        "type": "object",
+        "required": [
+          "rule_name",
+          "main_item_ids",
+          "recommend_item_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "更新（PUT）时必填；新增（POST）时不传"
+          },
+          "rule_name": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "main_item_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "选品器 item_id 列表。服务端按 items.goods_id 归一化落库；\n多规格传不同 SKU 时合并为同一 goods_id；主商品全局唯一（UNIQUE company_id+goods_id）。\n"
+          },
+          "recommend_item_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "选品器 item_id 列表，落库为 goods_id；同一规则内 goods_id 不可重复；\n不得与主商品 goods_id 交集。\n"
+          },
+          "exclude_conflict_main_items": {
+            "type": "boolean",
+            "description": "409 冲突时二次提交：为 true 时自动剔除已被其他规则占用的主商品后再保存；\n剔除后若无主商品则 422 RECOMMEND_MAIN_ITEMS_EMPTY_AFTER_EXCLUDE。\n"
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "rule_name",
+          "main_item_ids",
+          "recommend_item_ids",
+          "exclude_conflict_main_items"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DingoErrorEnvelope": {
+        "type": "object",
+        "description": "Dingo 风格业务错误（HTTP 200，status_code 在 data 内）",
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "message",
+              "status_code"
+            ],
+            "properties": {
+              "message": {
+                "type": "string",
+                "description": "用户可见文案"
+              },
+              "status_code": {
+                "type": "integer",
+                "description": "400 参数校验 / 404 无导出数据 / 409 冲突 / 422 时间范围等"
+              }
+            },
+            "x-apifox-orders": [
+              "message",
+              "status_code"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        },
+        "x-apifox-orders": [
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultDepositSettings": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DepositSettings"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultDepositFlowPage": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DepositFlowPage"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultRechargeSummary": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RechargeSummary"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultCsvExport": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CsvExportResult"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultDepositAgreement": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DepositAgreement"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DepositSettings": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "denominations"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Redis recharge_status；缺省 true"
+          },
+          "denominations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepositDenomination"
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "enabled",
+          "denominations"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DepositDenomination": {
+        "type": "object",
+        "required": [
+          "amount_yuan",
+          "benefit_type"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "已有行 ID；新增行省略"
+          },
+          "amount_yuan": {
+            "type": "string",
+            "description": "面额（元），大于 0、不超过 1000、最多 2 位小数",
+            "examples": [
+              "100.00"
+            ]
+          },
+          "benefit_type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "money",
+              "point"
+            ]
+          },
+          "benefit_amount": {
+            "type": "string",
+            "description": "权益数额（正整数字符串）；benefit_type=none 时不返回或 null",
+            "examples": [
+              "10"
+            ]
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "amount_yuan",
+          "benefit_type",
+          "benefit_amount"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DepositSettingsSaveRequest": {
+        "type": "object",
+        "description": "enabled 与 denominations 至少提供其一。\n仅 enabled → 路径 A/C；含 denominations → 路径 B（可省略 enabled，成功后强制 enabled=true）。\n",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "denominations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepositDenomination"
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "enabled",
+          "denominations"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DepositFlowPage": {
+        "type": "object",
+        "required": [
+          "total_count",
+          "list"
+        ],
+        "properties": {
+          "total_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "总条数（分页用）"
+          },
+          "list": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RechargeFlowRow"
+                },
+                {
+                  "$ref": "#/components/schemas/ConsumeFlowRow"
+                },
+                {
+                  "$ref": "#/components/schemas/RefundFlowRow"
+                }
+              ]
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "total_count",
+          "list"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "RechargeFlowRow": {
+        "type": "object",
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "description": "流水号"
+          },
+          "recharge_method": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "gift"
+            ],
+            "description": "direct=直充；gift=赠送（recharge_gift）"
+          },
+          "member_no": {
+            "type": "string",
+            "description": "优先 member_card_code，否则 user_id"
+          },
+          "mobile_masked": {
+            "type": "string"
+          },
+          "amount_yuan": {
+            "type": "string",
+            "examples": [
+              "100.00"
+            ]
+          },
+          "recharged_at": {
+            "type": "string",
+            "examples": [
+              "2026-09-09 14:30:00"
+            ]
+          },
+          "shop_name": {
+            "type": "string"
+          },
+          "shop_code": {
+            "type": "string"
+          }
+        },
+        "x-apifox-orders": [
+          "flow_id",
+          "recharge_method",
+          "member_no",
+          "mobile_masked",
+          "amount_yuan",
+          "recharged_at",
+          "shop_name",
+          "shop_code"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ConsumeFlowRow": {
+        "type": "object",
+        "properties": {
+          "flow_id": {
+            "type": "string"
+          },
+          "member_no": {
+            "type": "string"
+          },
+          "mobile_masked": {
+            "type": "string"
+          },
+          "amount_yuan": {
+            "type": "string"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "consumed_at": {
+            "type": "string"
+          }
+        },
+        "x-apifox-orders": [
+          "flow_id",
+          "member_no",
+          "mobile_masked",
+          "amount_yuan",
+          "order_id",
+          "consumed_at"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "RefundFlowRow": {
+        "type": "object",
+        "properties": {
+          "flow_id": {
+            "type": "string"
+          },
+          "member_no": {
+            "type": "string"
+          },
+          "mobile_masked": {
+            "type": "string"
+          },
+          "amount_yuan": {
+            "type": "string"
+          },
+          "refunded_at": {
+            "type": "string"
+          }
+        },
+        "x-apifox-orders": [
+          "flow_id",
+          "member_no",
+          "mobile_masked",
+          "amount_yuan",
+          "refunded_at"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "RechargeSummary": {
+        "type": "object",
+        "required": [
+          "direct_total_yuan",
+          "gift_total_yuan"
+        ],
+        "properties": {
+          "direct_total_yuan": {
+            "type": "string",
+            "description": "直充总额（trade_type recharge/recharge_admin）"
+          },
+          "gift_total_yuan": {
+            "type": "string",
+            "description": "赠送总额（trade_type recharge_gift）"
+          }
+        },
+        "x-apifox-orders": [
+          "direct_total_yuan",
+          "gift_total_yuan"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "CsvExportResult": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "CSV 下载地址"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "filedir": {
+            "type": "string",
+            "description": "对象存储 key，如 export/csv/xxx.csv"
+          }
+        },
+        "x-apifox-orders": [
+          "url",
+          "filename",
+          "filedir"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DepositAgreement": {
+        "type": "object",
+        "properties": {
+          "protocol_content": {
+            "type": "string",
+            "description": "储值协议（富文本 HTML）"
+          },
+          "description_content": {
+            "type": "string",
+            "description": "会员储值说明（富文本 HTML）"
+          }
+        },
+        "x-apifox-orders": [
+          "protocol_content",
+          "description_content"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DepositAgreementSaveRequest": {
+        "type": "object",
+        "properties": {
+          "protocol_content": {
+            "type": "string"
+          },
+          "description_content": {
+            "type": "string"
+          }
+        },
+        "x-apifox-orders": [
+          "protocol_content",
+          "description_content"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultRuleDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RuleDetail"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "RuleDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rule_name": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "main_total": {
+            "type": "integer"
+          },
+          "recommend_total": {
+            "type": "integer"
+          },
+          "main_page": {
+            "type": "integer"
+          },
+          "main_page_size": {
+            "type": "integer"
+          },
+          "recommend_page": {
+            "type": "integer"
+          },
+          "recommend_page_size": {
+            "type": "integer"
+          },
+          "main_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleGoodsRow"
+            }
+          },
+          "recommend_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleGoodsRow"
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "rule_name",
+          "created",
+          "main_total",
+          "recommend_total",
+          "main_page",
+          "main_page_size",
+          "recommend_page",
+          "recommend_page_size",
+          "main_items",
+          "recommend_items"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "RuleGoodsRow": {
+        "type": "object",
+        "description": "规则关联商品行；持久化键为 goods_id",
+        "properties": {
+          "goods_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "产品 ID（规则表存储键）"
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "展示 SKU（默认规格 item_id，供 Admin 列表展示）"
+          },
+          "item_name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "description": "分"
+          },
+          "pics": {
+            "type": "string",
+            "description": "主图 JSON 或 URL，与 Admin 商品列表一致"
+          },
+          "distributor_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approve_status": {
+            "type": "string"
+          }
+        },
+        "x-apifox-orders": [
+          "goods_id",
+          "item_id",
+          "item_name",
+          "price",
+          "pics",
+          "distributor_id",
+          "approve_status"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "MainItemConflict": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "冲突主商品展示 SKU item_id"
+          },
+          "goodsId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "冲突主商品 goods_id"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "occupiedRuleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "occupiedRuleName": {
+            "type": "string"
+          }
+        },
+        "x-apifox-orders": [
+          "itemId",
+          "goodsId",
+          "itemName",
+          "occupiedRuleId",
+          "occupiedRuleName"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultConflict": {
+        "type": "object",
+        "description": "HTTP 200 包装，data.status_code=409",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string",
+                "examples": [
+                  "主商品已存在于其他规则"
+                ]
+              },
+              "error_code": {
+                "type": "string",
+                "examples": [
+                  "RECOMMEND_MAIN_ITEM_CONFLICT"
+                ]
+              },
+              "status_code": {
+                "type": "integer",
+                "examples": [
+                  409
+                ]
+              },
+              "conflicts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MainItemConflict"
+                }
+              }
+            },
+            "x-apifox-orders": [
+              "message",
+              "error_code",
+              "status_code",
+              "conflicts"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        },
+        "x-apifox-orders": [
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "DailyPointsBody": {
+        "type": "object",
+        "properties": {
+          "points_mon": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points_tue": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points_wed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points_thu": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points_fri": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points_sat": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points_sun": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "x-apifox-orders": [
+          "points_mon",
+          "points_tue",
+          "points_wed",
+          "points_thu",
+          "points_fri",
+          "points_sat",
+          "points_sun"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultDailyPoints": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "examples": [
+              200
+            ]
+          },
+          "msg": {
+            "type": "string",
+            "examples": [
+              "success"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/DailyPointsBody"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ActivityTier": {
+        "type": "object",
+        "required": [
+          "tier_count"
+        ],
+        "properties": {
+          "tier_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "points_reward": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "coupon_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "x-apifox-orders": [
+          "tier_count",
+          "points_reward",
+          "coupon_id"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ActivitySaveBody": {
+        "type": "object",
+        "required": [
+          "name",
+          "begin_time",
+          "end_time",
+          "tiers"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "begin_time": {
+            "type": "integer",
+            "format": "int64",
+            "description": "秒级 Unix"
+          },
+          "end_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityTier"
+            }
+          }
+        },
+        "x-apifox-orders": [
+          "name",
+          "begin_time",
+          "end_time",
+          "tiers"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ActivitySummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "begin_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "end_time": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "display_status": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "ended"
+            ]
+          },
+          "config_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created": {
+            "type": "integer"
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "name",
+          "begin_time",
+          "end_time",
+          "display_status",
+          "config_version",
+          "created"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ActivityDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ActivitySummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tiers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ActivityTier"
+                }
+              }
+            },
+            "x-apifox-orders": [
+              "tiers"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        ],
+        "x-apifox-folder": ""
+      },
+      "ApiResultActivityList": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ActivitySummary"
+                }
+              },
+              "total_count": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "page_size": {
+                "type": "integer"
+              }
+            },
+            "x-apifox-orders": [
+              "list",
+              "total_count",
+              "page",
+              "page_size"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultActivityDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ActivityDetail"
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "CouponCandidate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "valid_begin": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "valid_end": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "x-apifox-orders": [
+          "id",
+          "title",
+          "stock",
+          "valid_begin",
+          "valid_end"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      },
+      "ApiResultCouponCandidates": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CouponCandidate"
+                }
+              },
+              "total_count": {
+                "type": "integer"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "page_size": {
+                "type": "integer"
+              }
+            },
+            "x-apifox-orders": [
+              "list",
+              "total_count",
+              "page",
+              "page_size"
+            ],
+            "x-apifox-ignore-properties": []
+          }
+        },
+        "x-apifox-orders": [
+          "code",
+          "msg",
+          "data"
+        ],
+        "x-apifox-ignore-properties": [],
+        "x-apifox-folder": ""
+      }
+    },
+    "responses": {},
+    "securitySchemes": {
+      "AdminAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Operator JWT，company_id 从 claims 获取"
+      },
+      "OperatorBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Operator JWT"
+      }
+    }
+  },
+  "servers": [],
+  "security": [
+    {
+      "OperatorBearer": [],
+      "x-apifox": {
+        "schemeGroups": [
+          {
+            "id": "EwBrGYuOsSB67FHOIawCj",
+            "schemeIds": [
+              "OperatorBearer"
+            ]
+          }
+        ],
+        "required": true,
+        "use": {
+          "id": "EwBrGYuOsSB67FHOIawCj",
+          "configs": {
+            "OperatorBearer": {
+              "authConfigs": {
+                "x-apifox": {
+                  "token": "{{bearerToken}}"
+                }
+              }
+            }
+          }
+        },
+        "scopes": {
+          "EwBrGYuOsSB67FHOIawCj": {
+            "OperatorBearer": []
+          }
+        }
+      }
+    }
+  ]
+}

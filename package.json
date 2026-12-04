@@ -1,6 +1,6 @@
 {
   "name": "ecshopx-website",
-  "version": "5.7.1",
+  "version": "5.8.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,6 +15,7 @@
     "postinstall": "nuxt prepare",
     "test": "vitest run",
     "i18n:zh-tw": "node scripts/generate-zh-TW-locale.mjs",
+    "i18n:ko-kr": "node scripts/generate-ko-KR-locale.mjs",
     "sync:ai-widget": "cp -v ${AI_WIDGET_DIST:-$HOME/data/httpd/ecx/Java/ai-assistant/ai-assistant-widget/dist}/widget-h5.js public/ai-assistant-embed/widget-h5.js",
     "lint": "eslint --ext .js,.ts,.vue --ignore-path .gitignore .",
     "lint:fix": "eslint --ext .js,.ts,.vue --ignore-path .gitignore . --fix",

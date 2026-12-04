@@ -72,6 +72,7 @@ export interface IAftersalesOrderItem {
 export interface IAftersalesOrderModel {
   aftersalesId: string
   orderId: string
+  applyTime: string
   status: string
   statusText: string
   storeName: string
@@ -119,6 +120,7 @@ export interface IAftersalesDetailModel {
   paymentMethod: string
   payTime: string
   orderTime: string
+  applyTime: string
   goodsAmount: number
   freightAmount: number
   discountAmount: number

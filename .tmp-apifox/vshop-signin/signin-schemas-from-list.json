@@ -1,0 +1,835 @@
+{
+  "314255112": {
+    "id": 314255112,
+    "name": "CalendarDay",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "weekday": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7,
+          "description": "1=Mon … 7=Sun"
+        },
+        "signed": {
+          "type": "boolean"
+        },
+        "daily_points": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "已签且实际发放>0 时为整数，否则 null"
+        },
+        "display": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "已签时 \"+N\" 或 \"已签\"；未签/未来为 null"
+        },
+        "activity_seq": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "x-apifox-orders": [
+        "date",
+        "weekday",
+        "signed",
+        "daily_points",
+        "display",
+        "activity_seq"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 0,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255113": {
+    "id": 314255113,
+    "name": "CalendarData",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "week_start": {
+          "type": "string",
+          "format": "date"
+        },
+        "week_end": {
+          "type": "string",
+          "format": "date"
+        },
+        "signed_today": {
+          "type": "boolean"
+        },
+        "current_activity_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/314255112"
+          }
+        }
+      },
+      "x-apifox-orders": [
+        "week_start",
+        "week_end",
+        "signed_today",
+        "current_activity_id",
+        "days"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 6,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255114": {
+    "id": 314255114,
+    "name": "ApiResultCalendar",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "msg": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/definitions/314255113"
+        }
+      },
+      "x-apifox-orders": [
+        "code",
+        "msg",
+        "data"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 12,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255115": {
+    "id": 314255115,
+    "name": "RewardItemEntry",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "points",
+            "coupon"
+          ]
+        },
+        "amount": {
+          "type": "integer",
+          "description": "type=points 时积分数量"
+        },
+        "coupon_id": {
+          "type": "integer",
+          "format": "int64",
+          "description": "type=coupon 时券 ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "type=coupon 时券标题（可选）"
+        }
+      },
+      "x-apifox-orders": [
+        "type",
+        "amount",
+        "coupon_id",
+        "title"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 18,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255116": {
+    "id": 314255116,
+    "name": "SignGrant",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "tier_count": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "examples": [
+            "累计签到满1天"
+          ]
+        },
+        "reward_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/314255115"
+          }
+        }
+      },
+      "x-apifox-orders": [
+        "tier_count",
+        "title",
+        "reward_items"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 24,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255117": {
+    "id": 314255117,
+    "name": "SignActivitySummary",
+    "displayName": "",
+    "jsonSchema": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        },
+        "progress_count": {
+          "type": "integer"
+        }
+      },
+      "x-apifox-orders": [
+        "id",
+        "name",
+        "progress_count"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 30,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255118": {
+    "id": 314255118,
+    "name": "SignData",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "signed_today": {
+          "type": "boolean",
+          "examples": [
+            true
+          ]
+        },
+        "daily_points": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "实际发放>0 时为整数，否则 null"
+        },
+        "activity": {
+          "$ref": "#/definitions/314255117"
+        },
+        "new_grants": {
+          "type": "array",
+          "description": "仅当本次全部阶梯发奖成功时出现",
+          "items": {
+            "$ref": "#/definitions/314255116"
+          }
+        }
+      },
+      "x-apifox-orders": [
+        "signed_today",
+        "daily_points",
+        "activity",
+        "new_grants"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 36,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255119": {
+    "id": 314255119,
+    "name": "ApiResultSign",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "msg": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/definitions/314255118"
+        }
+      },
+      "x-apifox-orders": [
+        "code",
+        "msg",
+        "data"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 42,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255120": {
+    "id": 314255120,
+    "name": "ProgressTier",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "tier_count": {
+          "type": "integer"
+        },
+        "points_reward": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "coupon_summary": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "id": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "x-apifox-orders": [
+            "id",
+            "title"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "not_reached",
+            "processing",
+            "granted",
+            "failed"
+          ]
+        }
+      },
+      "x-apifox-orders": [
+        "tier_count",
+        "points_reward",
+        "coupon_summary",
+        "status"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 48,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255121": {
+    "id": 314255121,
+    "name": "ActivityProgressData",
+    "displayName": "",
+    "jsonSchema": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        },
+        "begin_time": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "end_time": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "progress_count": {
+          "type": "integer"
+        },
+        "period_days": {
+          "type": "integer"
+        },
+        "tiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/314255120"
+          }
+        }
+      },
+      "x-apifox-orders": [
+        "id",
+        "name",
+        "begin_time",
+        "end_time",
+        "progress_count",
+        "period_days",
+        "tiers"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 54,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255122": {
+    "id": 314255122,
+    "name": "ApiResultActivityProgress",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "msg": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "progress_count": {
+              "type": "integer",
+              "description": "当前进行中活动累计天数；无活动为 0"
+            },
+            "activity": {
+              "$ref": "#/definitions/314255121"
+            }
+          },
+          "x-apifox-orders": [
+            "progress_count",
+            "activity"
+          ]
+        }
+      },
+      "x-apifox-orders": [
+        "code",
+        "msg",
+        "data"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 60,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255123": {
+    "id": 314255123,
+    "name": "RecordDay",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "signed": {
+          "type": "boolean"
+        },
+        "daily_points": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "display": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "day_status": {
+          "type": "string",
+          "enum": [
+            "signed",
+            "missed",
+            "future",
+            "today"
+          ]
+        },
+        "activity_seq": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "x-apifox-orders": [
+        "date",
+        "signed",
+        "daily_points",
+        "display",
+        "day_status",
+        "activity_seq"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 66,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255124": {
+    "id": 314255124,
+    "name": "ApiResultRecords",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "msg": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "month": {
+              "type": "string",
+              "examples": [
+                "2026-09"
+              ]
+            },
+            "days": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/314255123"
+              }
+            }
+          },
+          "x-apifox-orders": [
+            "month",
+            "days"
+          ]
+        }
+      },
+      "x-apifox-orders": [
+        "code",
+        "msg",
+        "data"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 72,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255125": {
+    "id": 314255125,
+    "name": "RewardListItem",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "record_type": {
+          "type": "string",
+          "enum": [
+            "daily",
+            "tier"
+          ]
+        },
+        "activity_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "activity_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "examples": [
+            "签到"
+          ]
+        },
+        "tier_count": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "reward_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/314255115"
+          }
+        },
+        "created": {
+          "type": "integer"
+        }
+      },
+      "x-apifox-orders": [
+        "id",
+        "record_type",
+        "activity_id",
+        "activity_name",
+        "title",
+        "tier_count",
+        "reward_items",
+        "created"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 78,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255126": {
+    "id": 314255126,
+    "name": "ApiResultRewards",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "msg": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "list": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/314255125"
+              }
+            },
+            "total_count": {
+              "type": "integer"
+            },
+            "page": {
+              "type": "integer"
+            },
+            "page_size": {
+              "type": "integer"
+            }
+          },
+          "x-apifox-orders": [
+            "list",
+            "total_count",
+            "page",
+            "page_size"
+          ]
+        }
+      },
+      "x-apifox-orders": [
+        "code",
+        "msg",
+        "data"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 84,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255127": {
+    "id": 314255127,
+    "name": "ReminderData",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "subscribe_accepted": {
+          "type": "boolean",
+          "description": "当前是否已订阅（推送后变 false）"
+        }
+      },
+      "x-apifox-orders": [
+        "enabled",
+        "subscribe_accepted"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 90,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  },
+  "314255128": {
+    "id": 314255128,
+    "name": "ApiResultReminder",
+    "displayName": "",
+    "jsonSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "msg": {
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/definitions/314255127"
+        }
+      },
+      "x-apifox-orders": [
+        "code",
+        "msg",
+        "data"
+      ]
+    },
+    "folderId": 0,
+    "description": "",
+    "projectId": 8796324,
+    "moduleId": 8517237,
+    "ordering": 96,
+    "creatorId": 3230080,
+    "editorId": 3230080,
+    "createdAt": "2026-09-16 11:31:10",
+    "updatedAt": "2026-09-16 11:31:16",
+    "visibility": "INHERITED"
+  }
+}

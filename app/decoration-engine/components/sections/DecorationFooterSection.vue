@@ -77,14 +77,6 @@
           </component>
         </DecorationBlockHost>
       </div>
-
-      <div class="mt-8 flex justify-center">
-        <img
-          src="/images/brand/copyright.png"
-          alt="Powered by ShopeX"
-          class="h-4 w-auto object-contain"
-        />
-      </div>
     </div>
   </footer>
 </template>

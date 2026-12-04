@@ -14,9 +14,9 @@
       </button>
     </div>
 
-    <!-- 加载中 -->
+    <!-- 加载中（无数据也没错误时一律先给骨架屏，避免白屏） -->
     <div
-      v-if="loading"
+      v-if="loading || (!order && !error)"
       class="flex flex-col gap-0 px-4 pb-[120px] lg:flex-row lg:items-start lg:gap-[64px] lg:px-[128px] lg:pb-[32px]"
     >
       <div class="flex w-full min-w-0 flex-1 flex-col gap-[32px] pt-[32px]">
@@ -161,49 +161,75 @@
       data-testid="order-detail-page"
       class="flex flex-col lg:flex-row gap-0 lg:gap-[64px] items-start pb-[120px] lg:pb-[32px] px-4 lg:px-[128px]"
     >
-      <!-- 左列：订单状态 + 商品列表 + 汇总 + 操作按钮 -->
+      <!-- 左列：预售流程 + 订单状态 + 商品列表 + 汇总 + 操作按钮 -->
       <div class="flex-1 min-w-0 w-full flex flex-col gap-[32px] pt-[32px]">
-        <!-- 订单状态 -->
-        <p class="text-[16px] font-medium leading-5 text-[#191a1d]">{{ order.statusText }}</p>
+        <!-- 预售流程（待付定金 / 待付尾款 / 待发货展示） -->
+        <BCOrderPresaleFlow v-if="presaleFlowSteps.length > 0" :steps="presaleFlowSteps" />
 
-        <!-- 店铺 -->
-        <div class="flex items-center gap-[10px]">
-          <UIcon
-            name="i-icon-park-outline:application"
-            class="size-5 shrink-0 text-[#191a1d]"
-            aria-hidden="true"
-          />
-          <span class="text-[14px] font-medium leading-5 text-[#191a1d]">
-            {{ order.storeName || t('de8076e6.0d4934') }}
-          </span>
-        </div>
+        <!-- 订单卡片：状态 / 店铺 / 商品 / 汇总与操作 -->
+        <div class="flex w-full flex-col gap-[24px]">
+          <!-- 订单状态 -->
+          <div class="flex flex-col gap-2 border-b border-[#e5e7eb] pb-[24px]">
+            <p class="text-[20px] font-medium leading-7 text-[#191a1d]">{{ order.statusText }}</p>
+            <p
+              v-if="autoCancelText"
+              class="text-[12px] leading-4 text-[#6b7280]"
+              data-testid="order-auto-cancel-hint"
+            >
+              {{ autoCancelText }}
+            </p>
+            <p
+              v-if="order.statusHint"
+              class="text-[12px] leading-4 text-[#6b7280]"
+              data-testid="order-presale-status-hint"
+            >
+              {{ order.statusHint }}
+            </p>
+          </div>
 
-        <!-- 商品列表 -->
-        <OrderDetailItems :items="order.items" />
-
-
-        <!-- PC：汇总行 + 操作按钮 -->
-        <div class="hidden lg:flex items-center justify-between pb-[32px]">
-          <div class="flex items-baseline gap-[32px] text-[14px] text-[#364153] whitespace-nowrap shrink-0">
-            <span>{{ t('ee3264ed.0bf60b') }}: {{ totalQuantity }}</span>
-            <span>
-              {{ t('de8076e6.450efd') }}:
-              <span class="font-medium text-[16px] text-[#191a1d]">
-                {{ formatAmount(order.totalAmount) }}
-              </span>
+          <!-- 店铺 -->
+          <div class="flex items-center gap-[10px]">
+            <UIcon
+              name="i-icon-park-outline:application"
+              class="size-5 shrink-0 text-[#191a1d]"
+              aria-hidden="true"
+            />
+            <span class="text-[14px] font-medium leading-5 text-[#191a1d]">
+              {{ order.storeName || t('de8076e6.0d4934') }}
             </span>
           </div>
-          <OrderDetailActions
-            v-if="availableActions.length > 0"
-            :actions="availableActions"
-            @cancel="cancelOrder"
-            @pay="payNow"
-            @change-offline="changeOfflineVoucher"
-            @confirm-receipt="confirmReceipt"
-            @aftersales="openAftersales"
-            @logistics="handleViewLogistics"
-            @review="openReview"
-          />
+
+          <!-- 商品列表 -->
+          <OrderDetailItems :items="order.items" />
+
+          <!-- PC：汇总行 + 操作按钮 -->
+          <div class="hidden lg:flex items-center justify-between pb-[32px]">
+            <div
+              class="flex items-baseline gap-[32px] text-[14px] text-[#364153] whitespace-nowrap shrink-0"
+            >
+              <span>{{ t('ee3264ed.0bf60b') }}: {{ totalQuantity }}</span>
+              <span>
+                {{ t('de8076e6.450efd') }}:
+                <span class="font-medium text-[16px] text-[#191a1d]">
+                  {{ formatAmount(order.totalAmount) }}
+                </span>
+              </span>
+            </div>
+            <OrderDetailActions
+              v-if="availableActions.length > 0"
+              :actions="availableActions"
+              :pay-is-tail="order.presalePayIsTail"
+              :pay-label="presalePayButtonLabel"
+              :pay-disabled="isTailPayDisabled"
+              @cancel="cancelOrder"
+              @pay="payNow"
+              @change-offline="changeOfflineVoucher"
+              @confirm-receipt="confirmReceipt"
+              @aftersales="openAftersales"
+              @logistics="handleViewLogistics"
+              @review="openReview"
+            />
+          </div>
         </div>
       </div>
 
@@ -279,6 +305,10 @@
           :member-discount="order.memberDiscount"
           :point-fee="order.pointFee"
           :total-fee="order.totalFee"
+          :deposit-amount="presaleDepositAmount"
+          :tail-amount="presaleTailAmount"
+          :deposit-paid="isDepositPaid"
+          :tail-paid="isTailPaid"
         />
       </div>
 
@@ -345,6 +375,10 @@
           :member-discount="order.memberDiscount"
           :point-fee="order.pointFee"
           :total-fee="order.totalFee"
+          :deposit-amount="presaleDepositAmount"
+          :tail-amount="presaleTailAmount"
+          :deposit-paid="isDepositPaid"
+          :tail-paid="isTailPaid"
         />
       </div>
     </div>
@@ -358,7 +392,7 @@
       <div class="flex items-baseline justify-between text-[14px] text-[#364153]">
         <span>{{ t('ee3264ed.0bf60b') }}: {{ totalQuantity }}</span>
         <span>
-          {{ t('ee3264ed.de8e9a') }}：
+          {{ t('de8076e6.450efd') }}：
           <span class="font-medium text-[16px] text-[#191a1d]">
             {{ formatAmount(order.totalAmount) }}
           </span>
@@ -367,6 +401,9 @@
       <!-- 按钮区 -->
       <OrderDetailActions
         :actions="availableActions"
+        :pay-is-tail="order.presalePayIsTail"
+        :pay-label="presalePayButtonLabel"
+        :pay-disabled="isTailPayDisabled"
         @cancel="cancelOrder"
         @pay="payNow"
         @change-offline="changeOfflineVoucher"
@@ -421,12 +458,11 @@
       show-add-to-cart
       @add-to-cart="handleRecommendationAdd"
     />
-
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAftersalesReasonOptions } from '~/composables/useAftersalesReasonOptions'
 import OrderDetailAddress from '../components/OrderDetailAddress.vue'
@@ -437,9 +473,16 @@ import OrderLogisticsDialog from '../components/OrderLogisticsDialog.vue'
 import OrderReviewModal from '../components/OrderReviewModal.vue'
 import AftersalesPanel from '../components/AftersalesPanel.vue'
 import type { AftersalesPanelItem } from '../components/AftersalesFormContent.vue'
+import BCOrderPresaleFlow from '~/components/BCOrderPresaleFlow/BCOrderPresaleFlow.vue'
 import BCProductRecommendations from '~/components/BCProductRecommendations/BCProductRecommendations.vue'
 import { useRecommendationAddToCart } from '~/composables/useRecommendationAddToCart'
 import { formatMoneyYuan } from '~/utils/currencyFormat'
+import {
+  buildPresaleFlowSteps,
+  findPresaleNode,
+  isPresaleTailPayLocked,
+} from '~/utils/orderPresale'
+import type { IPresaleFlowStep } from '~/types/api/presale'
 import {
   normalizeRecommendationItemIds,
   resolveRecommendationMainItemId,
@@ -493,6 +536,102 @@ const totalQuantity = computed(
   () => order.value?.items.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0) ?? 0
 )
 
+// 定金预售：定金 / 尾款金额直接取 presaleDetail.nodes[].amount
+const presaleDepositAmount = computed(() => {
+  const node = findPresaleNode(order.value?.presale, 'deposit')
+  return node ? (node.amountCents / 100).toFixed(2) : ''
+})
+
+const presaleTailAmount = computed(() => {
+  const node = findPresaleNode(order.value?.presale, 'tail')
+  return node ? (node.amountCents / 100).toFixed(2) : ''
+})
+
+function formatPresaleNodeYuan(type: 'deposit' | 'tail') {
+  const node = findPresaleNode(order.value?.presale, type)
+  return node?.amountCents ? formatMoneyYuan(node.amountCents / 100) : ''
+}
+
+/** 定金已付：presaleDetail.nodes 里定金节点已支付 */
+const isDepositPaid = computed(
+  () => findPresaleNode(order.value?.presale, 'deposit')?.paid === true
+)
+
+/** 尾款已付：presaleDetail.nodes 里尾款节点已支付 */
+const isTailPaid = computed(() => findPresaleNode(order.value?.presale, 'tail')?.paid === true)
+
+/** 预售流程条：定金预售固定「付定金 → 付尾款 → 发货」三步，每个已到达节点带状态说明 */
+const presaleFlowSteps = computed<IPresaleFlowStep[]>(() =>
+  buildPresaleFlowSteps(order.value?.presale, String(order.value?.status || ''), {
+    deposit: t('ecx10653.stepDeposit'),
+    balance: t('ecx10653.stepBalance'),
+    ship: t('ecx10653.stepShip'),
+    paid: (amount: string) => t('ecx10653.paidAmount', { amount }),
+    shipped: t('ecx10653.shipDone'),
+    pendingShipment: t('ecx10653.shipPending'),
+  })
+)
+
+/** 定金 / 尾款支付按钮：带本次应付金额，与设计稿一致 */
+const presalePayButtonLabel = computed(() => {
+  const presale = order.value?.presale
+  if (!presale?.isPresaleOrder || presale.presaleMode !== 'deposit') return ''
+
+  if (order.value?.presalePayIsTail) {
+    const tail = formatPresaleNodeYuan('tail')
+    return tail ? `${tail} ${t('ecx10653.payTail')}` : ''
+  }
+  const deposit = formatPresaleNodeYuan('deposit')
+  return deposit ? t('ecx10653.payDeposit', { amount: deposit }) : ''
+})
+
+// 待付款自动取消倒计时（对齐小程序 auto_cancel_seconds）
+const nowTs = ref(Date.now())
+
+/** 未到尾款支付开始时间（tail_window.tail_start）：禁用「支付尾款」按钮 */
+const isTailPayDisabled = computed(() => isPresaleTailPayLocked(order.value?.presale, nowTs.value))
+
+const autoCancelEndAt = ref(0)
+let autoCancelTimer: ReturnType<typeof setInterval> | null = null
+
+watch(
+  () => order.value?.autoCancelSeconds,
+  (seconds: number) => {
+    autoCancelEndAt.value = Number(seconds) > 0 ? Date.now() + Number(seconds) * 1000 : 0
+  },
+  { immediate: true }
+)
+
+const autoCancelRemaining = computed(() => {
+  void nowTs.value
+  return Math.max(0, Math.ceil((autoCancelEndAt.value - nowTs.value) / 1000))
+})
+
+const showAutoCancel = computed(
+  () =>
+    Boolean(order.value) &&
+    order.value?.status === 'pending_payment' &&
+    !order.value?.isOfflinePendingReview &&
+    !order.value?.presalePayIsTail &&
+    autoCancelEndAt.value > 0 &&
+    autoCancelRemaining.value > 0
+)
+
+const autoCancelText = computed(() => {
+  if (!showAutoCancel.value) return ''
+  const total = autoCancelRemaining.value
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  let time = ''
+  if (days > 0) time += t('ecx10653.countdownDay', { n: days })
+  if (hours > 0) time += t('ecx10653.countdownHour', { n: hours })
+  if (minutes > 0 || (!days && !hours)) time += t('ecx10653.countdownMinute', { n: minutes })
+  if (seconds > 0 || !time) time += t('ecx10653.countdownSecond', { n: seconds })
+  return `${time} ${t('ecx10653.autoCancelSuffix')}`
+})
+
 const orderMainItemIds = computed(() =>
   normalizeRecommendationItemIds(
     (order.value?.items ?? []).map((item: { itemId: string; goodsId?: string }) =>
@@ -504,11 +643,12 @@ const orderMainItemIds = computed(() =>
   )
 )
 
-const { products: recommendedProducts, visible: recommendationsVisible } = useProductRecommendations({
-  scene: 'order_detail',
-  mainItemIds: orderMainItemIds,
-  enabled: computed(() => !!order.value && !loading.value),
-})
+const { products: recommendedProducts, visible: recommendationsVisible } =
+  useProductRecommendations({
+    scene: 'order_detail',
+    mainItemIds: orderMainItemIds,
+    enabled: computed(() => !!order.value && !loading.value),
+  })
 
 const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
   useRecommendationAddToCart({ mode: 'cart' })
@@ -611,5 +751,12 @@ async function openAftersales() {
 
 onMounted(() => {
   fetchOrderDetail(orderId)
+  autoCancelTimer = setInterval(() => {
+    nowTs.value = Date.now()
+  }, 1000)
+})
+
+onUnmounted(() => {
+  if (autoCancelTimer) clearInterval(autoCancelTimer)
 })
 </script>

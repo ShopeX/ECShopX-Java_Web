@@ -26,7 +26,7 @@ describe('doumen_intl external redirect waiting state', () => {
     })
     vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }))
     vi.stubGlobal('useRoute', () => ({ path: '/payment', query: {} }))
-    vi.stubGlobal('useState', (_key: string, initial: () => unknown) => ref(initial()))
+    vi.stubGlobal('useState', <T,>(_key: string, init: () => T) => ref(init()))
     vi.stubGlobal('window', {
       open: vi.fn(),
       location: { origin: 'https://shop.example.com', assign: vi.fn() },

@@ -50,3 +50,13 @@ test('B2C cart list is scoped to the is_valid distributor', () => {
   assert.match(cartStoreSource, /businessMode === 'b2c'/)
   assert.match(authInitSource, /distributor-init/)
 })
+
+test('guest loadCart skips server cart API and uses local cache', () => {
+  assert.match(cartStoreSource, /useUserStore/)
+  assert.match(cartStoreSource, /!userStore\.token/)
+  assert.match(cartStoreSource, /restoreCachedCart\(\)/)
+  assert.match(
+    cartStoreSource,
+    /if\s*\(\s*!userStore\.token\s*\)\s*\{[\s\S]*?restoreCachedCart\(\)/
+  )
+})

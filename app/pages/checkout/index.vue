@@ -26,7 +26,7 @@
                   $t('ee3264ed.790974')
                 }}</span>
               </label>
-              <label class="flex items-center gap-2 cursor-pointer">
+              <label v-if="!isPresaleCheckout" class="flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
                   :checked="form.receiptType === 'ziti'"
@@ -255,10 +255,14 @@
         <!-- 优惠券下边框 -->
         <div class="mx-4 lg:mx-6 h-px bg-[rgba(0,0,0,0.1)]"></div>
 
-        <!-- 积分抵扣 -->
-        <div class="bg-white flex flex-col gap-4 p-4 lg:p-6 mb-4 lg:mb-6 rounded-md">
-          <div class="flex items-center gap-2 relative" ref="popoverWrapperRef">
-            <h3 class="text-[16px] font-medium text-[#101828] leading-[20px] whitespace-nowrap">
+        <!-- 积分抵扣（Figma 8:646） -->
+        <div
+          v-if="showPointsSection"
+          class="bg-white flex flex-col gap-4 p-4 lg:p-6 mb-4 lg:mb-6 rounded-md"
+          data-testid="checkout-points-section"
+        >
+          <div class="flex items-center gap-1.5 relative" ref="popoverWrapperRef">
+            <h3 class="text-base font-medium text-[#111] leading-5 whitespace-nowrap">
               {{ $t('ee3264ed.d443a9') }}
             </h3>
             <button
@@ -268,32 +272,32 @@
             >
               <UIcon
                 name="i-heroicons-information-circle"
-                class="w-4 h-4 text-[#4a5565] pointer-events-none"
+                class="w-3.5 h-3.5 text-[#4a5565] pointer-events-none"
               />
             </button>
 
-            <!-- PC 端弹窗 (大屏幕显示) -->
+            <!-- PC 端规则弹窗 -->
             <div
               v-show="showPointsRules"
-              class="hidden lg:block absolute top-[32px] left-[70px] z-[61] bg-white px-[16px] shadow-[0px_2px_6px_0px_#dbdbdb] transition-opacity pointer-events-none"
+              class="hidden lg:block absolute top-[32px] left-[70px] z-[61] bg-white px-4 shadow-[0px_2px_6px_0px_#dbdbdb] transition-opacity pointer-events-none"
             >
               <div
-                class="bg-white flex flex-col gap-[8px] items-start justify-center p-[16px] text-[14px] whitespace-nowrap"
+                class="bg-white flex flex-col gap-2 items-start justify-center p-4 text-sm whitespace-nowrap"
               >
-                <div class="font-medium text-[#0f0f10] leading-[20px]">
+                <div class="font-medium text-[#0f0f10] leading-5">
                   {{ $t('ee3264ed.2e6e96') }}
                 </div>
-                <div class="text-[#4a5565] font-normal leading-[20px]">
+                <div class="text-[#4a5565] font-normal leading-5">
                   {{ $t('ee3264ed.0f8505') }}
                 </div>
-                <div class="text-[#4a5565] font-normal leading-[20px]">
+                <div class="text-[#4a5565] font-normal leading-5">
                   <p class="mb-0">{{ $t('ee3264ed.d2fec8') }}</p>
                   <p class="mb-0">{{ $t('ee3264ed.1ae505') }}</p>
                 </div>
               </div>
             </div>
 
-            <!-- H5 底部弹窗 (小屏幕显示) -->
+            <!-- H5 规则底部弹窗 -->
             <Teleport to="body">
               <div
                 v-if="showPointsRules"
@@ -301,38 +305,29 @@
                 @touchmove.prevent
                 @wheel.prevent
               >
-                <!-- 遮罩背景 -->
                 <div
                   class="absolute inset-0 bg-[#282828]/50 transition-opacity"
                   @click.stop="showPointsRules = false"
                 ></div>
-
-                <!-- H5 底部弹窗内容 -->
                 <div
-                  class="lg:hidden relative w-full bg-white flex flex-col gap-[16px] items-start px-[16px] py-[32px] shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1),0px_4px_6px_-4px_rgba(0,0,0,0.1)] overflow-clip transform transition-transform"
+                  class="lg:hidden relative w-full bg-white flex flex-col gap-4 items-start px-4 py-8 shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1),0px_4px_6px_-4px_rgba(0,0,0,0.1)] overflow-clip"
                 >
                   <div class="flex items-center justify-between w-full mb-2">
-                    <p
-                      class="font-medium leading-[20px] text-[20px] text-[#191a1d] whitespace-nowrap"
-                    >
+                    <p class="font-medium leading-5 text-xl text-[#191a1d] whitespace-nowrap">
                       {{ $t('ee3264ed.117486') }}
                     </p>
                     <button
                       type="button"
-                      class="block cursor-pointer outline-none w-[24px] h-[24px]"
+                      class="block cursor-pointer outline-none w-6 h-6"
                       @click.stop="showPointsRules = false"
                     >
                       <UIcon name="i-heroicons-x-mark" class="w-full h-full text-[#191a1d]" />
                     </button>
                   </div>
-                  <div
-                    class="text-[14px] font-normal text-[#4a5565] leading-[20px] w-full text-left"
-                  >
+                  <div class="text-sm font-normal text-[#4a5565] leading-5 w-full text-left">
                     {{ $t('ee3264ed.0f8505') }}
                   </div>
-                  <div
-                    class="text-[14px] font-normal text-[#4a5565] leading-[20px] w-full text-left"
-                  >
+                  <div class="text-sm font-normal text-[#4a5565] leading-5 w-full text-left">
                     <p class="mb-1">{{ $t('ee3264ed.d2fec8') }}</p>
                     <p class="mb-0">{{ $t('ee3264ed.1ae505') }}</p>
                   </div>
@@ -342,35 +337,87 @@
           </div>
 
           <div
-            v-if="calculateResult"
-            class="flex flex-col lg:flex-row lg:items-center justify-between gap-y-2 text-[14px] text-[#101828] font-medium leading-[20px]"
+            class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm font-normal leading-5 text-[#666]"
           >
-            <span>{{ $t('ee3264ed.648843', { count: calculateResult?.userPoint || 0 }) }}</span>
-            <span>{{ $t('ee3264ed.6c9425', { count: calculateResult?.maxPoint || 0 }) }}</span>
+            <span>{{ $t('ee3264ed.648843', { count: pointsUserAvailable }) }}</span>
+            <span>{{ $t('ee3264ed.6c9425', { count: pointsMaxAvailable }) }}</span>
           </div>
 
-          <ECCheckbox
-            :checked="form.usePoint"
-            size="sm"
-            :label="$t('ee3264ed.f929c7')"
-            @change="toggleUsePoint"
-          />
+          <div
+            v-if="appliedPoints > 0"
+            class="flex items-center gap-3 text-sm leading-5 text-[#111]"
+            data-testid="checkout-points-applied"
+          >
+            <span>
+              {{ $t('ee3264ed.f929c7') }}：
+              <span class="font-bold">{{ appliedPoints }}</span>
+            </span>
+            <button
+              type="button"
+              class="text-sm leading-5 text-[#666] underline"
+              data-testid="checkout-points-cancel-use"
+              @click="cancelUsingPoints"
+            >
+              {{ $t('ecx10974.cancelUsePoints') }}
+            </button>
+          </div>
 
-          <div v-if="form.usePoint" class="flex items-center gap-2">
-            <ECCheckbox
-              :checked="form.useFullPoint"
-              size="sm"
-              :label="$t('ee3264ed.a23745')"
-              @change="toggleUseFullPoint"
-            />
-            <input
-              v-if="!form.useFullPoint"
-              v-model.number="form.pointUse"
-              type="number"
-              :max="calculateResult?.maxPoint || 0"
-              class="border border-[#99a1af] h-5 w-[100px] px-2 text-sm outline-none focus:border-[#101828]"
-              @input="calculateOrderAmount"
-            />
+          <div class="relative w-fit" ref="pointsEditorWrapperRef">
+            <button
+              type="button"
+              class="inline-flex items-center justify-center border border-[#111] bg-white px-[15px] py-[5px] text-[13px] font-medium leading-normal text-[#111] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              data-testid="checkout-points-set-button"
+              :disabled="pointsMaxAvailable <= 0"
+              @click.stop="openPointsEditor"
+            >
+              {{ $t('ecx10974.setUsePoints') }}
+            </button>
+
+            <div
+              v-if="showPointsEditor"
+              class="absolute left-0 top-[calc(100%+8px)] z-[70] w-[min(336px,calc(100vw-2rem))] bg-white p-5 shadow-[0_2px_8px_rgba(0,0,0,0.12)]"
+              data-testid="checkout-points-editor"
+              @click.stop
+            >
+              <p class="text-sm font-normal leading-5 text-[#666] whitespace-nowrap">
+                {{ $t('ee3264ed.648843', { count: pointsUserAvailable }) }}
+              </p>
+              <input
+                v-model.number="pointsDraft"
+                type="number"
+                min="0"
+                :max="pointsMaxAvailable"
+                :placeholder="$t('ecx10974.pointsPlaceholder')"
+                class="mt-5 h-[42px] w-full border border-[#8f99aa] px-3.5 py-2.5 text-sm leading-5 text-[#191a1d] outline-none placeholder:text-[#8f99aa] focus:border-[#111]"
+                data-testid="checkout-points-input"
+              />
+              <div class="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center border border-[#111] bg-white px-5 py-2.5 text-xs font-medium leading-normal text-[#111]"
+                  data-testid="checkout-points-editor-cancel"
+                  @click="closePointsEditor"
+                >
+                  {{ $t('0747dfee.625fb2') }}
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center bg-[#1a1d20] px-5 py-2.5 text-xs font-normal leading-normal text-white"
+                  data-testid="checkout-points-editor-use-all"
+                  @click="useAllPointsInEditor"
+                >
+                  {{ $t('ecx10974.useAllPoints') }}
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center bg-[#1a1d20] px-5 py-2.5 text-xs font-normal leading-normal text-white"
+                  data-testid="checkout-points-editor-confirm"
+                  @click="confirmPointsEditor"
+                >
+                  {{ $t('0747dfee.38cf16') }}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -401,8 +448,7 @@
               />
             </div>
             <div class="flex-1 flex flex-col gap-1 min-w-0">
-              <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
-              <div class="flex items-center gap-2 min-w-0">
+              <div class="flex items-start gap-2 min-w-0">
                 <h4 class="flex-1 min-w-0 text-sm font-medium text-[#101828] leading-5 truncate">
                   {{ item.productName }}
                 </h4>
@@ -415,21 +461,38 @@
                 >
                   {{ $t('9864a2ba.2f4aad') }}
                 </button>
+                <span class="shrink-0 text-xs leading-4 text-[#364153]">
+                  {{ $t('ee3264ed.0bf60b') }}: {{ item.quantity }}
+                </span>
               </div>
+              <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
               <div
                 v-if="item.specName"
                 class="flex flex-col gap-0.5 text-xs text-[#364153] leading-4"
               >
                 <p v-for="(spec, index) in formatSpec(item.specName)" :key="index">{{ spec }}</p>
               </div>
-              <div class="flex items-center justify-between mt-auto">
-                <span class="text-xs text-[#364153] leading-4"
-                  >{{ $t('ee3264ed.0bf60b') }}: {{ item.quantity }}</span
-                >
+              <div class="flex items-center gap-2 mt-1">
                 <span class="text-sm font-medium text-[#191a1d] leading-5">
                   {{ item.subtotalDisplay }}
                 </span>
+                <span
+                  v-if="item.marketPrice && item.marketPrice > item.price"
+                  class="text-xs leading-4 text-[#99a1af] line-through"
+                >
+                  {{ formatMoneyYuan(item.marketPrice) }}
+                </span>
               </div>
+              <p
+                v-if="showItemDeposit"
+                class="text-xs leading-4 text-[#4a5565]"
+                data-testid="checkout-item-deposit"
+              >
+                {{ $t('ecx10653.depositRow') }}
+                <span class="font-bold" data-testid="checkout-item-deposit-amount">{{
+                  depositAmountDisplay
+                }}</span>
+              </p>
             </div>
           </div>
         </div>
@@ -456,42 +519,101 @@
 
         <!-- 价格明细 -->
         <div class="flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.de8e9a') }}</span>
-            <span class="text-sm text-[#191a1d] leading-5">{{ itemTotalDisplay }}</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.9a935b') }}</span>
-            <span class="text-sm text-[#191a1d] leading-5">{{ freightDisplayText }}</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.f06ebf') }}</span>
-            <span class="text-sm text-[#191a1d] leading-5">{{ discountDisplay }}</span>
-          </div>
+          <template v-if="isPresaleCheckout">
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('0747dfee.06612d') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ totalItemNum }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.de8e9a') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ goodsTotalDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{
+                $t('ecx10653.promotionLabel')
+              }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ promotionDiscountDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.2f3635') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ couponDiscountDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.d443a9') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ pointDeductionDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.9a935b') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ freightDisplayText }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-[#191a1d] leading-5">{{
+                $t('de8076e6.450efd')
+              }}</span>
+              <span class="text-sm font-bold text-[#191a1d] leading-5">{{
+                checkoutSummaryTotalDisplay
+              }}</span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.de8e9a') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ itemTotalDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.9a935b') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ freightDisplayText }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.f06ebf') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ discountDisplay }}</span>
+            </div>
+          </template>
           <div class="h-px bg-[rgba(0,0,0,0.1)]"></div>
           <div class="flex items-center justify-between">
             <span class="text-base font-bold text-[#191a1d] leading-6">{{
-              $t('ee3264ed.599b5a')
+              $t(checkoutTotalLabelKey)
             }}</span>
-            <span class="text-2xl font-medium text-[#191a1d] leading-9">{{ totalDisplay }}</span>
+            <span
+              class="text-2xl font-medium text-[#191a1d] leading-9"
+              data-testid="checkout-payable-total"
+              >{{ isPresaleCheckout ? totalDisplay : checkoutSummaryTotalDisplay }}</span
+            >
           </div>
         </div>
 
         <!-- 协议和支付按钮 -->
         <div class="flex flex-col gap-4">
+          <p
+            v-if="isPresaleCheckout && presaleRuleContent"
+            class="text-xs leading-5 text-[#6b7280] whitespace-pre-wrap"
+            data-testid="checkout-presale-rule"
+          >
+            {{ presaleRuleContent }}
+          </p>
+          <ECCheckbox
+            v-if="isPresaleCheckout && presaleCheckout.presaleAgreedRequired"
+            v-model="presaleAgreed"
+            size="sm"
+          >
+            <span class="text-xs text-[#4a5565] leading-4">
+              {{ $t('ecx10653.checkoutAgreePrefix') }}
+              <span class="font-medium text-[#111]">{{ $t('ecx10653.checkoutAgreeLink') }}</span>
+            </span>
+          </ECCheckbox>
           <ECCheckbox v-model="agreeTerms" size="sm">
             <span class="text-xs text-[#4a5565] leading-4">
               {{ $t('ee3264ed.6a9b1b') }}
               <NuxtLink
                 :to="`${localePath('/protocol' as any)}?type=privacy`"
-                class="underline"
+                class="underline font-medium text-[#111]"
                 target="_blank"
                 >{{ $t('ee3264ed.cc953a') }}</NuxtLink
               >
               {{ $t('ee3264ed.271965') }}
               <NuxtLink
                 :to="`${localePath('/protocol' as any)}?type=member_register`"
-                class="underline"
+                class="underline font-medium text-[#111]"
                 target="_blank"
                 >{{ $t('ee3264ed.970337') }}</NuxtLink
               >
@@ -529,8 +651,7 @@
               />
             </div>
             <div class="flex-1 flex flex-col gap-1 min-w-0">
-              <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
-              <div class="flex items-center gap-2 min-w-0">
+              <div class="flex items-start gap-2 min-w-0">
                 <h4 class="flex-1 min-w-0 text-sm font-medium text-[#101828] leading-5 truncate">
                   {{ item.productName }}
                 </h4>
@@ -543,21 +664,38 @@
                 >
                   {{ $t('9864a2ba.2f4aad') }}
                 </button>
+                <span class="shrink-0 text-xs leading-4 text-[#364153]">
+                  {{ $t('ee3264ed.0bf60b') }}: {{ item.quantity }}
+                </span>
               </div>
+              <BCProductMarketingTags :tags="item.marketingTags" placement="inline" />
               <div
                 v-if="item.specName"
                 class="flex flex-col gap-0.5 text-xs text-[#364153] leading-4"
               >
                 <p v-for="(spec, index) in formatSpec(item.specName)" :key="index">{{ spec }}</p>
               </div>
-              <div class="flex items-center justify-between mt-auto">
-                <span class="text-xs text-[#364153] leading-4"
-                  >{{ $t('ee3264ed.0bf60b') }}: {{ item.quantity }}</span
-                >
+              <div class="flex items-center gap-2 mt-1">
                 <span class="text-sm font-medium text-[#191a1d] leading-5">
                   {{ item.subtotalDisplay }}
                 </span>
+                <span
+                  v-if="item.marketPrice && item.marketPrice > item.price"
+                  class="text-xs leading-4 text-[#99a1af] line-through"
+                >
+                  {{ formatMoneyYuan(item.marketPrice) }}
+                </span>
               </div>
+              <p
+                v-if="showItemDeposit"
+                class="text-xs leading-4 text-[#4a5565]"
+                data-testid="checkout-item-deposit"
+              >
+                {{ $t('ecx10653.depositRow') }}
+                <span class="font-bold" data-testid="checkout-item-deposit-amount">{{
+                  depositAmountDisplay
+                }}</span>
+              </p>
             </div>
           </div>
         </div>
@@ -581,24 +719,62 @@
 
         <!-- 价格明细 -->
         <div class="flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.de8e9a') }}</span>
-            <span class="text-sm text-[#191a1d] leading-5">{{ itemTotalDisplay }}</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.9a935b') }}</span>
-            <span class="text-sm text-[#191a1d] leading-5">{{ freightDisplayText }}</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.f06ebf') }}</span>
-            <span class="text-sm text-[#191a1d] leading-5">{{ discountDisplay }}</span>
-          </div>
+          <template v-if="isPresaleCheckout">
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('0747dfee.06612d') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ totalItemNum }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.de8e9a') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ goodsTotalDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{
+                $t('ecx10653.promotionLabel')
+              }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ promotionDiscountDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.2f3635') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ couponDiscountDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.d443a9') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ pointDeductionDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.9a935b') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ freightDisplayText }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-[#191a1d] leading-5">{{
+                $t('de8076e6.450efd')
+              }}</span>
+              <span class="text-sm font-bold text-[#191a1d] leading-5">{{
+                checkoutSummaryTotalDisplay
+              }}</span>
+            </div>
+          </template>
+          <template v-else>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.de8e9a') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ itemTotalDisplay }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.9a935b') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ freightDisplayText }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-[#4a5565] leading-5">{{ $t('ee3264ed.f06ebf') }}</span>
+              <span class="text-sm text-[#191a1d] leading-5">{{ discountDisplay }}</span>
+            </div>
+          </template>
         </div>
       </div>
     </div>
 
     <BCProductRecommendations
-      v-if="recommendationsVisible"
+      v-if="recommendationsVisible && !isPresaleCheckout"
       :recommended-products="recommendedProducts"
       :show-recent-tab="false"
       :adding-product-id="recommendationAddingId"
@@ -609,20 +785,36 @@
     <!-- H5 端：底部固定支付栏 -->
     <div class="lg:hidden fixed bottom-0 start-0 end-0 bg-white border-t border-[#e5e7eb] p-4 z-50">
       <div class="flex flex-col gap-3">
+        <p
+          v-if="isPresaleCheckout && presaleRuleContent"
+          class="text-xs leading-4 text-[#6b7280] line-clamp-3"
+        >
+          {{ presaleRuleContent }}
+        </p>
+        <ECCheckbox
+          v-if="isPresaleCheckout && presaleCheckout.presaleAgreedRequired"
+          v-model="presaleAgreed"
+          size="sm"
+        >
+          <span class="text-xs text-[#4a5565] leading-4">
+            {{ $t('ecx10653.checkoutAgreePrefix') }}
+            <span class="font-medium text-[#111]">{{ $t('ecx10653.checkoutAgreeLink') }}</span>
+          </span>
+        </ECCheckbox>
         <!-- 协议 -->
         <ECCheckbox v-model="agreeTerms" size="sm">
           <span class="text-xs text-[#4a5565] leading-4">
             {{ $t('ee3264ed.6a9b1b') }}
             <NuxtLink
               :to="localePath('/protocol?type=privacy')"
-              class="underline"
+              class="underline font-medium text-[#111]"
               target="_blank"
               >{{ $t('ee3264ed.cc953a') }}</NuxtLink
             >
             {{ $t('ee3264ed.271965') }}
             <NuxtLink
               :to="localePath('/protocol?type=member_register')"
-              class="underline"
+              class="underline font-medium text-[#111]"
               target="_blank"
               >{{ $t('ee3264ed.970337') }}</NuxtLink
             >
@@ -631,9 +823,17 @@
 
         <!-- 总计和支付按钮 -->
         <div class="flex items-center justify-between">
-          <div class="flex flex-col">
-            <span class="text-sm text-[#4a5565]">{{ $t('ee3264ed.599b5a') }}</span>
-            <span class="text-2xl font-medium text-[#191a1d]">{{ totalDisplay }}</span>
+          <div class="flex flex-col gap-0.5">
+            <span
+              class="text-[#191a1d]"
+              :class="
+                isPresaleCheckout
+                  ? 'text-base font-bold leading-6'
+                  : 'text-sm text-[#4a5565] leading-5'
+              "
+              >{{ $t(checkoutTotalLabelKey) }}</span
+            >
+            <span class="text-2xl font-medium text-[#191a1d] leading-9">{{ totalDisplay }}</span>
           </div>
           <button
             :disabled="!canSubmit || loading"
@@ -687,6 +887,7 @@ import type { IAddressFormData } from '~/composables/useAddress'
 import { ECCheckbox } from '~/components/ECCheckbox'
 import { ECSelect } from '~/components/ECSelect'
 import { paymentApiClient } from '~/infrastructure/http/clients'
+import { formatMoneyYuan } from '~/utils/currencyFormat'
 definePageMeta({
   layout: 'default',
   keepalive: false,
@@ -697,18 +898,36 @@ const router = useRouter()
 const route = useRoute()
 const localePath = useLocalePath()
 const showPointsRules = ref(false)
+const showPointsEditor = ref(false)
+const pointsDraft = ref<number | null>(null)
 
 const popoverWrapperRef = ref<HTMLElement | null>(null)
+const pointsEditorWrapperRef = ref<HTMLElement | null>(null)
+
+function handleDocumentClick(e: MouseEvent) {
+  const target = e.target as Node
+  if (
+    showPointsRules.value &&
+    popoverWrapperRef.value &&
+    !popoverWrapperRef.value.contains(target)
+  ) {
+    showPointsRules.value = false
+  }
+  if (
+    showPointsEditor.value &&
+    pointsEditorWrapperRef.value &&
+    !pointsEditorWrapperRef.value.contains(target)
+  ) {
+    showPointsEditor.value = false
+  }
+}
+
 onMounted(() => {
-  document.addEventListener('click', (e) => {
-    if (
-      showPointsRules.value &&
-      popoverWrapperRef.value &&
-      !popoverWrapperRef.value.contains(e.target as Node)
-    ) {
-      showPointsRules.value = false
-    }
-  })
+  document.addEventListener('click', handleDocumentClick)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocumentClick)
 })
 
 const {
@@ -731,7 +950,13 @@ const {
   freightDisplay,
   discountDisplay,
   totalDisplay,
+  checkoutSummaryTotalDisplay,
+  checkoutTotalLabelKey,
+  presaleCheckout,
+  presaleAgreed,
+  isPresaleDepositCheckoutActive,
   itemCount,
+  totalItemNum,
   loadAddresses,
   selectAddress,
   loadCoupons,
@@ -739,8 +964,6 @@ const {
   unselectCoupon,
   searchStores,
   selectStore,
-  toggleUsePoint,
-  toggleUseFullPoint,
   calculateOrderAmount,
   refreshCheckoutSession,
   addRecommendationToCheckout,
@@ -769,9 +992,7 @@ const pickupCities = computed(() => {
   const province = regionData.value.find(
     (item) => String(item.id) === String(form.value.pickupProvince)
   )
-  return (
-    province?.children?.map((item) => ({ value: String(item.id), label: item.label })) || []
-  )
+  return province?.children?.map((item) => ({ value: String(item.id), label: item.label })) || []
 })
 
 function handlePickupProvinceChange(value: string | number) {
@@ -811,6 +1032,9 @@ const selectedItems = computed(() => {
 
 const checkoutInitialized = ref(false)
 
+const isPresaleCheckout = computed(() => presaleCheckout.value.isPresaleCheckout)
+const presaleRuleContent = computed(() => presaleCheckout.value.ruleContent)
+
 const {
   products: recommendedProducts,
   visible: recommendationsVisible,
@@ -819,7 +1043,10 @@ const {
   scene: 'checkout',
   mainItemIds: checkoutRecommendationMainItemIds,
   enabled: computed(
-    () => checkoutInitialized.value && checkoutRecommendationMainItemIds.value.length > 0
+    () =>
+      !isPresaleCheckout.value &&
+      checkoutInitialized.value &&
+      checkoutRecommendationMainItemIds.value.length > 0
   ),
 })
 
@@ -912,11 +1139,110 @@ async function handleRemoveCheckoutRecommendation(productId: string) {
   }
 }
 
+const showPointsSection = computed(
+  () => !calculateResult.value || Boolean(calculateResult.value.isOpenDeductPoint)
+)
+const pointsUserAvailable = computed(() => Number(calculateResult.value?.userPoint || 0))
+const pointsMaxAvailable = computed(() => Number(calculateResult.value?.maxPoint || 0))
+const appliedPoints = computed(() =>
+  form.value.usePoint ? Math.max(0, Number(form.value.pointUse || 0)) : 0
+)
+
+function clampPointsDraft(value: unknown) {
+  const max = pointsMaxAvailable.value
+  const num = Math.round(Number(value))
+  if (!Number.isFinite(num) || num <= 0) return 0
+  return Math.min(num, max)
+}
+
+function openPointsEditor() {
+  if (pointsMaxAvailable.value <= 0) return
+  pointsDraft.value = appliedPoints.value > 0 ? appliedPoints.value : null
+  showPointsEditor.value = true
+}
+
+function closePointsEditor() {
+  showPointsEditor.value = false
+}
+
+function useAllPointsInEditor() {
+  pointsDraft.value = pointsMaxAvailable.value
+}
+
+function confirmPointsEditor() {
+  const next = clampPointsDraft(pointsDraft.value)
+  if (next <= 0) {
+    form.value.usePoint = false
+    form.value.useFullPoint = false
+    form.value.pointUse = 0
+  } else {
+    form.value.usePoint = true
+    form.value.pointUse = next
+    form.value.useFullPoint = next >= pointsMaxAvailable.value && pointsMaxAvailable.value > 0
+  }
+  showPointsEditor.value = false
+  calculateOrderAmount()
+}
+
+function cancelUsingPoints() {
+  form.value.usePoint = false
+  form.value.useFullPoint = false
+  form.value.pointUse = 0
+  showPointsEditor.value = false
+  calculateOrderAmount()
+}
+
 // 运费显示文本（useCheckout 已在运费为 0 时返回翻译文案）
 const freightDisplayText = computed(() => freightDisplay.value)
 
+// 定金行：仅单商品定金预售展示（对齐小程序 showItemDeposit）
+const depositAmountDisplay = computed(() => {
+  const presale = presaleCheckout.value
+  // 定金优先取 presale_deposit_fee；接口未下发时回退本次应付现金（定金节点）
+  const cents = presale.depositPayableCents ?? presale.cashPayableCents
+  return cents != null && cents > 0 ? formatMoneyYuan(cents / 100) : ''
+})
+const showItemDeposit = computed(
+  () =>
+    isPresaleDepositCheckoutActive.value &&
+    selectedItems.value.length === 1 &&
+    Boolean(depositAmountDisplay.value)
+)
+
+/** 价格明细：预售按 Figma 展示商品数量/商品总计/促销/优惠券/积分抵扣/运费/合计 */
+function formatDiscount(amount: number) {
+  const value = Number(amount || 0)
+  if (!value) return formatMoneyYuan(0)
+  return `-${formatMoneyYuan(Math.abs(value))}`
+}
+
+const goodsTotalDisplay = computed(() => {
+  const result = calculateResult.value
+  if (!result) return '--'
+  return formatMoneyYuan(result.marketFee > 0 ? result.marketFee : result.itemFeeNew)
+})
+
+const promotionDiscountDisplay = computed(() =>
+  formatDiscount(calculateResult.value?.promotionDiscount || 0)
+)
+
+const couponDiscountDisplay = computed(() =>
+  formatDiscount(calculateResult.value?.couponDiscount || 0)
+)
+
+const pointDeductionDisplay = computed(() =>
+  formatDiscount(calculateResult.value?.pointFee || 0)
+)
+
 // 是否可以提交
 const canSubmit = computed(() => {
+  if (
+    isPresaleCheckout.value &&
+    presaleCheckout.value.presaleAgreedRequired &&
+    !presaleAgreed.value
+  ) {
+    return false
+  }
   if (!agreeTerms.value) return false
   if (form.value.receiptType === 'logistics' && !selectedAddress.value) return false
   if (form.value.receiptType === 'ziti' && !selectedStore.value) return false

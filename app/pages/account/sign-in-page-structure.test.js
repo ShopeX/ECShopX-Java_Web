@@ -29,7 +29,7 @@ const authSource = readFileSync(
   'utf8'
 )
 
-test('account index exposes fixed sign-in entry to /account/sign-in', () => {
+test('account index exposes sign-in entry to /account/sign-in', () => {
   assert.match(indexSource, /data-testid="account-signin-entry"/)
   assert.match(indexSource, /data-testid="account-signin-entry-h5"/)
   assert.match(indexSource, /goSignIn/)

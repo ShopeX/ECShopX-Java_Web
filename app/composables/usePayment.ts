@@ -10,7 +10,7 @@
  */
 
 import QRCode from 'qrcode'
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, onActivated } from 'vue'
 import { paymentApiClient, depositApiClient, orderApiClient } from '~/infrastructure/http/clients'
 import { extractOrderDistributorId } from '~/utils/extractOrderDistributorId'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
@@ -23,6 +23,7 @@ import {
   formatMoneyYuan,
   formatOrderAmountDisplay,
 } from '~/utils/currencyFormat'
+import { resolveOrderPaymentFeeFen } from '~/utils/orderPresale'
 
 /** 支付方式项在页面中的展示形态（code/name 兼容模板） */
 export type PaymentMethodView = IPaymentMethodItem & { code: string; name: string }
@@ -52,9 +53,19 @@ const COUNTDOWN_DEFAULT_MS = POLL_TIMEOUT_MS
 
 function getReturnUrl(orderId: string, payType: string, routePath: string): string {
   if (typeof window === 'undefined' || !window.location?.origin) return ''
-  if (!isAlipayPayType(payType)) return window.location.origin
+
+  // 支付宝回跳必须落到当前订单的支付结果页；其余方式保留当前地址（含 from=recharge 等 query，F-035）
+  if (!isAlipayPayType(payType)) {
+    if (window.location.href) return window.location.href.split('#')[0]
+    return window.location.origin
+  }
 
   const returnUrl = new URL(routePath || '/payment', window.location.origin)
+  if (window.location.search) {
+    new URLSearchParams(window.location.search).forEach((value, key) => {
+      returnUrl.searchParams.set(key, value)
+    })
+  }
   returnUrl.searchParams.set('orderId', orderId)
   returnUrl.searchParams.set('payment_return', '1')
   returnUrl.searchParams.set('pay_type', payType)
@@ -98,14 +109,6 @@ function isAlipayPayType(value: unknown) {
 
 function isDepositPayType(value: unknown) {
   return normalizePayType(value) === 'deposit'
-}
-
-function resolveOrderFeeFen(order: Record<string, any> | null | undefined): number {
-  if (!order) return 0
-  const fee =
-    order.total_fee ?? order.total_amount ?? order.orderInfo?.total_fee ?? order.orderInfo?.total_amount
-  const num = Number(fee)
-  return Number.isFinite(num) ? num : 0
 }
 
 function isPaymentSuccessStatus(status: string) {
@@ -319,12 +322,19 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   const isExternalWaiting = ref(false)
   /** 储值余额（分）；null 表示尚未拉取 */
   const depositBalanceFen = ref<number | null>(null)
+  /** 防止 Strict Mode / 路由抖动导致 bootstrap 并发重复请求 */
+  let bootstrapSeq = 0
 
   const hasOrderId = computed(() => !!orderIdValue.value)
+  const paymentNodeType = computed(() => {
+    const node = route.query.node_type
+    const value = Array.isArray(node) ? node[0] : node
+    return value === 'tail' ? ('tail' as const) : undefined
+  })
   const isDepositSelected = computed(() => isDepositPayType(selectedPayType.value))
   const isDepositInsufficient = computed(() => {
     if (!isDepositSelected.value || depositBalanceFen.value == null) return false
-    return depositBalanceFen.value < resolveOrderFeeFen(orderInfo.value)
+    return depositBalanceFen.value < resolveOrderPaymentFeeFen(orderInfo.value)
   })
   const canPay = computed(
     () =>
@@ -337,17 +347,31 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     () => !!paymentCode.value && ['pending', 'idle'].includes(payResult.value)
   )
 
-  /** 订单金额展示（元）；支付接口字段 total_fee 单位固定为分 */
+  /** 订单应付展示（元）；定金预售取本次应付（pay_fee），其余用 total_fee（单位：分） */
   const orderAmountDisplay = computed(() => {
-    const fee =
-      orderInfo.value?.total_fee ??
-      orderInfo.value?.total_amount ??
-      orderInfo.value?.orderInfo?.total_fee ??
-      orderInfo.value?.orderInfo?.total_amount
-    if (fee == null || fee === '') return ''
-    const num = Number(fee)
-    return (num / 100).toFixed(2)
+    // 储值充值：优先用路由 totalFee（与下单页选定/复用后的应付金额一致）
+    const queryFee = readRechargeQueryFee()
+    if (queryFee != null) return (queryFee / 100).toFixed(2)
+
+    if (!orderInfo.value) return ''
+    const feeFen = resolveOrderPaymentFeeFen(orderInfo.value)
+    return (feeFen / 100).toFixed(2)
   })
+
+  function readRechargeQueryFee(): number | null {
+    if (!import.meta.client) return null
+    const route = useRoute()
+    const from = String(route.query.from ?? '')
+      .trim()
+      .toLowerCase()
+    const orderId = String(orderIdValue.value ?? '')
+    const isRecharge = from === 'recharge' || orderId.toUpperCase().startsWith('CZ')
+    if (!isRecharge) return null
+    const feeRaw = route.query.totalFee ?? route.query.total_fee
+    const fee = Number(Array.isArray(feeRaw) ? feeRaw[0] : feeRaw)
+    if (!Number.isFinite(fee) || fee <= 0) return null
+    return Math.round(fee)
+  }
 
   const currencySetting = useState<IFrontendCommonSetting>('frontend-currency-setting', () => ({}))
   watch(
@@ -403,6 +427,23 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     return Array.isArray(list) ? list : []
   }
 
+  /**
+   * F-023 / pay-eligibility：结算前判定当前门店是否可用储值支付。
+   * eligible=false 时隐藏 deposit。
+   */
+  async function applyDepositPayEligibility(distributorId: string) {
+    try {
+      const res = await depositApiClient.getPayEligibility(distributorId)
+      const data = ((res as any)?.data ?? res ?? {}) as Record<string, any>
+      return {
+        eligible: Boolean(data.eligible),
+        message: String(data.message ?? '').trim(),
+      }
+    } catch {
+      return null
+    }
+  }
+
   function resolvePaymentListDistributorId(): string {
     const fromOrder = extractOrderDistributorId(orderInfo.value)
     if (fromOrder !== '0') return fromOrder
@@ -425,9 +466,11 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     try {
       const runtime = getPaymentClientRuntime()
       const distributorId = resolvePaymentListDistributorId()
+      const isRechargeOrder = String(orderIdValue.value).toUpperCase().startsWith('CZ')
       const res = await paymentApiClient.getPaymentMethodList({
         platform: runtime.platform,
         distributor_id: distributorId,
+        ...(isRechargeOrder ? { order_type: 'deposit_recharge' } : {}),
       })
       // HTTP 插件在 onResponse 中已解包一层 data，故 res 可能直接为数组；兼容 res.data 为数组的原始结构
       const items = normalizePaymentList(res)
@@ -436,6 +479,16 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
         code: x.pay_type_code,
         name: x.pay_type_name,
       }))
+
+      if (!isRechargeOrder) {
+        const eligibility = await applyDepositPayEligibility(distributorId)
+        if (eligibility && !eligibility.eligible) {
+          paymentMethods.value = paymentMethods.value.filter(
+            (item) => !isDepositPayType(item.code ?? item.pay_type_code)
+          )
+        }
+      }
+
       if (paymentMethods.value.length > 0 && !selectedPayType.value) {
         const first = paymentMethods.value[0]
         if (first) selectedPayType.value = first.pay_type_code
@@ -460,6 +513,15 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     if (!id) return
     loadingOrder.value = true
     error.value = null
+    // 先清空，避免换单号后短暂/失败时仍展示上一笔金额
+    orderInfo.value = null
+
+    // 储值 CZ 单不应走 order_new（会失败或返回无关数据）；有 totalFee 时本地组装即可
+    if (seedRechargeOrderInfo(id)) {
+      loadingOrder.value = false
+      return
+    }
+
     const payType = (selectedPayType.value || paymentMethods.value[0]?.pay_type_code) ?? ''
     try {
       const res = await paymentApiClient.getOrderInfo(id, { pay_type: payType })
@@ -484,11 +546,38 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     }
   }
 
+  function seedRechargeOrderInfo(orderId: string): boolean {
+    const fee = readRechargeQueryFee()
+    if (fee == null) return false
+    orderInfo.value = {
+      order_id: orderId,
+      total_fee: String(fee),
+      total_amount: String(fee),
+      payStatus: 'pending',
+    }
+    return true
+  }
+
   function stopPolling() {
     if (pollTimer.value) {
       clearInterval(pollTimer.value)
       pollTimer.value = null
     }
+  }
+
+  function resetPaymentUiState() {
+    orderInfo.value = null
+    paymentMethods.value = []
+    selectedPayType.value = ''
+    paymentCode.value = ''
+    paymentCodeImage.value = ''
+    payResult.value = 'idle'
+    error.value = null
+    countdownEndAt.value = 0
+    isExternalWaiting.value = false
+    externalPayUrl.value = ''
+    depositBalanceFen.value = null
+    stopPolling()
   }
 
   function markPaymentUnconfirmed() {
@@ -509,7 +598,16 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
         payResult.value = 'success'
         isExternalWaiting.value = false
         stopPolling()
-        return true
+    // 支付成功后清掉本地未支付充值缓存，避免下次误复用金额
+    if (import.meta.client && String(id).toUpperCase().startsWith('CZ')) {
+      try {
+        sessionStorage.removeItem('deposit_recharge_pending')
+      } catch {
+        // ignore
+      }
+    }
+    void loadDepositBalance()
+    return true
       }
     } catch {
       // 单次轮询失败不改变状态，继续轮询
@@ -554,6 +652,7 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
         pay_type: selectedPayType.value,
         return_url: getReturnUrl(id, selectedPayType.value, route.path),
         pay_channel: selectedPayType.value,
+        ...(paymentNodeType.value ? { node_type: paymentNodeType.value } : {}),
       })
       const data = (res?.data ?? res ?? {}) as Record<string, any>
       const paymentForm = res?.payment ?? res?.data?.payment ?? ''
@@ -568,6 +667,7 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
           // 余额支付：POST /payment 成功即视为扣款完成（对齐 H5 depositPay）
           await checkPaymentResult()
           payResult.value = 'success'
+          void loadDepositBalance()
           return
         }
         case 'qrcode':
@@ -665,6 +765,23 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     }
   }
 
+  /**
+   * 清掉上一笔订单留下的支付态：
+   * /payment 在订单间切换时组件是复用的，若不清，会直接显示上一笔的
+   * 「支付结果暂未确认」而不是收银台。
+   */
+  function resetTransientState() {
+    stopPolling()
+    payResult.value = 'idle'
+    paymentCode.value = ''
+    paymentCodeImage.value = ''
+    countdownEndAt.value = 0
+    countdownTick.value = 0
+    isExternalWaiting.value = false
+    externalPayUrl.value = ''
+    error.value = null
+  }
+
   function retry() {
     error.value = null
     payResult.value = 'idle'
@@ -676,7 +793,9 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
   }
 
   async function bootstrapPayment() {
+    const seq = ++bootstrapSeq
     await loadOrderInfo()
+    if (seq !== bootstrapSeq) return
     await loadPaymentMethods()
     if (route.query.payment_return === '1' && isAlipayPayType(selectedPayType.value)) {
       const hasPaid = await checkPaymentResult()
@@ -694,21 +813,52 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     }
   })
 
-  watch(orderIdValue, (id) => {
-    if (!import.meta.client) return
+  // 同 path 仅改 query（含同 orderId 复用 + totalFee/_t、预售尾款 node_type）时也要重载
+  const paymentRouteKey = computed(() => {
+    if (!import.meta.client) return orderIdValue.value || ''
+    const route = useRoute()
+    return [
+      orderIdValue.value || '',
+      route.query.totalFee ?? route.query.total_fee ?? '',
+      route.query.from ?? '',
+      route.query._t ?? '',
+      route.query.node_type ?? '',
+    ].join('|')
+  })
 
-    if (id) {
+  /**
+   * app.vue 的 `<NuxtPage :keepalive="{ max: 10 }">` 优先级高于页面 meta，
+   * 支付页仍会被缓存：重新进入时（订单可能相同）必须重置，否则会接着显示
+   * 上一次的「支付结果暂未确认」。
+   */
+  let paymentActivatedOnce = false
+  onActivated(() => {
+    if (!import.meta.client) return
+    // 首次挂载与 onMounted 同时触发，不重复请求
+    if (!paymentActivatedOnce) {
+      paymentActivatedOnce = true
+      return
+    }
+    resetTransientState()
+    if (orderIdValue.value) {
+      bootstrapPayment()
+    }
+  })
+
+  watch(paymentRouteKey, (key, prevKey) => {
+    if (!import.meta.client) return
+    // 初次挂载由 onMounted 拉数，避免重复请求
+    if (prevKey === undefined) return
+    if (key === prevKey) return
+
+    resetPaymentUiState()
+    if (orderIdValue.value) {
+      seedRechargeOrderInfo(orderIdValue.value)
       bootstrapPayment()
     } else {
       paymentMethods.value = []
       orderInfo.value = null
       depositBalanceFen.value = null
-      paymentCode.value = ''
-      paymentCodeImage.value = ''
-      payResult.value = 'idle'
-      countdownEndAt.value = 0
-      isExternalWaiting.value = false
-      stopPolling()
     }
   })
 

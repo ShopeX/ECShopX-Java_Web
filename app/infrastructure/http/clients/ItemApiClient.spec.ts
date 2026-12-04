@@ -77,6 +77,27 @@ describe('ItemApiClient.getItemList', () => {
     expect(query.main_category).toBeUndefined()
     expect(query.category_id).toBe('6539')
   })
+
+  it.each([
+    ['sales', '1'],
+    ['price_desc', '2'],
+    ['price_asc', '3'],
+    ['new', '4'],
+  ])('maps PLP sort %s to goodsSort %s', async (sort, goodsSort) => {
+    const client = new ItemApiClient()
+    await client.getItemList({ ...baseParams, sort })
+
+    const query = httpMock.mock.calls[0]?.[1]?.query
+    expect(query.goodsSort).toBe(goodsSort)
+    expect(query.sort).toBeUndefined()
+  })
+
+  it('omits goodsSort for the default ordering', async () => {
+    const client = new ItemApiClient()
+    await client.getItemList(baseParams)
+
+    expect(httpMock.mock.calls[0]?.[1]?.query.goodsSort).toBeUndefined()
+  })
 })
 
 describe('ItemApiClient.matchRecommendations', () => {
@@ -101,7 +122,6 @@ describe('ItemApiClient.matchRecommendations', () => {
         main_item_ids: [101, 202],
         exclude_item_ids: [303],
       },
-      useJson: true,
       skipErrorCodes: [400],
       cache: 'default',
     })
@@ -122,7 +142,6 @@ describe('ItemApiClient.matchRecommendations', () => {
         distributor_id: 284,
         main_item_ids: [101],
       },
-      useJson: true,
       skipErrorCodes: [400],
       cache: 'default',
     })

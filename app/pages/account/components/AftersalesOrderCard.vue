@@ -1,6 +1,6 @@
 <template>
   <div
-    class="w-full border-b border-[#e5e7eb] bg-white py-[32px] cursor-pointer"
+    class="w-full border-b border-[#e5e7eb] bg-white pt-4 pb-[32px] cursor-pointer"
     role="link"
     tabindex="0"
     @click="openDetail"
@@ -8,9 +8,17 @@
     @keydown.space.prevent="openDetail"
   >
     <div class="flex flex-col gap-[16px]">
-      <p class="text-[16px] font-medium leading-5 text-[#191a1d] text-right">
-        {{ displayStatusText }}
-      </p>
+      <div class="flex items-center justify-between">
+        <p class="text-[16px] font-medium leading-5 text-[#191a1d]">
+          {{ displayStatusText }}
+        </p>
+        <div class="flex items-center gap-[16px] text-[12px] leading-4 text-[#4a5565]">
+          <span v-if="order.orderId">{{ t('de8076e6.1e8dc2') }}: {{ order.orderId }}</span>
+          <span v-if="order.applyTime"
+            >{{ t('account.aftersalesApplyTime') }}: {{ order.applyTime }}</span
+          >
+        </div>
+      </div>
 
       <div class="flex items-center gap-[10px]">
         <UIcon

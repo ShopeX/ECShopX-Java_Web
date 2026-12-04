@@ -45,99 +45,99 @@
         <div class="flex w-full min-w-0 flex-1 flex-col lg:w-0 lg:flex-1 lg:flex-row">
           <!-- Left Column: Thumbnail Navigation (PC Only) -->
           <div class="hidden lg:flex shrink-0 flex-col items-center gap-4 px-8 py-0">
-        <!-- Up Arrow -->
-        <button
-          class="flex items-center justify-center shrink-0 transition-opacity"
-          :class="canScrollUp ? 'opacity-100' : 'opacity-30 cursor-not-allowed'"
-          :disabled="!canScrollUp"
-          @click="scrollThumbnails('up')"
-        >
-          <UIcon name="i-heroicons-chevron-up" class="w-6 h-6 text-gray-900" />
-        </button>
+            <!-- Up Arrow -->
+            <button
+              class="flex items-center justify-center shrink-0 transition-opacity"
+              :class="canScrollUp ? 'opacity-100' : 'opacity-30 cursor-not-allowed'"
+              :disabled="!canScrollUp"
+              @click="scrollThumbnails('up')"
+            >
+              <UIcon name="i-heroicons-chevron-up" class="w-6 h-6 text-gray-900" />
+            </button>
 
-        <!-- Thumbnail List (最多显示5个) -->
-        <div class="flex flex-col gap-4 overflow-hidden">
-          <button
-            v-for="(image, index) in visibleThumbnails"
-            :key="thumbnailStartIndex + index"
-            class="w-[100px] h-[100px] flex items-center justify-center overflow-hidden transition-opacity"
-            :class="
-              currentImageIndex === thumbnailStartIndex + index ? 'opacity-100' : 'opacity-50'
-            "
-            @click="selectImage(thumbnailStartIndex + index)"
-          >
-            <img :src="image" alt="Thumbnail" class="w-full h-full object-cover" />
-          </button>
-        </div>
+            <!-- Thumbnail List (最多显示5个) -->
+            <div class="flex flex-col gap-4 overflow-hidden">
+              <button
+                v-for="(image, index) in visibleThumbnails"
+                :key="thumbnailStartIndex + index"
+                class="w-[100px] h-[100px] flex items-center justify-center overflow-hidden transition-opacity"
+                :class="
+                  currentImageIndex === thumbnailStartIndex + index ? 'opacity-100' : 'opacity-50'
+                "
+                @click="selectImage(thumbnailStartIndex + index)"
+              >
+                <img :src="image" alt="Thumbnail" class="w-full h-full object-cover" />
+              </button>
+            </div>
 
-        <!-- Down Arrow -->
-        <button
-          class="flex items-center justify-center shrink-0 transition-opacity"
-          :class="canScrollDown ? 'opacity-100' : 'opacity-30 cursor-not-allowed'"
-          :disabled="!canScrollDown"
-          @click="scrollThumbnails('down')"
-        >
-          <UIcon name="i-heroicons-chevron-down" class="w-6 h-6 text-gray-900" />
-        </button>
-      </div>
+            <!-- Down Arrow -->
+            <button
+              class="flex items-center justify-center shrink-0 transition-opacity"
+              :class="canScrollDown ? 'opacity-100' : 'opacity-30 cursor-not-allowed'"
+              :disabled="!canScrollDown"
+              @click="scrollThumbnails('down')"
+            >
+              <UIcon name="i-heroicons-chevron-down" class="w-6 h-6 text-gray-900" />
+            </button>
+          </div>
 
           <!-- Middle Column: Main Image (+ PC 商品详情) -->
           <div class="relative flex min-w-0 w-full max-w-full flex-1 flex-col">
-        <!-- 当前选中的大图（带过渡动画） -->
-        <div
-          class="w-full max-w-full aspect-square relative overflow-hidden bg-gray-100"
-          @touchstart="handleTouchStart"
-          @touchmove="handleTouchMove"
-          @touchend="handleTouchEnd"
-        >
-          <TransitionGroup :name="imageTransitionName">
+            <!-- 当前选中的大图（带过渡动画） -->
             <div
-              v-if="product.images[currentImageIndex]"
-              :key="currentImageIndex"
-              class="w-full h-full absolute inset-0"
+              class="w-full max-w-full aspect-square relative overflow-hidden bg-gray-100"
+              @touchstart="handleTouchStart"
+              @touchmove="handleTouchMove"
+              @touchend="handleTouchEnd"
             >
-              <img
-                :src="product.images[currentImageIndex]"
-                :alt="`Product Image ${currentImageIndex + 1}`"
-                class="w-full h-full object-cover"
-              />
+              <TransitionGroup :name="imageTransitionName">
+                <div
+                  v-if="product.images[currentImageIndex]"
+                  :key="currentImageIndex"
+                  class="w-full h-full absolute inset-0"
+                >
+                  <img
+                    :src="product.images[currentImageIndex]"
+                    :alt="`Product Image ${currentImageIndex + 1}`"
+                    class="w-full h-full object-cover"
+                  />
+                </div>
+              </TransitionGroup>
+
+              <!-- 移动端图片指示点 -->
+              <div
+                class="lg:hidden absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-1.5 z-10"
+              >
+                <div
+                  v-for="(image, index) in product.images"
+                  :key="index"
+                  class="w-2 h-2 rounded-full transition-colors"
+                  :class="currentImageIndex === index ? 'bg-[#191a1d]' : 'bg-[#99a1af]'"
+                />
+              </div>
             </div>
-          </TransitionGroup>
 
-          <!-- 移动端图片指示点 -->
-          <div
-            class="lg:hidden absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-1.5 z-10"
-          >
+            <!-- 移动端左右滑动按钮 -->
             <div
-              v-for="(image, index) in product.images"
-              :key="index"
-              class="w-2 h-2 rounded-full transition-colors"
-              :class="currentImageIndex === index ? 'bg-[#191a1d]' : 'bg-[#99a1af]'"
-            />
-          </div>
-        </div>
-
-        <!-- 移动端左右滑动按钮 -->
-        <div
-          class="lg:hidden absolute inset-y-0 left-0 right-0 flex items-center justify-between px-4 pointer-events-none"
-        >
-          <button
-            v-if="canScrollUp"
-            class="pointer-events-auto w-8 h-8 flex items-center justify-center bg-white/80 rounded-full shadow-md"
-            @click="scrollThumbnails('up')"
-          >
-            <UIcon name="i-heroicons-chevron-left" class="w-5 h-5 text-gray-900" />
-          </button>
-          <div v-else class="w-8"></div>
-          <button
-            v-if="canScrollDown"
-            class="pointer-events-auto w-8 h-8 flex items-center justify-center bg-white/80 rounded-full shadow-md"
-            @click="scrollThumbnails('down')"
-          >
-            <UIcon name="i-heroicons-chevron-right" class="w-5 h-5 text-gray-900" />
-          </button>
-          <div v-else class="w-8"></div>
-        </div>
+              class="lg:hidden absolute inset-y-0 left-0 right-0 flex items-center justify-between px-4 pointer-events-none"
+            >
+              <button
+                v-if="canScrollUp"
+                class="pointer-events-auto w-8 h-8 flex items-center justify-center bg-white/80 rounded-full shadow-md"
+                @click="scrollThumbnails('up')"
+              >
+                <UIcon name="i-heroicons-chevron-left" class="w-5 h-5 text-gray-900" />
+              </button>
+              <div v-else class="w-8"></div>
+              <button
+                v-if="canScrollDown"
+                class="pointer-events-auto w-8 h-8 flex items-center justify-center bg-white/80 rounded-full shadow-md"
+                @click="scrollThumbnails('down')"
+              >
+                <UIcon name="i-heroicons-chevron-right" class="w-5 h-5 text-gray-900" />
+              </button>
+              <div v-else class="w-8"></div>
+            </div>
 
             <!-- PC：商品评价 / 商品详情 Tab（吸顶 + 锚点滚动） -->
             <div class="hidden w-full lg:block">
@@ -160,93 +160,112 @@
           class="flex w-full shrink-0 items-center justify-center bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+20px)] lg:w-[517px] lg:self-start lg:px-0"
         >
           <div class="flex h-fit w-full flex-col gap-8 px-4 py-6 lg:max-w-[517px] lg:px-0 lg:py-12">
-          <div class="flex w-full flex-col gap-2">
-            <BCProductMarketingTags :tags="product.marketingTags" placement="inline" />
+            <div class="flex w-full flex-col gap-2">
+              <BCProductMarketingTags :tags="displayMarketingTags" placement="inline" />
 
-            <div class="flex w-full items-start justify-between gap-4">
-              <h1
-                class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-xl font-normal leading-[1.2] tracking-[-0.48px] text-[#191a1d] lg:text-2xl"
-              >
-                {{ product.title }}
-              </h1>
+              <div class="flex w-full items-start justify-between gap-4">
+                <h1
+                  class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-xl font-normal leading-[1.2] tracking-[-0.48px] text-[#191a1d] lg:text-2xl"
+                >
+                  {{ product.title }}
+                </h1>
+                <button
+                  type="button"
+                  class="flex size-6 shrink-0 items-center justify-center"
+                  :aria-pressed="isFavorite"
+                  :aria-label="t('79fdede9.ae336c')"
+                  @click="toggleFavorite"
+                >
+                  <UIcon
+                    :name="favoriteIconName"
+                    class="size-6"
+                    :class="isFavorite ? 'text-[#e11d48]' : 'text-[#191a1d]'"
+                  />
+                </button>
+              </div>
+
+              <div v-if="isPresaleItem" class="mt-6 flex w-full flex-col gap-6">
+                <BCProductPresaleInfo :view="presaleView" />
+                <BCProductPrice
+                  variant="detail"
+                  :sale-price-cents="currentSalePriceCents"
+                  :market-price-cents="currentMarketPriceCents"
+                  :member-price-cents="currentMemberPriceCents"
+                  :deposit-amount-cents="presaleDepositDisplayCents"
+                  size="lg"
+                />
+              </div>
+
+              <BCProductPrice
+                v-else
+                variant="detail"
+                :sale-price-cents="currentSalePriceCents"
+                :market-price-cents="currentMarketPriceCents"
+                :member-price-cents="currentMemberPriceCents"
+                size="lg"
+              />
+            </div>
+
+            <div class="flex w-full flex-col gap-4">
+              <BCProductSpecSelector
+                :specs="product.specs"
+                :selected-specs="selectedSpecs"
+                :product-data="productSkuData"
+                @select="selectSpecValue"
+              />
+
+              <div class="flex w-full items-center gap-6 py-6">
+                <p
+                  class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
+                >
+                  <span>{{ t('ee3264ed.0bf60b') }}</span>
+                  <span v-if="showStartNum" class="text-xs font-normal leading-4 text-[#8f99aa]">
+                    {{ t('2043bbcc.989408', { count: quantityMin }) }}
+                  </span>
+                </p>
+                <QuantityStepper
+                  class="shrink-0"
+                  :quantity="quantity"
+                  :min="quantityMin"
+                  :max="quantityMax"
+                  :loading="isAddingToCart"
+                  @decrease="decreaseQuantity"
+                  @increase="increaseQuantity"
+                />
+              </div>
+            </div>
+
+            <p
+              v-if="presaleNotStartedHint"
+              class="hidden text-sm leading-5 text-[#6b7280] lg:block"
+              data-testid="presale-not-started-hint"
+            >
+              {{ presaleNotStartedHint }}
+            </p>
+
+            <div class="hidden w-full flex-col gap-4 lg:flex">
               <button
-                type="button"
-                class="flex size-6 shrink-0 items-center justify-center"
-                :aria-pressed="isFavorite"
-                :aria-label="t('79fdede9.ae336c')"
-                @click="toggleFavorite"
+                v-if="!isPresaleItem"
+                class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
+                :disabled="isAddingToCart || !canAddToCart"
+                @click="addToCart"
               >
                 <UIcon
-                  :name="favoriteIconName"
-                  class="size-6"
-                  :class="isFavorite ? 'text-[#e11d48]' : 'text-[#191a1d]'"
+                  v-if="isAddingToCart"
+                  name="i-heroicons-arrow-path"
+                  class="h-5 w-5 animate-spin"
                 />
+                {{ addToCartButtonText }}
+              </button>
+              <button
+                class="flex w-full items-center justify-center px-0 py-4 text-center text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
+                :class="primaryPurchaseButtonClass"
+                :disabled="isAddingToCart || !canPurchase"
+                @click="buyNow"
+              >
+                {{ purchaseButtonLabel }}
               </button>
             </div>
-
-            <BCProductPrice
-              variant="detail"
-              :sale-price-cents="currentSalePriceCents"
-              :market-price-cents="currentMarketPriceCents"
-              :member-price-cents="currentMemberPriceCents"
-              size="lg"
-            />
-          </div>
-
-          <div class="flex w-full flex-col gap-4">
-            <BCProductSpecSelector
-              :specs="product.specs"
-              :selected-specs="selectedSpecs"
-              :product-data="productSkuData"
-              @select="selectSpecValue"
-            />
-
-            <div class="flex w-full items-center gap-6 py-6">
-              <p
-                class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
-              >
-                <span>{{ t('ee3264ed.0bf60b') }}</span>
-                <span
-                  v-if="showStartNum"
-                  class="text-xs font-normal leading-4 text-[#8f99aa]"
-                >
-                  {{ t('2043bbcc.989408', { count: quantityMin }) }}
-                </span>
-              </p>
-              <QuantityStepper
-                class="shrink-0"
-                :quantity="quantity"
-                :min="quantityMin"
-                :max="quantityMax"
-                :loading="isAddingToCart"
-                @decrease="decreaseQuantity"
-                @increase="increaseQuantity"
-              />
-            </div>
-          </div>
-
-          <div class="hidden w-full flex-col gap-4 lg:flex">
-            <button
-              class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
-              :disabled="isAddingToCart || !canAddToCart"
-              @click="addToCart"
-            >
-              <UIcon
-                v-if="isAddingToCart"
-                name="i-heroicons-arrow-path"
-                class="h-5 w-5 animate-spin"
-              />
-              {{ addToCartButtonText }}
-            </button>
-            <button
-              class="w-full border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="!canAddToCart"
-              @click="buyNow"
-            >
-              {{ $t('464b6330.5fd2f9') }}
-            </button>
-          </div>
-
           </div>
         </div>
       </div>
@@ -268,40 +287,55 @@
       <!-- 推荐商品区域：越过购买区后全页滚动 -->
       <BCProductRecommendations
         v-if="recommendationsVisible"
-      :recommended-products="recommendedProducts"
-      :show-recent-tab="false"
-      :adding-product-id="recommendationAddingId"
-      show-add-to-cart
+        :recommended-products="recommendedProducts"
+        :show-recent-tab="false"
+        :adding-product-id="recommendationAddingId"
+        show-add-to-cart
         @add-to-cart="handleRecommendationAdd"
       />
 
       <!-- 移动端底部操作栏 (sticky) -->
-    <div
-      class="lg:hidden sticky bottom-0 left-0 right-0 bg-white border-t border-[#e5e7eb] px-4 py-4 flex items-center gap-6 z-50 shadow-lg"
-    >
-      <p class="text-base font-medium leading-5 text-[#191a1d] shrink-0">
-        {{ formatDisplayFromFen(currentFinalPriceCents) }}
-      </p>
+      <div
+        class="lg:hidden sticky bottom-0 left-0 right-0 bg-white border-t border-[#e5e7eb] px-4 py-4 flex items-center gap-6 z-50 shadow-lg"
+      >
+        <p class="text-base font-medium leading-5 text-[#191a1d] shrink-0">
+          {{ formatDisplayFromFen(currentFinalPriceCents) }}
+        </p>
 
-      <!-- 按钮组 -->
-      <div class="flex-1 flex gap-4">
-        <button
-          class="flex flex-1 items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] active:bg-[#000] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
-          :disabled="isAddingToCart || !canAddToCart"
-          @click="addToCart"
-        >
-          <UIcon v-if="isAddingToCart" name="i-heroicons-arrow-path" class="h-5 w-5 animate-spin" />
-          {{ addToCartButtonText }}
-        </button>
-        <button
-          class="flex-1 border border-[#0f0f10] bg-white px-0 py-4 text-sm font-medium leading-5 text-[#191a1d] transition-colors hover:bg-gray-50 active:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-          :disabled="!canAddToCart"
-          @click="buyNow"
-        >
-          {{ $t('464b6330.5fd2f9') }}
-        </button>
+        <!-- 按钮组 -->
+        <div class="flex-1 flex flex-col gap-2">
+          <p
+            v-if="presaleNotStartedHint"
+            class="text-xs leading-4 text-[#6b7280] lg:hidden"
+            data-testid="presale-not-started-hint-mobile"
+          >
+            {{ presaleNotStartedHint }}
+          </p>
+          <div class="flex flex-1 gap-4">
+            <button
+              v-if="!isPresaleItem"
+              class="flex flex-1 items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] active:bg-[#000] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
+              :disabled="isAddingToCart || !canAddToCart"
+              @click="addToCart"
+            >
+              <UIcon
+                v-if="isAddingToCart"
+                name="i-heroicons-arrow-path"
+                class="h-5 w-5 animate-spin"
+              />
+              {{ addToCartButtonText }}
+            </button>
+            <button
+              class="flex flex-1 items-center justify-center px-0 py-4 text-center text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
+              :class="primaryPurchaseButtonClass"
+              :disabled="isAddingToCart || !canPurchase"
+              @click="buyNow"
+            >
+              {{ purchaseButtonLabel }}
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
     </div>
   </div>
 </template>
@@ -313,6 +347,7 @@ import { useRecommendationAddToCart } from '~/composables/useRecommendationAddTo
 import BCProductPrice from '~/components/BCProductPrice/BCProductPrice.vue'
 import BCProductSpecSelector from '~/components/BCProductSpecSelector/BCProductSpecSelector.vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import BCProductPresaleInfo from '~/components/BCProductPresaleInfo/BCProductPresaleInfo.vue'
 import BCShopHeader from '~/components/BCShopHeader/BCShopHeader.vue'
 import QuantityStepper from '~/components/BCMiniCartItem/QuantityStepper.vue'
 import { collectApiClient } from '~/infrastructure/http/clients/CollectApiClient'
@@ -321,6 +356,7 @@ import { logger } from '~/utils/log'
 import { resolveItemDescription } from '~/utils/productDescription'
 import { resolveProductMaterials } from '~/utils/productMaterials'
 import { mapPromotionTags } from '~/utils/promotionTags'
+import { formatPresaleDateTime, resolveProductPresaleView } from '~/utils/productPresale'
 import { getBusinessMode } from '~/composables/useTemplate'
 import { useDistributorStore } from '~/stores/distributor'
 import { resolveDistributorId } from '~/utils/resolveDistributorId'
@@ -330,7 +366,7 @@ import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendation
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 // BBC 店铺上下文：有 shopid query 参数时展示店铺 Header
 const shopId = computed(() => route.query.shopid as string | undefined)
@@ -645,10 +681,7 @@ const realItemId = computed(() => {
   }
 
   // 如果是有规格商品，查找匹配的 spec_item
-  const matchedSpecItem = findMatchedSpecItem(
-    data.spec_items,
-    currentSpecIdString.value
-  )
+  const matchedSpecItem = findMatchedSpecItem(data.spec_items, currentSpecIdString.value)
 
   // 返回匹配的 SKU item_id，如果没有匹配则回退到主商品 ID
   return matchedSpecItem ? String(matchedSpecItem.item_id) : String(data.item_id)
@@ -661,17 +694,99 @@ const currentStock = computed(() =>
   resolveProductStock(productSkuData.value, currentSpecIdString.value)
 )
 
+const presaleView = computed(() =>
+  resolveProductPresaleView(rawProductData.value, currentSpecIdString.value)
+)
+
+const presaleDepositDisplayCents = computed(() => {
+  const view = presaleView.value
+  if (!view.isPresale || view.mode !== 'deposit') return 0
+  return view.depositAmountCents
+})
+
+const isPresaleItem = computed(() => presaleView.value.isPresale)
+
+const displayMarketingTags = computed(() =>
+  rawProductData.value ? mapPromotionTags(rawProductData.value) : product.value.marketingTags
+)
+
+const presaleStock = computed(() => presaleView.value.presaleStock)
+
+const showPresaleNoStock = computed(() => {
+  if (!presaleView.value.isPresale) return false
+  if (product.value.specs.length > 0 && !allSpecsSelected.value) return false
+  if (presaleStock.value == null) return false
+  return presaleStock.value <= 0
+})
+
+const canPurchase = computed(() => {
+  if (!rawProductData.value) return false
+  if (product.value.specs.length > 0 && !allSpecsSelected.value) return false
+  if (!realItemId.value) return false
+
+  if (presaleView.value.isPresale) {
+    if (presaleView.value.payPhase !== 'active') return false
+    if (presaleStock.value == null) return false
+    return presaleStock.value > 0
+  }
+
+  return currentStock.value > 0
+})
+
+const presaleNotStartedHint = computed(() => {
+  if (!presaleView.value.isPresale || presaleView.value.payPhase !== 'not_started') {
+    return ''
+  }
+  if (!presaleView.value.payStartAt) return t('ecx10653.notStarted')
+  return t('ecx10653.startsAt', {
+    datetime: formatPresaleDateTime(presaleView.value.payStartAt, locale.value),
+  })
+})
+
+const primaryPurchaseButtonClass = computed(() => {
+  if (presaleView.value.isPresale && presaleView.value.payPhase === 'not_started') {
+    return 'border border-[#d1d5db] bg-[#e5e7eb] text-[#6b7280]'
+  }
+  if (isPresaleItem.value) {
+    return 'bg-[#0f0f10] text-white hover:bg-[#2a2a2a]'
+  }
+  return 'border border-[#0f0f10] bg-white text-[#191a1d] hover:bg-gray-50'
+})
+
+const purchaseButtonLabel = computed(() => {
+  if (presaleView.value.isPresale) {
+    if (presaleView.value.payPhase === 'not_started') {
+      return presaleView.value.payStartAt
+        ? t('ecx10653.startsAt', {
+            datetime: formatPresaleDateTime(presaleView.value.payStartAt, locale.value),
+          })
+        : t('ecx10653.notStarted')
+    }
+    if (presaleView.value.payPhase === 'ended') return t('ecx10653.ended')
+    if (showPresaleNoStock.value) return t('ecx10653.presaleNoStock')
+    if (presaleView.value.mode === 'deposit') {
+      const amount = formatDisplayFromFen(
+        presaleView.value.depositAmountCents || currentFinalPriceCents.value
+      )
+      return t('ecx10653.payDeposit', { amount })
+    }
+  }
+  return t('464b6330.5fd2f9')
+})
+
 const allSpecsSelected = computed(() =>
   product.value.specs.every((spec) => selectedSpecs.value[spec.spec_name] !== undefined)
 )
 
 const canAddToCart = computed(() => {
+  if (isPresaleItem.value) return false
   if (!rawProductData.value) return false
   if (product.value.specs.length > 0 && !allSpecsSelected.value) return false
   return Boolean(realItemId.value) && currentStock.value > 0
 })
 
 const showNoStockHint = computed(() => {
+  if (showPresaleNoStock.value) return true
   if (!rawProductData.value) return false
   if (product.value.specs.length === 0) {
     return currentStock.value <= 0
@@ -682,6 +797,9 @@ const showNoStockHint = computed(() => {
 const addToCartButtonText = computed(() => {
   if (isAddingToCart.value) {
     return t('464b6330.49ac5f')
+  }
+  if (showPresaleNoStock.value) {
+    return t('ecx10653.presaleNoStock')
   }
   if (showNoStockHint.value) {
     return t('c23b194b.noStockAvailable')
@@ -709,10 +827,7 @@ const quantityMin = computed(() => {
   const data = rawProductData.value as any
 
   if (data.nospec !== 1 && data.spec_items?.length > 0) {
-    const matchedSpecItem = findMatchedSpecItem(
-      data.spec_items,
-      currentSpecIdString.value
-    )
+    const matchedSpecItem = findMatchedSpecItem(data.spec_items, currentSpecIdString.value)
     if (matchedSpecItem) {
       const skuStart = Number(matchedSpecItem.start_num)
       return skuStart > 0 ? skuStart : productStartNum.value
@@ -769,17 +884,16 @@ const resolveItemPriceCents = (field: 'price' | 'market_price' | 'member_price')
     return data[field] || 0
   }
 
-  const matchedSpecItem = findMatchedSpecItem(
-    data.spec_items,
-    currentSpecIdString.value
-  )
+  const matchedSpecItem = findMatchedSpecItem(data.spec_items, currentSpecIdString.value)
 
   return matchedSpecItem ? matchedSpecItem[field] || 0 : data[field] || 0
 }
 
 const currentSalePriceCents = computed(() => resolveItemPriceCents('price'))
 const currentMarketPriceCents = computed(() => resolveItemPriceCents('market_price'))
-const currentMemberPriceCents = computed(() => resolveItemPriceCents('member_price'))
+const currentMemberPriceCents = computed(() =>
+  isPresaleItem.value ? 0 : resolveItemPriceCents('member_price')
+)
 
 const { finalPriceCents: currentFinalPriceCents, formatDisplayFromFen } = useProductPriceDisplay({
   salePriceCents: currentSalePriceCents,
@@ -826,7 +940,7 @@ const addToCart = async () => {
 }
 
 const buyNow = async () => {
-  if (!canAddToCart.value) return
+  if (!canPurchase.value) return
 
   // 架构优化：通过 useCart composable 处理业务逻辑
   await requireAuth(
@@ -886,12 +1000,13 @@ const recommendationMainItemIds = computed(() => {
   ]
 })
 
-const { products: recommendedProducts, visible: recommendationsVisible } = useProductRecommendations({
-  scene: 'detail',
-  mainItemIds: recommendationMainItemIds,
-  distributorId: recommendationDistributorId,
-  enabled: computed(() => !!id && !detailLoading.value && !!rawProductData.value),
-})
+const { products: recommendedProducts, visible: recommendationsVisible } =
+  useProductRecommendations({
+    scene: 'detail',
+    mainItemIds: recommendationMainItemIds,
+    distributorId: recommendationDistributorId,
+    enabled: computed(() => !!id && !detailLoading.value && !!rawProductData.value),
+  })
 
 const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
   useRecommendationAddToCart({ mode: 'cart' })
