@@ -10,6 +10,8 @@
   "decoration.brandStory.empty": "ストーリーはまだありません",
   "decoration.brandStory.itemEmpty": "画像または動画をアップロードしてください",
   "decoration.brandStory.play": "動画を再生",
+  "decoration.faq.empty": "Q&A はまだありません",
+  "decoration.faq.loading": "読み込み中",
   "44646d39.9bb1a6": "背景画像をアップロードしてください",
   "c40a02ee.c5c5f2": "商品を選択してください",
   "c40a02ee.8bb820": "カテゴリを選択してください",
@@ -1401,5 +1403,7 @@
   "0dbc43d3.78964b": "Tab製品シリーズ",
   "1e2ff869.bdc336": "購入",
   "1e2ff869.78f678": "商品を選び生活画像をアップロード",
+  "decoration.videoTutorial.empty": "動画はまだありません",
+  "decoration.videoTutorial.itemEmpty": "動画を設定してください",
   "account.aftersalesApplyTime": "アフターサービス申請時間"
 }

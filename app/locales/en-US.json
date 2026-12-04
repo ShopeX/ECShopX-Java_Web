@@ -10,6 +10,8 @@
   "decoration.brandStory.empty": "No stories yet",
   "decoration.brandStory.itemEmpty": "Please upload an image or video",
   "decoration.brandStory.play": "Play video",
+  "decoration.faq.empty": "No Q&A yet",
+  "decoration.faq.loading": "Loading",
   "44646d39.9bb1a6": "Please upload a background image",
   "c40a02ee.c5c5f2": "Please select products",
   "c40a02ee.8bb820": "Please select a category",
@@ -1418,5 +1420,7 @@
   "account.orderIdSearchPlaceholder": "Enter order number",
   "account.search": "Search",
   "account.clearSearch": "Clear",
+  "decoration.videoTutorial.empty": "No videos yet",
+  "decoration.videoTutorial.itemEmpty": "Please configure a video",
   "account.aftersalesApplyTime": "After-sales request time"
 }

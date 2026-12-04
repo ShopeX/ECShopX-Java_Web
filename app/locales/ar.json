@@ -10,6 +10,8 @@
   "decoration.brandStory.empty": "لا توجد قصص بعد",
   "decoration.brandStory.itemEmpty": "يرجى تحميل صورة أو فيديو",
   "decoration.brandStory.play": "تشغيل الفيديو",
+  "decoration.faq.empty": "لا توجد أسئلة بعد",
+  "decoration.faq.loading": "جارٍ التحميل",
   "44646d39.9bb1a6": "يرجى رفع صورة الخلفية",
   "c40a02ee.c5c5f2": "يرجى اختيار المنتجات",
   "c40a02ee.8bb820": "يرجى اختيار فئة",
@@ -1414,5 +1416,7 @@
   "0dbc43d3.78964b": "سلسلة منتجات Tab",
   "1e2ff869.bdc336": "شراء",
   "1e2ff869.78f678": "اختر المنتجات وارفع صور أسلوب الحياة",
+  "decoration.videoTutorial.empty": "لا توجد فيديوهات بعد",
+  "decoration.videoTutorial.itemEmpty": "يرجى إعداد الفيديو",
   "account.aftersalesApplyTime": "وقت طلب ما بعد البيع"
 }

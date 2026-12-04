@@ -10,6 +10,8 @@
   "decoration.brandStory.empty": "Пока нет историй",
   "decoration.brandStory.itemEmpty": "Загрузите изображение или видео",
   "decoration.brandStory.play": "Воспроизвести видео",
+  "decoration.faq.empty": "Пока нет вопросов",
+  "decoration.faq.loading": "Загрузка",
   "44646d39.9bb1a6": "Загрузите фоновое изображение",
   "c40a02ee.c5c5f2": "Выберите товары",
   "c40a02ee.8bb820": "Выберите категорию",
@@ -1401,5 +1403,7 @@
   "0dbc43d3.78964b": "Tab витрина товаров",
   "1e2ff869.bdc336": "Купить",
   "1e2ff869.78f678": "Выберите товары и загрузите lifestyle-изображения",
+  "decoration.videoTutorial.empty": "Пока нет видео",
+  "decoration.videoTutorial.itemEmpty": "Настройте видео",
   "account.aftersalesApplyTime": "Время заявки на возврат"
 }
