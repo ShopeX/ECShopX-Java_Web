@@ -1,0 +1,112 @@
+/* Shared premium motion for decoration sections */
+
+.deco-reveal {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.deco-reveal.is-inview {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.deco-reveal-soft {
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.deco-reveal-soft.is-inview {
+  opacity: 1;
+}
+
+.deco-stagger > .deco-stagger-item {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+
+.deco-reveal.is-inview .deco-stagger > .deco-stagger-item {
+  animation: deco-rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--deco-delay, 0ms);
+}
+
+@keyframes deco-rise-in {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.deco-card-lift {
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease,
+    background-color 0.28s ease;
+}
+
+.deco-card-lift:hover {
+  transform: translate3d(0, -6px, 0);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+}
+
+.deco-media-zoom {
+  overflow: hidden;
+}
+
+.deco-media-zoom img {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.deco-card-lift:hover .deco-media-zoom img,
+.deco-media-zoom:hover img {
+  transform: scale(1.05);
+}
+
+.deco-logo-item {
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.35s ease;
+  opacity: 0.72;
+  filter: grayscale(0.35);
+}
+
+.deco-logo-item:hover {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.06);
+}
+
+.deco-announce-track {
+  animation: deco-announce-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes deco-announce-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deco-reveal,
+  .deco-reveal-soft,
+  .deco-card-lift,
+  .deco-media-zoom img,
+  .deco-logo-item,
+  .deco-announce-track,
+  .deco-reveal.is-inview .deco-stagger > .deco-stagger-item {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

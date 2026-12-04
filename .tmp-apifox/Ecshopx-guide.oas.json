@@ -1,0 +1,49 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "默认模块",
+    "description": "",
+    "version": "1.0.0",
+    "x-download-time": "2026-09-16T07:01:58.664Z"
+  },
+  "paths": {
+    "/frontapi/salesperson/unassigned-member-list": {
+      "$ref": "/paths/_frontapi_salesperson_unassigned-member-list.json",
+      "get": {
+        "summary": "会员列表"
+      }
+    },
+    "/frontapi/salesperson/member-assignment/average": {
+      "$ref": "/paths/_frontapi_salesperson_member-assignment_average.json",
+      "post": {
+        "summary": "平均分配"
+      }
+    },
+    "/frontapi/salesperson/member-assignment/manual": {
+      "$ref": "/paths/_frontapi_salesperson_member-assignment_manual.json",
+      "post": {
+        "summary": "手动分配"
+      }
+    },
+    "/frontapi/salesperson/member-card-grades": {
+      "$ref": "/paths/_frontapi_salesperson_member-card-grades.json",
+      "get": {
+        "summary": "获取等级列表"
+      }
+    }
+  },
+  "webhooks": {},
+  "components": {
+    "schemas": {
+      "$ref": "/components/schemas/index.json"
+    },
+    "responses": {
+      "$ref": "/components/responses/index.json"
+    },
+    "securitySchemes": {
+      "$ref": "/components/securitySchemes/index.json"
+    }
+  },
+  "servers": [],
+  "security": []
+}
