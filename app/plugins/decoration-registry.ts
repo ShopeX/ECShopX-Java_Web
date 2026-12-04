@@ -10,6 +10,7 @@ import ImageHotspot from '~/decoration-engine/components/sections/ImageHotspot.v
 import ProductShelf from '~/decoration-engine/components/sections/ProductShelf.vue'
 import ProductTabShelf from '~/decoration-engine/components/sections/ProductTabShelf.vue'
 import Faq from '~/decoration-engine/components/sections/Faq.vue'
+import VideoTutorial from '~/decoration-engine/components/sections/VideoTutorial.vue'
 
 export type DecorationRegistry = Record<string, Component>
 
@@ -25,6 +26,7 @@ export const decorationRegistry: DecorationRegistry = {
   'product-shelf': ProductShelf,
   'product-tab-shelf': ProductTabShelf,
   faq: Faq,
+  'video-tutorial': VideoTutorial,
 }
 
 export default defineNuxtPlugin((nuxtApp) => {

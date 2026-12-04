@@ -1417,5 +1417,7 @@
   "account.orderIdSearchPlaceholder": "輸入訂單編號",
   "account.search": "搜尋",
   "account.clearSearch": "清除",
+  "decoration.videoTutorial.empty": "暫無影片",
+  "decoration.videoTutorial.itemEmpty": "請設定影片",
   "account.aftersalesApplyTime": "售後申請時間"
 }

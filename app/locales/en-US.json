@@ -1417,5 +1417,7 @@
   "account.orderIdSearchPlaceholder": "Enter order number",
   "account.search": "Search",
   "account.clearSearch": "Clear",
+  "decoration.videoTutorial.empty": "No videos yet",
+  "decoration.videoTutorial.itemEmpty": "Please configure a video",
   "account.aftersalesApplyTime": "After-sales request time"
 }
