@@ -67,6 +67,7 @@ export function parseOrderPresale(orderRes: unknown): IOrderPresaleView {
     nodes: [],
     tailWindowStart: null,
     tailWindowEnd: null,
+    depositRefundable: false,
   }
 
   const raw = orderRes as Record<string, unknown> | null
@@ -81,6 +82,8 @@ export function parseOrderPresale(orderRes: unknown): IOrderPresaleView {
     isPresaleOrder: true,
     presaleMode: readMode(detail.presale_type),
     payNode: String(progress?.current ?? ''),
+    // 快照缺字段时按不可退处理，与 Api 侧 OrderPresaleSnapshotSupport 默认值一致
+    depositRefundable: detail.deposit_refundable === true,
     nodes: nodes.map((node: any): IPresaleNodeView => ({
       type: String(node?.node_type ?? ''),
       amountCents: readCents(node?.amount) ?? 0,

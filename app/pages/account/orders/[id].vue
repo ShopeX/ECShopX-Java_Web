@@ -446,6 +446,7 @@
     <BCCancelOrderReasonModal
       :visible="reasonModalVisible"
       :loading="cancelSubmitting"
+      :tip="cancelTip"
       @close="closeReasonModal"
       @submit="submitCancel"
     />
@@ -520,6 +521,7 @@ const {
   logisticsTraces,
   reasonModalVisible,
   cancelSubmitting,
+  cancelTip,
   displayInvoiceInfo,
   fetchOrderDetail,
   cancelOrder,

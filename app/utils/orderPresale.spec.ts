@@ -227,6 +227,19 @@ describe('parseOrderPresale', () => {
     expect(view.tailWindowEnd).toBe(1795881599)
   })
 
+  it('reads whether the deposit is refundable', () => {
+    const refundable = parseOrderPresale({
+      presaleDetail: { is_presale: true, presale_type: 'deposit', deposit_refundable: true },
+    })
+    const notRefundable = parseOrderPresale({
+      presaleDetail: { is_presale: true, presale_type: 'deposit' },
+    })
+
+    expect(refundable.depositRefundable).toBe(true)
+    // 快照缺字段时按不可退处理，与 Api 侧默认值一致
+    expect(notRefundable.depositRefundable).toBe(false)
+  })
+
   it('treats a node with pay_time as paid', () => {
     const view = parseOrderPresale({
       presaleDetail: {

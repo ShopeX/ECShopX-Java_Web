@@ -104,6 +104,8 @@ export interface IOrderPresaleView {
   payNode: string
   /** presaleDetail.nodes */
   nodes: IPresaleNodeView[]
+  /** presaleDetail.deposit_refundable：定金可退（缺省按不可退） */
+  depositRefundable: boolean
   /** presaleDetail.tail_window.tail_start（秒） */
   tailWindowStart: number | null
   /** presaleDetail.tail_window.tail_end（秒） */
