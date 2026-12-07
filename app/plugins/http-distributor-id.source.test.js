@@ -20,6 +20,10 @@ const cartClientSource = readFileSync(
   path.resolve(process.cwd(), 'app/infrastructure/http/clients/CartApiClient.ts'),
   'utf8'
 )
+const storeClientSource = readFileSync(
+  path.resolve(process.cwd(), 'app/infrastructure/http/clients/StoreApiClient.ts'),
+  'utf8'
+)
 const decorationDslFetchSource = readFileSync(
   path.resolve(
     process.cwd(),
@@ -64,6 +68,13 @@ test('distributor-init only bootstraps default store in B2C', () => {
 
 test('default distributor bootstrap skips auto distributor_id injection', () => {
   assert.match(distributorClientSource, /skipDistributorId:\s*true/)
+})
+
+test('nearby distributor list skips auto distributor_id injection', () => {
+  assert.match(
+    storeClientSource,
+    /\/wxapp\/distributor\/list[\s\S]*?skipDistributorId:\s*true/
+  )
 })
 
 test('cart list skips auto distributor_id injection', () => {
