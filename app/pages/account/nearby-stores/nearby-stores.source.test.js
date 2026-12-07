@@ -89,6 +89,8 @@ describe('nearby stores page', () => {
     expect(pageSource).toContain('nearby-stores-location-auth-hint')
     expect(pageSource).toContain('nearby-stores-city-select')
     expect(pageSource).toContain('nearby-stores-district-select')
+    expect(pageSource).toContain('nearby-stores-region-confirm')
+    expect(pageSource).toContain('handleRegionConfirm')
     expect(pageSource).toContain('nearby-stores-empty')
     expect(pageSource).toContain('nearby-stores-load-more')
     expect(pageSource).toContain('tel:')

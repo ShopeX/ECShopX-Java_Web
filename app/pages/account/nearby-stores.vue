@@ -132,7 +132,10 @@
               </div>
             </div>
 
-            <div v-if="loading && stores.length === 0" class="border-t border-[#e5e7eb]">
+            <div
+              v-if="(loading || !hasLoaded) && stores.length === 0 && !errorMessage"
+              class="border-t border-[#e5e7eb]"
+            >
               <div
                 v-for="index in 3"
                 :key="index"
@@ -149,7 +152,7 @@
               class="flex min-h-[240px] flex-col items-center justify-center gap-3 text-[14px] text-[#6b7280]"
               data-testid="nearby-stores-error"
             >
-              <p>{{ t('94b8ee71.3b5597') }}</p>
+              <p>{{ t(errorMessage) }}</p>
               <button
                 type="button"
                 class="border border-[#0a0a0a] px-6 py-2 text-[14px] text-[#191a1d]"
@@ -204,10 +207,10 @@
                         </span>
                       </div>
                       <span
-                        v-if="formatStoreDistance(store.distance)"
+                        v-if="storeDistanceLabel(store)"
                         class="shrink-0 rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[11px] leading-4 text-[#6b7280]"
                       >
-                        {{ formatStoreDistance(store.distance) }}
+                        {{ storeDistanceLabel(store) }}
                       </span>
                     </div>
 
@@ -296,7 +299,7 @@
             v-model="provinceCode"
             class="h-[40px] w-full border border-[#e5e7eb] bg-white px-3 text-[14px] text-[#364153] outline-none"
             data-testid="nearby-stores-province-select"
-            @change="handleProvinceChange"
+            @change="onRegionProvinceChange"
           >
             <option value="">{{ t('94b8ee71.19a4c5') }}</option>
             <option v-for="item in provinceOptions" :key="item.value" :value="item.value">
@@ -308,7 +311,7 @@
             class="h-[40px] w-full border border-[#e5e7eb] bg-white px-3 text-[14px] text-[#364153] outline-none"
             :disabled="!provinceCode"
             data-testid="nearby-stores-city-select"
-            @change="handleCityChange"
+            @change="onRegionCityChange"
           >
             <option value="">{{ t('94b8ee71.0c1085') }}</option>
             <option v-for="item in cityOptions" :key="item.value" :value="item.value">
@@ -320,7 +323,6 @@
             class="h-[40px] w-full border border-[#e5e7eb] bg-white px-3 text-[14px] text-[#364153] outline-none"
             :disabled="!cityCode"
             data-testid="nearby-stores-district-select"
-            @change="handleDistrictChange"
           >
             <option value="">{{ t('94b8ee71.ccb908') }}</option>
             <option v-for="item in districtOptions" :key="item.value" :value="item.value">
@@ -347,7 +349,8 @@
             <button
               type="button"
               class="h-[40px] flex-1 bg-[#191a1d] text-[14px] text-white"
-              @click="showRegionModal = false"
+              data-testid="nearby-stores-region-confirm"
+              @click="handleRegionConfirm"
             >
               {{ t('3e6ed17a.38cf16') }}
             </button>
@@ -386,6 +389,7 @@ const {
   categoryList,
   loading,
   loadingMore,
+  hasLoaded,
   errorMessage,
   keyword,
   selectedCategoryId,
@@ -409,6 +413,9 @@ const districtCode = ref('')
 const sentinelRef = ref<HTMLElement | null>(null)
 const showRegionModal = ref(false)
 const authorizingLocation = ref(false)
+/** 地区弹窗点「确定」后为 true，避免未确认关闭时误保留草稿 */
+let regionModalConfirmed = false
+const regionModalSnapshot = { province: '', city: '', district: '' }
 
 const { loadRegionData, getProvinces, getCities, getDistricts } = useRegion()
 
@@ -444,8 +451,8 @@ const hasRegionSelection = computed(
 
 const showLocationAuthHint = computed(() => locationDenied.value)
 
-function formatStoreDistance(distance: INearbyStoreItem['distance']) {
-  return formatNearbyStoreDistance(distance)
+function storeDistanceLabel(store: INearbyStoreItem) {
+  return formatNearbyStoreDistance(store.distance)
 }
 
 function resolveStoreCategoryName(store: INearbyStoreItem): string {
@@ -543,28 +550,30 @@ function syncRegionAndRefresh() {
   refresh()
 }
 
-function handleProvinceChange() {
+function onRegionProvinceChange() {
   cityCode.value = ''
   districtCode.value = ''
-  syncRegionAndRefresh()
 }
 
-function handleCityChange() {
+function onRegionCityChange() {
   districtCode.value = ''
-  syncRegionAndRefresh()
 }
 
-function handleDistrictChange() {
+function handleRegionConfirm() {
+  regionModalConfirmed = true
   syncRegionAndRefresh()
+  showRegionModal.value = false
 }
 
 /** 清除省市区筛选并重新查询 */
 function clearRegionSelection() {
+  regionModalConfirmed = true
   provinceCode.value = ''
   cityCode.value = ''
   districtCode.value = ''
   setRegion('', '', '')
   refresh()
+  showRegionModal.value = false
 }
 
 /** 导航：Web 端用高德地标页代替小程序 openLocation */
@@ -586,28 +595,57 @@ function handleLogout() {
 
 let intersectionObserver: IntersectionObserver | null = null
 
+function bindSentinelObserver() {
+  intersectionObserver?.disconnect()
+  intersectionObserver = null
+
+  if (typeof IntersectionObserver === 'undefined' || !sentinelRef.value) {
+    return
+  }
+
+  intersectionObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        loadMore()
+      }
+    },
+    { rootMargin: '200px' }
+  )
+  intersectionObserver.observe(sentinelRef.value)
+}
+
+watch(sentinelRef, (element) => {
+  if (element) {
+    bindSentinelObserver()
+  }
+})
+
+watch(showRegionModal, (open) => {
+  if (open) {
+    regionModalConfirmed = false
+    regionModalSnapshot.province = provinceCode.value
+    regionModalSnapshot.city = cityCode.value
+    regionModalSnapshot.district = districtCode.value
+    return
+  }
+
+  if (!regionModalConfirmed) {
+    provinceCode.value = regionModalSnapshot.province
+    cityCode.value = regionModalSnapshot.city
+    districtCode.value = regionModalSnapshot.district
+  }
+  regionModalConfirmed = false
+})
+
 onMounted(async () => {
   loadCategoryList()
 
-  // 先尝试浏览器定位（失败静默降级省市区筛选），完成后加载第一页
   await requestGeolocation()
-  refresh()
+  await refresh()
 
   void loadRegionData().catch((error) => {
     console.error('加载省市区数据失败:', error)
   })
-
-  if (typeof IntersectionObserver !== 'undefined' && sentinelRef.value) {
-    intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          loadMore()
-        }
-      },
-      { rootMargin: '200px' }
-    )
-    intersectionObserver.observe(sentinelRef.value)
-  }
 })
 
 onBeforeUnmount(() => {

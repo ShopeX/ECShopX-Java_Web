@@ -63,11 +63,10 @@ function mergeUniqueAppend(
 export function useNearbyStores() {
   const stores = ref<INearbyStoreItem[]>([])
   const categoryList = ref<IStoreCategory[]>([])
-  const loading = ref(false)
+  const loading = ref(true)
   const loadingMore = ref(false)
   const hasLoaded = ref(false)
   const errorMessage = ref('')
-  const backgroundUrl = ref('')
   const total = ref(0)
   const page = ref(1)
 
@@ -157,7 +156,6 @@ export function useNearbyStores() {
     total.value = (response?.total_count || 0) + (binddingShop ? 1 : 0)
 
     if (pageIndex === 1) {
-      backgroundUrl.value = response?.background_url || ''
       const merged = binddingShop ? [binddingShop, ...list] : list
       stores.value = uniqByDistributor(merged)
     } else {
@@ -204,7 +202,7 @@ export function useNearbyStores() {
     page.value = 1
     excludeBindingDistributorId.value = null
     errorMessage.value = ''
-    void load()
+    return load()
   }
 
   const loadCategoryList = async () => {
@@ -264,7 +262,6 @@ export function useNearbyStores() {
     loadingMore,
     hasLoaded,
     errorMessage,
-    backgroundUrl,
     total,
     page,
     keyword,
