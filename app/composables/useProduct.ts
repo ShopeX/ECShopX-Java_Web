@@ -249,8 +249,10 @@ export function useProduct() {
         }
       },
       {
-        server: true, // 在服务端执行
-        lazy: false, // 不延迟加载
+        server: true,
+        lazy: false,
+        /** 客户端导航时先展示 SSR/缓存数据，避免 pending 导致整页 loading */
+        dedupe: 'defer',
       }
     )
   }

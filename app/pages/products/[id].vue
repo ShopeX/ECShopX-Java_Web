@@ -14,7 +14,10 @@
     />
 
     <!-- 加载状态 -->
-    <div v-if="detailLoading" class="flex items-center justify-center min-h-screen">
+    <div
+      v-if="detailLoading && !rawProductData"
+      class="flex items-center justify-center min-h-screen"
+    >
       <div class="text-center">
         <div
           class="w-16 h-16 border-4 border-gray-200 border-t-gray-900 rounded-full animate-spin mx-auto mb-4"
@@ -398,6 +401,13 @@ const {
 } = await loadProductWithSSR({
   id,
   ...(detailDistributorId ? { distributor_id: detailDistributorId } : {}),
+})
+
+useProductDetailSeo({
+  itemId: id,
+  rawProduct: rawProductData,
+  descriptionFallback: computed(() => t('464b6330.415547')),
+  shopIdQuery: shopId,
 })
 
 // 错误处理
