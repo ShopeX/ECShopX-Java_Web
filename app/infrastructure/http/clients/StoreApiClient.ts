@@ -25,6 +25,56 @@ export interface IStoreItem {
   lng?: number
 }
 
+/** 附近门店列表查询参数（对齐小程序 subpages/store/nearby-list） */
+export interface INearbyStoreListParams {
+  page?: number
+  pageSize?: number
+  search_type?: number
+  type?: number
+  sort_type?: number
+  lat?: number
+  lng?: number
+  name?: string
+  province?: string
+  city?: string
+  area?: string
+  distributor_category_id?: string | number
+  bind?: number
+  exclude_distributor_id?: string | number
+}
+
+/** 附近门店列表项（/wxapp/distributor/list） */
+export interface INearbyStoreItem {
+  distributor_id: string
+  store_name: string
+  store_address?: string
+  mobile?: string
+  hour?: string
+  lat?: number | string
+  lng?: number | string
+  distance?: number | string
+  show_mobile?: string
+  show_salesperson?: string
+  fixed_salesperson_qrcode_url?: string
+  work_qrcode?: string
+  salesperson_name?: string
+  salesperson_avatar?: string
+  isBinddingShop?: boolean
+  [key: string]: unknown
+}
+
+export interface INearbyStoreListResponse {
+  list?: INearbyStoreItem[]
+  total_count?: number
+  background_url?: string
+}
+
+export interface IStoreCategory {
+  category_id: string
+  category_name: string
+  [key: string]: unknown
+}
+
 export class StoreApiClient {
   private $api: any
 
@@ -45,6 +95,27 @@ export class StoreApiClient {
     return this.http('/wxapp/store/list', {
       method: 'GET',
       params,
+    })
+  }
+
+  /**
+   * 获取附近门店列表（小程序 subpages/store/nearby-list 同款接口）
+   */
+  async getNearbyStoreList(params?: INearbyStoreListParams): Promise<INearbyStoreListResponse> {
+    return this.http('/wxapp/distributor/list', {
+      method: 'GET',
+      params,
+      skipDistributorId: true,
+    })
+  }
+
+  /**
+   * 获取门店分类列表
+   */
+  async getStoreCategoryList(): Promise<{ list?: IStoreCategory[] }> {
+    return this.http('/wxapp/distributor/category/list', {
+      method: 'GET',
+      skipDistributorId: true,
     })
   }
 
