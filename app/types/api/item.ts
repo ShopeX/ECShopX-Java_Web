@@ -16,6 +16,11 @@ export interface IItem {
   // 图片信息
   pics: string[]
 
+  /** 商详主图视频（有值时作为轮播最后一页） */
+  videos?: string | null
+  video_pic_url?: string | null
+  video_type?: string | null
+
   // 价格信息（后端返回的是分，需要转换）
   price: number
   activity_price: number
