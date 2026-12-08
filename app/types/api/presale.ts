@@ -91,7 +91,7 @@ export interface IPresaleFlowStep {
 export interface IPresaleNodeView {
   /** nodes[].node_type：deposit / tail / full */
   type: string
-  /** nodes[].amount（分） */
+  /** nodes[].cash_payable（分），节点本次应付现金 */
   amountCents: number
   /** nodes[].pay_time 有值即已支付 */
   paid: boolean

@@ -64,8 +64,14 @@ const depositPresaleUnpaid = {
     pay_status: 'NOTPAY',
     order_status: 'NOTPAY',
     nodes: [
-      { node_type: 'deposit', amount: 100, pay_status: 'NOTPAY', pay_time: null },
-      { node_type: 'tail', amount: 100, pay_status: 'NOTPAY', pay_time: null },
+      {
+        node_type: 'deposit',
+        amount: 100,
+        cash_payable: 100,
+        pay_status: 'NOTPAY',
+        pay_time: null,
+      },
+      { node_type: 'tail', amount: 100, cash_payable: 100, pay_status: 'NOTPAY', pay_time: null },
     ],
     progress: { stages: ['deposit', 'tail'], current: 'deposit' },
     presale_payable_fee: 100,

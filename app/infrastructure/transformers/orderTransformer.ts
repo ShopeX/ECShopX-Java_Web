@@ -528,9 +528,7 @@ export class OrderTransformer {
       ? findPresaleNode(presale, presale.payNode)
       : null
     const isPresalePayableAmount =
-      presale.presaleMode === 'deposit' &&
-      presaleCurrentNode != null &&
-      presaleCurrentNode.amountCents > 0
+      presale.presaleMode === 'deposit' && isPresaleUnpaid && presaleCurrentNode != null
     const payableNode = isPresalePayableAmount ? presale.payNode : ''
 
     const distributorId = String(

@@ -86,7 +86,8 @@ export function parseOrderPresale(orderRes: unknown): IOrderPresaleView {
     depositRefundable: detail.deposit_refundable === true,
     nodes: nodes.map((node: any): IPresaleNodeView => ({
       type: String(node?.node_type ?? ''),
-      amountCents: readCents(node?.amount) ?? 0,
+      /** 节点应付现金：接口 `cash_payable`（分），含积分抵扣后为 0 的情况 */
+      amountCents: readCents(node?.cash_payable) ?? 0,
       // presaleDetail.nodes 未回 pay_time 时，pay_status = PAYED 也算已支付
       paid:
         node?.pay_time != null ||
