@@ -17,9 +17,11 @@ export interface IItemPresaleApi {
   /** 定金方式，如 amount（固定金额） */
   deposit_mode?: string
   /**
-   * 定金金额，单位：分
-   * 仅 deposit_mode=amount 时有效；须 >0 且小于全 SKU 最低售价（由 Api 校验）
+   * 单规格商品定金金额，单位：分（定金预售）
+   * 多规格见 spec_items[].presale_deposit_fee
    */
+  presale_deposit_fee?: number | string
+  /** @deprecated 请使用 presale_deposit_fee */
   deposit_amount?: number | string
   deposit_refundable?: boolean
   /** 定金/全款支付开始、结束（Unix 秒或毫秒） */
@@ -73,7 +75,7 @@ export interface ICheckoutPresaleView {
   itemPayableCents: number | null
   /** 尾款金额（分） */
   tailFeeCents: number | null
-  /** 本次应付现金，底部按钮金额（分）；接口仅在 cashPayable > 0 时返回 */
+  /** 本次应付现金 `presale_payable_fee`（分）；可为 0 */
   cashPayableCents: number | null
   ruleContent: string
   presaleAgreedRequired: boolean

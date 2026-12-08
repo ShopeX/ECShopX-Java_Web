@@ -38,16 +38,31 @@ describe('parseCheckoutPresale', () => {
     expect(resolvePresalePayableCents(view)).toBe(99)
   })
 
-  it('falls back to the pay node amount when presale_payable_fee is missing', () => {
-    const deposit = parseCheckoutPresale({ is_presale: true, presale_deposit_fee: 1000 })
-    const tail = parseCheckoutPresale({
-      is_presale: true,
-      presale_pay_node: 'tail',
-      presale_tail_fee: 2000,
-    })
-
-    expect(resolvePresalePayableCents(deposit)).toBe(1000)
-    expect(resolvePresalePayableCents(tail)).toBe(2000)
+  it('uses only presale_payable_fee for payable cents including zero', () => {
+    expect(
+      resolvePresalePayableCents(
+        parseCheckoutPresale({
+          is_presale: true,
+          presale_deposit_fee: 1000,
+          presale_payable_fee: 0,
+        })
+      )
+    ).toBe(0)
+    expect(
+      resolvePresalePayableCents(
+        parseCheckoutPresale({ is_presale: true, presale_deposit_fee: 1000 })
+      )
+    ).toBeNull()
+    expect(
+      resolvePresalePayableCents(
+        parseCheckoutPresale({
+          is_presale: true,
+          presale_pay_node: 'tail',
+          presale_tail_fee: 2000,
+          presale_payable_fee: 88,
+        })
+      )
+    ).toBe(88)
   })
 
   it('ignores order responses without is_presale', () => {

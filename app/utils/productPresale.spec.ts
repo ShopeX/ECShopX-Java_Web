@@ -7,6 +7,7 @@ import {
   mapPresaleMarketingTag,
   prependPresaleMarketingTag,
   resolveListProductStock,
+  resolvePresaleDepositFeeForSku,
   resolvePresaleStockForSku,
   resolveProductPresaleView,
 } from '~/utils/productPresale'
@@ -14,7 +15,7 @@ import {
 const samplePresale = {
   is_presale: true,
   presale_type: 'deposit',
-  deposit_amount: 100,
+  presale_deposit_fee: 100,
   deposit_refundable: true,
   deposit_start: 0,
   deposit_end: 9_999_999_999,
@@ -52,6 +53,26 @@ describe('productPresale', () => {
     expect(stock).toBe(3)
   })
 
+  it('uses presale.presale_deposit_fee for single-spec items', () => {
+    const fee = resolvePresaleDepositFeeForSku({ nospec: 1 }, 'default', samplePresale)
+    expect(fee).toBe(100)
+  })
+
+  it('uses sku presale_deposit_fee for multi-spec items', () => {
+    const fee = resolvePresaleDepositFeeForSku(
+      {
+        nospec: 0,
+        spec_items: [
+          { custom_spec_id: '1', presale_deposit_fee: 80 },
+          { custom_spec_id: '2', presale_deposit_fee: 120 },
+        ],
+      },
+      '2',
+      samplePresale
+    )
+    expect(fee).toBe(120)
+  })
+
   it('builds presale view with api field names', () => {
     const view = resolveProductPresaleView(
       { presale: samplePresale, nospec: 1 },
@@ -62,6 +83,22 @@ describe('productPresale', () => {
     expect(view.mode).toBe('deposit')
     expect(view.depositAmountCents).toBe(100)
     expect(view.presaleStock).toBe(8)
+  })
+
+  it('builds presale view deposit from matched sku presale_deposit_fee', () => {
+    const view = resolveProductPresaleView(
+      {
+        nospec: 0,
+        spec_items: [
+          { custom_spec_id: '1', presale_deposit_fee: 50 },
+          { custom_spec_id: '2', presale_deposit_fee: 90 },
+        ],
+        presale: samplePresale,
+      },
+      '1',
+      1_000
+    )
+    expect(view.depositAmountCents).toBe(50)
     expect(view.deliveryText).toBeTruthy()
     expect(view.showDepositNonRefundableNote).toBe(false)
   })

@@ -779,7 +779,7 @@ export function useCheckout() {
     isPresaleDepositCheckout(presaleCheckout.value)
   )
 
-  /** 预售结算：本次应付（底部按钮），优先 `presale_payable_fee` */
+  /** 预售结算：本次应付（底部按钮），仅 `presale_payable_fee`（含 0） */
   const totalDisplay = computed(() => {
     if (!calculateResult.value) return '--'
     const presalePayableCents = resolvePresalePayableCents(presaleCheckout.value)

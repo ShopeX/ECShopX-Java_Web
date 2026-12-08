@@ -186,6 +186,37 @@ export function resolvePresaleStockForSku(
   return readPresaleStock(matched as Record<string, unknown>)
 }
 
+function readPresaleDepositFeeCents(source: Record<string, unknown> | undefined): number | null {
+  if (!source) return null
+  const value = toNumber(source.presale_deposit_fee)
+  if (value == null) return null
+  return Math.max(0, Math.floor(value))
+}
+
+/**
+ * 定金金额：单规格读 presale.presale_deposit_fee；多规格读当前 SKU 的 presale_deposit_fee
+ */
+export function resolvePresaleDepositFeeForSku(
+  data: ProductSkuData | null | undefined,
+  specIdString: string,
+  presale?: IItemPresaleApi | null
+): number | null {
+  if (!presale) return null
+
+  if (isSingleSpecProduct(data)) {
+    return readPresaleDepositFeeCents(presale as unknown as Record<string, unknown>)
+  }
+
+  if (!data?.spec_items?.length || specIdString === 'default') {
+    return null
+  }
+
+  const matched = findMatchedSpecItem(data.spec_items, specIdString)
+  if (!matched) return null
+
+  return readPresaleDepositFeeCents(matched as Record<string, unknown>)
+}
+
 function resolveDeliveryText(presale: IItemPresaleApi, locale: string): string {
   if (presale.ship_rule === 'specified_date' && presale.ship_date != null) {
     const ms = toTimestamp(presale.ship_date)
@@ -230,7 +261,8 @@ export function resolveProductPresaleView(
     payPhase = 'ended'
   }
 
-  const depositAmountCents = Math.max(0, toNumber(presale.deposit_amount) ?? 0)
+  const depositAmountCents =
+    resolvePresaleDepositFeeForSku(payload as ProductSkuData, specIdString, presale) ?? 0
   const presaleStock = resolvePresaleStockForSku(
     payload as ProductSkuData,
     specIdString,

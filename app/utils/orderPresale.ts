@@ -227,14 +227,13 @@ export function checkoutPayableLabelKey(view: ICheckoutPresaleView): string {
 }
 
 /**
- * 本次应付现金（分）：`presale_payable_fee` 仅在 >0 时返回，
- * 其余交给支付节点（定金 / 尾款），都为空时由 total_fee 兜底
+ * 本次应付现金（分）：仅读算价响应 `presale_payable_fee`（含 0）；
+ * 字段未下发时返回 null，由结算页用 `total_fee` 兜底展示。
  */
 export function resolvePresalePayableCents(view: ICheckoutPresaleView): number | null {
   if (!view.isPresaleCheckout) return null
-  if ((view.cashPayableCents ?? 0) > 0) return view.cashPayableCents
-  if (view.payNode === 'tail') return view.tailFeeCents
-  return view.depositPayableCents
+  if (view.cashPayableCents == null) return null
+  return view.cashPayableCents
 }
 
 /**
