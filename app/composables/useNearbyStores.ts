@@ -63,7 +63,7 @@ function mergeUniqueAppend(
 export function useNearbyStores() {
   const stores = ref<INearbyStoreItem[]>([])
   const categoryList = ref<IStoreCategory[]>([])
-  const loading = ref(true)
+  const loading = ref(false)
   const loadingMore = ref(false)
   const hasLoaded = ref(false)
   const errorMessage = ref('')
