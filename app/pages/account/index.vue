@@ -109,6 +109,8 @@
             </NuxtLink>
           </section>
 
+          <AccountRecentlyViewedSection />
+
           <p v-if="notice" class="mt-4 text-[12px] leading-4 text-[#4a5565]" role="status">
             {{ notice }}
           </p>
@@ -216,6 +218,8 @@
           </NuxtLink>
         </section>
 
+        <AccountRecentlyViewedSection />
+
         <p v-if="notice" class="mt-4 text-[12px] leading-4 text-[#4a5565]" role="status">
           {{ notice }}
         </p>
@@ -230,6 +234,7 @@ import AccountH5FilterBar from './components/AccountH5FilterBar.vue'
 import AccountMenu from './components/AccountMenu.vue'
 import AccountDefaultAvatar from './components/AccountDefaultAvatar.vue'
 import MemberTaskCenterIcon from './components/MemberTaskCenterIcon.vue'
+import AccountRecentlyViewedSection from './components/AccountRecentlyViewedSection.vue'
 import { useAuth } from '~/composables/useAuth'
 import { loadDepositAvailability } from '~/composables/useMemberDeposit'
 import { formatFenToYuan, resolveDepositFen } from '~/utils/memberDeposit'
