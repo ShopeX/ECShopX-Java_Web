@@ -144,6 +144,30 @@ describe('doumen_intl external redirect waiting state', () => {
     expect(payment.payResult.value).toBe('success')
   })
 
+  it('treats deposit presale ADVANCE_PAY as success when payStatus is still fail', async () => {
+    vi.stubGlobal('useRoute', () => ({
+      path: '/payment',
+      query: { orderId: 'presale-order-1', payment_return: '1', pay_type: 'alipay' },
+    }))
+    vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({
+      data: {
+        order_id: 'presale-order-1',
+        is_presale: true,
+        presale_type: 'deposit',
+        payStatus: 'fail',
+        pay_status: 'ADVANCE_PAY',
+      },
+    })
+    vi.mocked(paymentApiClient.getPaymentMethodList).mockResolvedValue([
+      { pay_type_code: 'alipay', pay_type_name: '支付宝' },
+    ] as any)
+    const payment = usePayment(ref('presale-order-1'))
+
+    await payment.bootstrapPayment()
+
+    expect(payment.payResult.value).toBe('success')
+  })
+
   it('keeps an unconfirmed Alipay return pending until the order reports payment', async () => {
     vi.stubGlobal('useRoute', () => ({
       path: '/payment',

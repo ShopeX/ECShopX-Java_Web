@@ -594,20 +594,23 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       const res = await paymentApiClient.getOrderInfo(id, { pay_type: payType })
       const data = res?.data ?? res
       const status = normalizePaymentStatus(data?.payStatus ?? data?.orderInfo?.order_status ?? '')
-      if (isPaymentSuccessStatus(status)) {
+      const depositAdvancePaid =
+        data?.is_presale === true &&
+        data?.presale_type === 'deposit' &&
+        data?.pay_status === 'ADVANCE_PAY'
+      if (isPaymentSuccessStatus(status) || depositAdvancePaid) {
         payResult.value = 'success'
         isExternalWaiting.value = false
         stopPolling()
-    // 支付成功后清掉本地未支付充值缓存，避免下次误复用金额
-    if (import.meta.client && String(id).toUpperCase().startsWith('CZ')) {
-      try {
-        sessionStorage.removeItem('deposit_recharge_pending')
-      } catch {
-        // ignore
-      }
-    }
-    void loadDepositBalance()
-    return true
+        if (import.meta.client && String(id).toUpperCase().startsWith('CZ')) {
+          try {
+            sessionStorage.removeItem('deposit_recharge_pending')
+          } catch {
+            // ignore
+          }
+        }
+        void loadDepositBalance()
+        return true
       }
     } catch {
       // 单次轮询失败不改变状态，继续轮询
