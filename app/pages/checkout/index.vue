@@ -1376,6 +1376,12 @@ async function handleSubmit() {
   const result = await createOrder(payType)
 
   if (result.success && result.orderId) {
+    const payFeeFen = result.payFeeFen ?? 0
+    if (payFeeFen <= 0) {
+      router.replace(localePath(`/account/orders/${result.orderId}`))
+      return
+    }
+
     if (shouldRedirectToDoumen && (await redirectToDoumenPayment(result.orderId, payType))) {
       return
     }
