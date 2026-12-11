@@ -515,14 +515,20 @@ export class OrderTransformer {
       presale.isPresaleOrder && String(apiOrder.order_status || '') === 'NOTPAY'
     const isPresaleTailStage = isPresaleUnpaid && presale.payNode === 'tail'
 
+    // 取消资格以服务端为准（预售门禁同源）：接口有 can_apply_cancel 时直接用它，
+    // 缺失（历史接口/旧缓存）时才回退到本地状态规则
+    const canApplyCancelRaw = apiOrder.can_apply_cancel ?? apiOrder.canApplyCancel
+    const apiCanCancel =
+      canApplyCancelRaw === undefined || canApplyCancelRaw === null || canApplyCancelRaw === ''
+        ? null
+        : Number(canApplyCancelRaw) === 1
+
     // 对齐小程序 comp-tradeitem：待付款的定金预售展示当前节点金额（应付定金 / 应付尾款）
     const presaleCurrentNode = isPresaleUnpaid
       ? findPresaleNode(presale, presale.payNode)
       : null
     const isPresalePayableAmount =
-      presale.presaleMode === 'deposit' &&
-      presaleCurrentNode != null &&
-      presaleCurrentNode.amountCents > 0
+      presale.presaleMode === 'deposit' && isPresaleUnpaid && presaleCurrentNode != null
     const payableNode = isPresalePayableAmount ? presale.payNode : ''
 
     const distributorId = String(
@@ -555,8 +561,9 @@ export class OrderTransformer {
       // 根据订单状态判断可执行的操作（部分发货对齐 vshop PAYED+PARTAIL）
       canCancel:
         !isPartialDelivery &&
-        ((status === 'pending_payment' && !isOfflinePendingReview && !isPresaleTailStage) ||
-          ['pending_shipment', 'shipped'].includes(status)),
+        (apiCanCancel ??
+          ((status === 'pending_payment' && !isOfflinePendingReview && !isPresaleTailStage) ||
+            ['pending_shipment', 'shipped'].includes(status))),
       canPay: status === 'pending_payment' && !isOfflinePendingReview,
       canChangeOfflineVoucher: isOfflineRejected,
       canConfirmReceipt: status === 'shipped' && !isPartialDelivery,

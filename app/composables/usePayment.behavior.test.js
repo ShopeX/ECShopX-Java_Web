@@ -50,8 +50,7 @@ test('payment composable does not reload order info when switching payment metho
     /watch\(paymentMethods,\s*\(methods\)\s*=>\s*\{[\s\S]*const nextPayType = methods\[0\]\?\.code \?\? methods\[0\]\?\.id[\s\S]*if \(nextPayType\) \{\s*selectedPayType\.value = nextPayType\s*\}[\s\S]*preferredMethodInitialized\.value = true[\s\S]*\}\)/
   )
 
-  assert.match(paymentComposableSource, /function isPaymentSuccessStatus\(status: string\)/)
-  assert.match(paymentComposableSource, /if \(isPaymentSuccessStatus\(status\)\) \{/)
+  assert.match(paymentComposableSource, /data\?\.pay_status === 'ADVANCE_PAY'/)
   assert.doesNotMatch(paymentComposableSource, /if \(isPaymentFailureStatus\(status\)\) \{/)
   assert.match(
     paymentComposableSource,

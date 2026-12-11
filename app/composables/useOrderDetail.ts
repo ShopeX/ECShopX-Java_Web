@@ -21,6 +21,7 @@ export function useOrderDetail() {
   const {
     reasonModalVisible,
     cancelSubmitting,
+    cancelTip,
     requestCancel,
     submitCancel,
     closeReasonModal,
@@ -262,6 +263,7 @@ export function useOrderDetail() {
     invoiceDialogVisible,
     reasonModalVisible,
     cancelSubmitting,
+    cancelTip,
     invoiceLoading,
     invoiceSubmitError,
     invoiceData,

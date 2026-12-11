@@ -67,6 +67,7 @@ export function parseOrderPresale(orderRes: unknown): IOrderPresaleView {
     nodes: [],
     tailWindowStart: null,
     tailWindowEnd: null,
+    depositRefundable: false,
   }
 
   const raw = orderRes as Record<string, unknown> | null
@@ -81,9 +82,12 @@ export function parseOrderPresale(orderRes: unknown): IOrderPresaleView {
     isPresaleOrder: true,
     presaleMode: readMode(detail.presale_type),
     payNode: String(progress?.current ?? ''),
+    // 快照缺字段时按不可退处理，与 Api 侧 OrderPresaleSnapshotSupport 默认值一致
+    depositRefundable: detail.deposit_refundable === true,
     nodes: nodes.map((node: any): IPresaleNodeView => ({
       type: String(node?.node_type ?? ''),
-      amountCents: readCents(node?.amount) ?? 0,
+      /** 节点应付现金：接口 `cash_payable`（分），含积分抵扣后为 0 的情况 */
+      amountCents: readCents(node?.cash_payable) ?? 0,
       // presaleDetail.nodes 未回 pay_time 时，pay_status = PAYED 也算已支付
       paid:
         node?.pay_time != null ||
@@ -224,14 +228,13 @@ export function checkoutPayableLabelKey(view: ICheckoutPresaleView): string {
 }
 
 /**
- * 本次应付现金（分）：`presale_payable_fee` 仅在 >0 时返回，
- * 其余交给支付节点（定金 / 尾款），都为空时由 total_fee 兜底
+ * 本次应付现金（分）：仅读算价响应 `presale_payable_fee`（含 0）；
+ * 字段未下发时返回 null，由结算页用 `total_fee` 兜底展示。
  */
 export function resolvePresalePayableCents(view: ICheckoutPresaleView): number | null {
   if (!view.isPresaleCheckout) return null
-  if ((view.cashPayableCents ?? 0) > 0) return view.cashPayableCents
-  if (view.payNode === 'tail') return view.tailFeeCents
-  return view.depositPayableCents
+  if (view.cashPayableCents == null) return null
+  return view.cashPayableCents
 }
 
 /**

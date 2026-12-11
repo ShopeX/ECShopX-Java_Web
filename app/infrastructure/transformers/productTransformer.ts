@@ -4,7 +4,9 @@ import { MoneyValueObject, DiscountValueObject } from '~/shared/value-objects'
 import {
   extractItemPresale,
   isPresaleItemActive,
+  isPresaleListItem,
   prependPresaleMarketingTag,
+  resolveListProductStock,
 } from '~/utils/productPresale'
 import { mapPromotionTags } from '~/utils/promotionTags'
 
@@ -86,14 +88,20 @@ export class ProductTransformer {
   }
 
   /**
-   * API 响应 → UI 数据模型
-   *
-   * 职责：纯数据结构转换，字段映射和默认值处理
-   *
-   * @param apiProduct - API 返回的商品数据
-   * @returns UI 数据模型
+   * 商详等场景：不映射列表库存（详情页仍用 raw + productPresale 视图）
    */
   static toModel(apiProduct: ProductLike): IProduct {
+    return this.toModelInternal(apiProduct, false)
+  }
+
+  /**
+   * 列表 / batch / 装修挂件：预售库存读 presale_stock_total，并展示预售标签
+   */
+  static toListModel(apiProduct: ProductLike): IProduct {
+    return this.toModelInternal(apiProduct, true)
+  }
+
+  private static toModelInternal(apiProduct: ProductLike, listContext: boolean): IProduct {
     const normalizedProduct = this.normalizeProduct(apiProduct)
 
     if (!normalizedProduct) {
@@ -114,6 +122,10 @@ export class ProductTransformer {
       }
     }
 
+    const presaleActive = listContext
+      ? isPresaleListItem(apiProduct)
+      : isPresaleItemActive(extractItemPresale(apiProduct))
+
     return {
       itemId: normalizedProduct.item_id,
       itemName: normalizedProduct.itemName,
@@ -122,16 +134,11 @@ export class ProductTransformer {
       price: normalizedProduct.price || 0,
       activityPrice: normalizedProduct.activity_price || 0,
       marketPrice: normalizedProduct.market_price || 0,
-      memberPrice: isPresaleItemActive(extractItemPresale(apiProduct))
-        ? 0
-        : normalizedProduct.member_price || 0,
+      memberPrice: presaleActive ? 0 : normalizedProduct.member_price || 0,
       sales: normalizedProduct.sales || 0,
-      // 注意：API 返回的数据中可能没有规格和库存信息
-      // 这些字段在商品详情中才有，列表中为可选
       specId: undefined,
       specName: undefined,
-      stock: undefined,
-      // 对齐 vshop：promotion_activity → marketingTags
+      stock: listContext ? resolveListProductStock(apiProduct) : undefined,
       marketingTags: prependPresaleMarketingTag(mapPromotionTags(apiProduct), apiProduct),
     }
   }
@@ -146,7 +153,7 @@ export class ProductTransformer {
     return apiProducts
       .map((item) => this.normalizeProduct(item))
       .filter((item): item is IProductListItem => Boolean(item))
-      .map((item) => this.toModel(item))
+      .map((item) => this.toListModel(item))
   }
 
   /**

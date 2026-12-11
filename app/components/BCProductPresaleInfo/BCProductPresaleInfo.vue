@@ -41,7 +41,7 @@
       </div>
 
       <div
-        v-if="balanceRange || deliveryDisplay"
+        v-if="balanceRange || deliveryDisplay || view.showDepositNonRefundableNote"
         class="flex flex-col px-5 font-['Noto_Sans_SC'] text-xs font-normal text-[#1a1d20]"
       >
         <div v-if="balanceRange" class="flex items-center gap-2 py-[5px]">
@@ -51,6 +51,14 @@
         <div v-if="deliveryDisplay" class="flex items-center gap-2 py-[5px]">
           <span class="w-[90px] shrink-0 leading-4">{{ $t('ecx10653.estimatedShip') }}：</span>
           <span class="leading-normal whitespace-nowrap">{{ deliveryDisplay }}</span>
+        </div>
+        <div
+          v-if="view.showDepositNonRefundableNote"
+          class="flex items-start gap-2 py-[5px]"
+          data-testid="product-presale-deposit-note"
+        >
+          <span class="w-[90px] shrink-0 leading-4">{{ $t('ecx10653.depositNoteLabel') }}：</span>
+          <span class="leading-normal whitespace-pre-wrap">{{ depositNoteText }}</span>
         </div>
       </div>
     </template>
@@ -69,19 +77,11 @@
     </template>
 
     <p
-      v-if="view.ruleContent"
+      v-if="view.ruleContent && !view.showDepositNonRefundableNote"
       class="px-5 font-['Noto_Sans_SC'] text-xs font-normal leading-5 text-[#4a5565] whitespace-pre-wrap"
       data-testid="product-presale-rule"
     >
       {{ view.ruleContent }}
-    </p>
-
-    <p
-      v-if="view.showDepositNonRefundableNote"
-      class="px-5 font-['Noto_Sans_SC'] text-xs font-normal leading-5 text-[#b45309]"
-      data-testid="product-presale-deposit-note"
-    >
-      {{ $t('ecx10653.depositNonRefundableNote') }}
     </p>
   </section>
 </template>
@@ -112,5 +112,11 @@ const deliveryDisplay = computed(() => {
   if (!text) return ''
   if (text.includes('发货')) return text
   return t('ecx10653.estimatedShipValue', { date: text })
+})
+
+/** 与小程序一致：自定义 rule_content 优先，否则用默认不可退说明 */
+const depositNoteText = computed(() => {
+  const custom = props.view.ruleContent.trim()
+  return custom || t('ecx10653.depositNonRefundableNote')
 })
 </script>

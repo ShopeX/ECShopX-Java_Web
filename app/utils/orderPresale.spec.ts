@@ -38,16 +38,31 @@ describe('parseCheckoutPresale', () => {
     expect(resolvePresalePayableCents(view)).toBe(99)
   })
 
-  it('falls back to the pay node amount when presale_payable_fee is missing', () => {
-    const deposit = parseCheckoutPresale({ is_presale: true, presale_deposit_fee: 1000 })
-    const tail = parseCheckoutPresale({
-      is_presale: true,
-      presale_pay_node: 'tail',
-      presale_tail_fee: 2000,
-    })
-
-    expect(resolvePresalePayableCents(deposit)).toBe(1000)
-    expect(resolvePresalePayableCents(tail)).toBe(2000)
+  it('uses only presale_payable_fee for payable cents including zero', () => {
+    expect(
+      resolvePresalePayableCents(
+        parseCheckoutPresale({
+          is_presale: true,
+          presale_deposit_fee: 1000,
+          presale_payable_fee: 0,
+        })
+      )
+    ).toBe(0)
+    expect(
+      resolvePresalePayableCents(
+        parseCheckoutPresale({ is_presale: true, presale_deposit_fee: 1000 })
+      )
+    ).toBeNull()
+    expect(
+      resolvePresalePayableCents(
+        parseCheckoutPresale({
+          is_presale: true,
+          presale_pay_node: 'tail',
+          presale_tail_fee: 2000,
+          presale_payable_fee: 88,
+        })
+      )
+    ).toBe(88)
   })
 
   it('ignores order responses without is_presale', () => {
@@ -131,8 +146,8 @@ describe('isPresaleTailPayLocked', () => {
         is_presale: true,
         presale_type: 'deposit',
         nodes: [
-          { node_type: 'deposit', amount: 100, pay_time: 1763449464 },
-          { node_type: 'tail', amount: 100, pay_time: null },
+          { node_type: 'deposit', amount: 100, cash_payable: 100, pay_time: 1763449464 },
+          { node_type: 'tail', amount: 100, cash_payable: 100, pay_time: null },
         ],
         progress: { stages: ['deposit', 'tail'], current: 'tail' },
         ...(tailStart != null
@@ -157,7 +172,7 @@ describe('isPresaleTailPayLocked', () => {
       presaleDetail: {
         is_presale: true,
         presale_type: 'deposit',
-        nodes: [{ node_type: 'deposit', amount: 100, pay_time: null }],
+        nodes: [{ node_type: 'deposit', amount: 100, cash_payable: 100, pay_time: null }],
         progress: { stages: ['deposit', 'tail'], current: 'deposit' },
         tail_window: { tail_start: tailStart, tail_end: 1795881599 },
       },
@@ -176,8 +191,8 @@ describe('shouldShowTailPayWindow', () => {
         is_presale: true,
         presale_type: 'deposit',
         nodes: [
-          { node_type: 'deposit', amount: 100, pay_time: null },
-          { node_type: 'tail', amount: 100, pay_time: null },
+          { node_type: 'deposit', amount: 100, cash_payable: 100, pay_time: null },
+          { node_type: 'tail', amount: 100, cash_payable: 100, pay_time: null },
         ],
         progress: { stages: ['deposit', 'tail'], current },
         tail_window: { tail_start: 1795276800, tail_end: 1795881599 },
@@ -208,8 +223,8 @@ describe('parseOrderPresale', () => {
         is_presale: true,
         presale_type: 'deposit',
         nodes: [
-          { node_type: 'deposit', amount: 100, pay_status: 'NOTPAY', pay_time: null },
-          { node_type: 'tail', amount: 100, pay_status: 'NOTPAY', pay_time: null },
+          { node_type: 'deposit', amount: 100, cash_payable: 100, pay_status: 'NOTPAY', pay_time: null },
+          { node_type: 'tail', amount: 100, cash_payable: 100, pay_status: 'NOTPAY', pay_time: null },
         ],
         progress: { stages: ['deposit', 'tail'], current: 'deposit' },
         tail_window: { tail_start: 1795276800, tail_end: 1795881599 },
@@ -227,12 +242,42 @@ describe('parseOrderPresale', () => {
     expect(view.tailWindowEnd).toBe(1795881599)
   })
 
+  it('uses cash_payable instead of amount for node payable cents', () => {
+    const view = parseOrderPresale({
+      presaleDetail: {
+        is_presale: true,
+        presale_type: 'deposit',
+        progress: { current: 'tail' },
+        nodes: [
+          { node_type: 'deposit', amount: 100, cash_payable: 0, pay_time: 1 },
+          { node_type: 'tail', amount: 200, cash_payable: 150 },
+        ],
+      },
+    })
+
+    expect(findPresaleNode(view, 'deposit')?.amountCents).toBe(0)
+    expect(findPresaleNode(view, 'tail')?.amountCents).toBe(150)
+  })
+
+  it('reads whether the deposit is refundable', () => {
+    const refundable = parseOrderPresale({
+      presaleDetail: { is_presale: true, presale_type: 'deposit', deposit_refundable: true },
+    })
+    const notRefundable = parseOrderPresale({
+      presaleDetail: { is_presale: true, presale_type: 'deposit' },
+    })
+
+    expect(refundable.depositRefundable).toBe(true)
+    // 快照缺字段时按不可退处理，与 Api 侧默认值一致
+    expect(notRefundable.depositRefundable).toBe(false)
+  })
+
   it('treats a node with pay_time as paid', () => {
     const view = parseOrderPresale({
       presaleDetail: {
         is_presale: true,
         presale_type: 'deposit',
-        nodes: [{ node_type: 'deposit', amount: 100, pay_time: 1763449464 }],
+        nodes: [{ node_type: 'deposit', amount: 100, cash_payable: 100, pay_time: 1763449464 }],
         progress: { stages: ['deposit', 'tail'], current: 'tail' },
       },
     })
@@ -248,8 +293,8 @@ describe('parseOrderPresale', () => {
         is_presale: true,
         presale_type: 'deposit',
         nodes: [
-          { node_type: 'deposit', amount: 100, pay_status: 'PAYED', pay_time: null },
-          { node_type: 'tail', amount: 100, pay_status: 'NOTPAY', pay_time: null },
+          { node_type: 'deposit', amount: 100, cash_payable: 100, pay_status: 'PAYED', pay_time: null },
+          { node_type: 'tail', amount: 100, cash_payable: 100, pay_status: 'NOTPAY', pay_time: null },
         ],
         progress: { stages: ['deposit', 'tail'], current: 'tail' },
       },
@@ -284,8 +329,8 @@ describe('buildPresaleFlowSteps', () => {
         is_presale: true,
         presale_type: 'deposit',
         nodes: [
-          { node_type: 'deposit', amount: 8900, pay_time: depositPayTime },
-          { node_type: 'tail', amount: 20000, pay_time: null },
+          { node_type: 'deposit', amount: 8900, cash_payable: 8900, pay_time: depositPayTime },
+          { node_type: 'tail', amount: 20000, cash_payable: 20000, pay_time: null },
         ],
         progress: { stages: ['deposit', 'tail'], current },
       },

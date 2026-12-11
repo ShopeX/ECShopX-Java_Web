@@ -53,6 +53,14 @@ test('checkout preflights payment methods and replaces current tab for single do
   assert.match(checkoutPageSource, /await redirectToDoumenPayment\(result\.orderId, payType\)/)
 })
 
+test('checkout skips payment page and opens order detail when pay fee is zero', () => {
+  assert.match(checkoutPageSource, /payFeeFen <= 0/)
+  assert.match(
+    checkoutPageSource,
+    /router\.replace\(localePath\(`\/account\/orders\/\$\{result\.orderId\}`\)\)/
+  )
+})
+
 test('checkout uses replace when leaving checkout after order creation', () => {
   assert.doesNotMatch(
     checkoutPageSource,

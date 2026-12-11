@@ -50,6 +50,7 @@ import {
   checkoutPayableLabelKey,
   isPresaleDepositCheckout,
   parseCheckoutPresale,
+  resolveOrderPaymentFeeFen,
   resolvePresalePayableCents,
 } from '~/utils/orderPresale'
 import { prependPresaleMarketingTag } from '~/utils/productPresale'
@@ -632,7 +633,7 @@ export function useCheckout() {
    */
   const createOrder = async (
     payType: string
-  ): Promise<{ success: boolean; orderId?: string; error?: string }> => {
+  ): Promise<{ success: boolean; orderId?: string; payFeeFen?: number; error?: string }> => {
     if (!selectedAddress.value && form.value.receiptType === 'logistics') {
       return { success: false, error: t('ab027ee5.4a0460') }
     }
@@ -718,9 +719,17 @@ export function useCheckout() {
         skipErrorCodes: [HttpStatus.UNPROCESSABLE_ENTITY],
       })
 
+      const orderPayload = {
+        is_presale: response.is_presale,
+        presale_type: response.presale_type,
+        pay_fee: response.pay_fee,
+        total_fee: response.total_fee,
+      }
+
       return {
         success: true,
         orderId: response.order_id || response.trade_info?.order_id,
+        payFeeFen: resolveOrderPaymentFeeFen(orderPayload),
       }
     } catch (err: any) {
       // 同样拦截 422
@@ -779,7 +788,7 @@ export function useCheckout() {
     isPresaleDepositCheckout(presaleCheckout.value)
   )
 
-  /** 预售结算：本次应付（底部按钮），优先 `presale_payable_fee` */
+  /** 预售结算：本次应付（底部按钮），仅 `presale_payable_fee`（含 0） */
   const totalDisplay = computed(() => {
     if (!calculateResult.value) return '--'
     const presalePayableCents = resolvePresalePayableCents(presaleCheckout.value)

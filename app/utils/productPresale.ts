@@ -17,6 +17,12 @@ function toBool(value: unknown): boolean {
   return false
 }
 
+/** 与小程序一致：仅 false / 0 / '0' 视为不可退，缺省可退 */
+function resolveDepositRefundable(value: unknown): boolean {
+  if (value === false || value === 0 || value === '0') return false
+  return true
+}
+
 function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null
   const num = Number(value)
@@ -47,11 +53,43 @@ export function normalizePresaleMode(raw: unknown): PresaleMode | null {
 
 const PRESALE_TAG_TYPES = new Set(['presale_deposit', 'presale_full'])
 
-/** 商品/购物车传的是 payload.presale；订单行传的是平铺的 presaleDetail */
+/** 列表/挂件：是否按预售商品处理（对齐 vshop presaleFlag） */
+export function isPresaleListItem(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false
+  const record = payload as Record<string, unknown>
+  return isPresaleItemActive(extractItemPresale(payload)) || toBool(record.is_presale)
+}
+
+/** 商品/购物车传的是 payload.presale；订单行也可能是平铺的 is_presale / presale_type */
 function resolvePresaleModeForTag(payload: unknown): PresaleMode | null {
-  const source = extractItemPresale(payload) ?? (payload as Record<string, unknown> | null)
-  if (!source || !toBool(source.is_presale)) return null
-  return normalizePresaleMode(source.presale_type)
+  if (!isPresaleListItem(payload)) return null
+  const record = payload as Record<string, unknown>
+  const presale = extractItemPresale(payload)
+  return normalizePresaleMode(presale?.presale_type ?? record.presale_type)
+}
+
+function readListStockValue(value: unknown): number | undefined {
+  if (value == null || value === '') return undefined
+  const num = Number(value)
+  if (!Number.isFinite(num)) return undefined
+  return Math.max(0, Math.floor(num))
+}
+
+/**
+ * 列表/batch/挂件库存：普通商品读 store；预售读 presale.presale_stock_total（不读 store）
+ * 对齐 vshop pickListStore
+ */
+export function resolveListProductStock(payload: unknown): number | undefined {
+  if (!payload || typeof payload !== 'object') return undefined
+  const record = payload as Record<string, unknown>
+
+  if (!isPresaleListItem(payload)) {
+    return readListStockValue(record.store ?? record.goods_store ?? record.stock)
+  }
+
+  const total = extractItemPresale(payload)?.presale_stock_total
+  const parsed = readListStockValue(total)
+  return parsed ?? 0
 }
 
 /** 商详/列表营销标签：定金预售 / 全款预售（PRD §3.2，排在满减等活动标签前） */
@@ -148,6 +186,37 @@ export function resolvePresaleStockForSku(
   return readPresaleStock(matched as Record<string, unknown>)
 }
 
+function readPresaleDepositFeeCents(source: Record<string, unknown> | undefined): number | null {
+  if (!source) return null
+  const value = toNumber(source.presale_deposit_fee)
+  if (value == null) return null
+  return Math.max(0, Math.floor(value))
+}
+
+/**
+ * 定金金额：单规格读 presale.presale_deposit_fee；多规格读当前 SKU 的 presale_deposit_fee
+ */
+export function resolvePresaleDepositFeeForSku(
+  data: ProductSkuData | null | undefined,
+  specIdString: string,
+  presale?: IItemPresaleApi | null
+): number | null {
+  if (!presale) return null
+
+  if (isSingleSpecProduct(data)) {
+    return readPresaleDepositFeeCents(presale as unknown as Record<string, unknown>)
+  }
+
+  if (!data?.spec_items?.length || specIdString === 'default') {
+    return null
+  }
+
+  const matched = findMatchedSpecItem(data.spec_items, specIdString)
+  if (!matched) return null
+
+  return readPresaleDepositFeeCents(matched as Record<string, unknown>)
+}
+
 function resolveDeliveryText(presale: IItemPresaleApi, locale: string): string {
   if (presale.ship_rule === 'specified_date' && presale.ship_date != null) {
     const ms = toTimestamp(presale.ship_date)
@@ -192,7 +261,8 @@ export function resolveProductPresaleView(
     payPhase = 'ended'
   }
 
-  const depositAmountCents = Math.max(0, toNumber(presale.deposit_amount) ?? 0)
+  const depositAmountCents =
+    resolvePresaleDepositFeeForSku(payload as ProductSkuData, specIdString, presale) ?? 0
   const presaleStock = resolvePresaleStockForSku(
     payload as ProductSkuData,
     specIdString,
@@ -202,7 +272,7 @@ export function resolveProductPresaleView(
   const locale = 'zh-CN'
   const deliveryText = resolveDeliveryText(presale, locale)
   const ruleContent = String(presale.rule_content ?? '').trim()
-  const depositRefundable = presale.deposit_refundable !== false
+  const depositRefundable = resolveDepositRefundable(presale.deposit_refundable)
 
   return {
     isPresale: true,

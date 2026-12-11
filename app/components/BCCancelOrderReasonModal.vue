@@ -34,6 +34,14 @@
                 {{ t('a208bce0.3bd30a') }}
               </p>
 
+              <p
+                v-if="tip"
+                class="w-full rounded-[8px] bg-[#f3f4f7] px-[12px] py-[8px] text-[12px] leading-4 text-[#4a5565] lg:w-[392px]"
+                data-testid="cancel-order-presale-tip"
+              >
+                {{ tip }}
+              </p>
+
               <button
                 v-for="reason in reasonOptions"
                 :key="reason.value"
@@ -112,10 +120,13 @@ import { CANCEL_ORDER_REASONS, type CancelOrderReasonValue } from '~/utils/order
 interface Props {
   visible: boolean
   loading?: boolean
+  /** 预售取消提示（已翻译）；为空时不展示 */
+  tip?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
+  tip: '',
 })
 
 const emit = defineEmits<{

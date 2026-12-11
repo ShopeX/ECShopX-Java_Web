@@ -6,6 +6,8 @@ import {
   formatPresaleShipDate,
   mapPresaleMarketingTag,
   prependPresaleMarketingTag,
+  resolveListProductStock,
+  resolvePresaleDepositFeeForSku,
   resolvePresaleStockForSku,
   resolveProductPresaleView,
 } from '~/utils/productPresale'
@@ -13,7 +15,7 @@ import {
 const samplePresale = {
   is_presale: true,
   presale_type: 'deposit',
-  deposit_amount: 100,
+  presale_deposit_fee: 100,
   deposit_refundable: true,
   deposit_start: 0,
   deposit_end: 9_999_999_999,
@@ -51,6 +53,26 @@ describe('productPresale', () => {
     expect(stock).toBe(3)
   })
 
+  it('uses presale.presale_deposit_fee for single-spec items', () => {
+    const fee = resolvePresaleDepositFeeForSku({ nospec: 1 }, 'default', samplePresale)
+    expect(fee).toBe(100)
+  })
+
+  it('uses sku presale_deposit_fee for multi-spec items', () => {
+    const fee = resolvePresaleDepositFeeForSku(
+      {
+        nospec: 0,
+        spec_items: [
+          { custom_spec_id: '1', presale_deposit_fee: 80 },
+          { custom_spec_id: '2', presale_deposit_fee: 120 },
+        ],
+      },
+      '2',
+      samplePresale
+    )
+    expect(fee).toBe(120)
+  })
+
   it('builds presale view with api field names', () => {
     const view = resolveProductPresaleView(
       { presale: samplePresale, nospec: 1 },
@@ -61,7 +83,59 @@ describe('productPresale', () => {
     expect(view.mode).toBe('deposit')
     expect(view.depositAmountCents).toBe(100)
     expect(view.presaleStock).toBe(8)
+  })
+
+  it('builds presale view deposit from matched sku presale_deposit_fee', () => {
+    const view = resolveProductPresaleView(
+      {
+        nospec: 0,
+        spec_items: [
+          { custom_spec_id: '1', presale_deposit_fee: 50 },
+          { custom_spec_id: '2', presale_deposit_fee: 90 },
+        ],
+        presale: samplePresale,
+      },
+      '1',
+      1_000
+    )
+    expect(view.depositAmountCents).toBe(50)
     expect(view.deliveryText).toBeTruthy()
+    expect(view.showDepositNonRefundableNote).toBe(false)
+  })
+
+  it('shows deposit non-refundable note when deposit_refundable is falsey', () => {
+    for (const value of [false, 0, '0'] as const) {
+      const view = resolveProductPresaleView(
+        {
+          nospec: 1,
+          presale: { ...samplePresale, deposit_refundable: value },
+        },
+        'default',
+        1_000
+      )
+      expect(view.depositRefundable).toBe(false)
+      expect(view.showDepositNonRefundableNote).toBe(true)
+    }
+  })
+
+  it('keeps deposit refundable by default for full or missing flags', () => {
+    expect(
+      resolveProductPresaleView(
+        { nospec: 1, presale: { ...samplePresale, deposit_refundable: undefined } },
+        'default',
+        1_000
+      ).showDepositNonRefundableNote
+    ).toBe(false)
+    expect(
+      resolveProductPresaleView(
+        {
+          nospec: 1,
+          presale: { ...samplePresale, presale_type: 'full', deposit_refundable: false },
+        },
+        'default',
+        1_000
+      ).showDepositNonRefundableNote
+    ).toBe(false)
   })
 
   it('returns inactive view for normal goods', () => {
@@ -118,6 +192,24 @@ describe('productPresale', () => {
     expect(
       mapPresaleMarketingTag({ presale: { ...samplePresale, presale_type: 'full' } })?.variant
     ).toBe('solid')
+  })
+
+  it('resolveListProductStock reads presale_stock_total for presale list items', () => {
+    expect(
+      resolveListProductStock({
+        store: 100,
+        presale: { is_presale: true, presale_stock_total: 3 },
+      })
+    ).toBe(3)
+    expect(resolveListProductStock({ store: 10 })).toBe(10)
+    expect(
+      resolveListProductStock({
+        store: 100,
+        is_presale: true,
+        presale_type: 'full',
+        presale: { is_presale: true },
+      })
+    ).toBe(0)
   })
 
   it('prepends presale tag before promotion tags', () => {

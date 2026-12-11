@@ -1195,18 +1195,16 @@ function cancelUsingPoints() {
 // 运费显示文本（useCheckout 已在运费为 0 时返回翻译文案）
 const freightDisplayText = computed(() => freightDisplay.value)
 
-// 定金行：仅单商品定金预售展示（对齐小程序 showItemDeposit）
+// 定金行：仅单商品定金预售展示；金额与「应付定金」一致，只取 presale_payable_fee
 const depositAmountDisplay = computed(() => {
-  const presale = presaleCheckout.value
-  // 定金优先取 presale_deposit_fee；接口未下发时回退本次应付现金（定金节点）
-  const cents = presale.depositPayableCents ?? presale.cashPayableCents
-  return cents != null && cents > 0 ? formatMoneyYuan(cents / 100) : ''
+  const cents = presaleCheckout.value.cashPayableCents
+  return cents != null ? formatMoneyYuan(cents / 100) : ''
 })
 const showItemDeposit = computed(
   () =>
     isPresaleDepositCheckoutActive.value &&
     selectedItems.value.length === 1 &&
-    Boolean(depositAmountDisplay.value)
+    presaleCheckout.value.cashPayableCents != null
 )
 
 /** 价格明细：预售按 Figma 展示商品数量/商品总计/促销/优惠券/积分抵扣/运费/合计 */
@@ -1378,6 +1376,12 @@ async function handleSubmit() {
   const result = await createOrder(payType)
 
   if (result.success && result.orderId) {
+    const payFeeFen = result.payFeeFen ?? 0
+    if (payFeeFen <= 0) {
+      router.replace(localePath(`/account/orders/${result.orderId}`))
+      return
+    }
+
     if (shouldRedirectToDoumen && (await redirectToDoumenPayment(result.orderId, payType))) {
       return
     }

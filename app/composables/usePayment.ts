@@ -347,11 +347,24 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     () => !!paymentCode.value && ['pending', 'idle'].includes(payResult.value)
   )
 
-  /** 订单应付展示（元）；定金预售取本次应付（pay_fee），其余用 total_fee（单位：分） */
+  /** 订单应付展示（元）；收银台用 order_new；成功页优先支付宝回跳实付金额 */
   const orderAmountDisplay = computed(() => {
-    // 储值充值：优先用路由 totalFee（与下单页选定/复用后的应付金额一致）
+    void payResult.value
+
     const queryFee = readRechargeQueryFee()
     if (queryFee != null) return (queryFee / 100).toFixed(2)
+
+    if (
+      payResult.value === 'success' &&
+      route.query.payment_return === '1' &&
+      isAlipayPayType(
+        Array.isArray(route.query.pay_type) ? route.query.pay_type[0] : route.query.pay_type
+      )
+    ) {
+      const raw = route.query.total_amount
+      const yuan = Number(Array.isArray(raw) ? raw[0] : raw)
+      if (Number.isFinite(yuan) && yuan >= 0) return yuan.toFixed(2)
+    }
 
     if (!orderInfo.value) return ''
     const feeFen = resolveOrderPaymentFeeFen(orderInfo.value)
@@ -594,20 +607,23 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       const res = await paymentApiClient.getOrderInfo(id, { pay_type: payType })
       const data = res?.data ?? res
       const status = normalizePaymentStatus(data?.payStatus ?? data?.orderInfo?.order_status ?? '')
-      if (isPaymentSuccessStatus(status)) {
+      const depositAdvancePaid =
+        data?.is_presale === true &&
+        data?.presale_type === 'deposit' &&
+        data?.pay_status === 'ADVANCE_PAY'
+      if (isPaymentSuccessStatus(status) || depositAdvancePaid) {
         payResult.value = 'success'
         isExternalWaiting.value = false
         stopPolling()
-    // 支付成功后清掉本地未支付充值缓存，避免下次误复用金额
-    if (import.meta.client && String(id).toUpperCase().startsWith('CZ')) {
-      try {
-        sessionStorage.removeItem('deposit_recharge_pending')
-      } catch {
-        // ignore
-      }
-    }
-    void loadDepositBalance()
-    return true
+        if (import.meta.client && String(id).toUpperCase().startsWith('CZ')) {
+          try {
+            sessionStorage.removeItem('deposit_recharge_pending')
+          } catch {
+            // ignore
+          }
+        }
+        void loadDepositBalance()
+        return true
       }
     } catch {
       // 单次轮询失败不改变状态，继续轮询
@@ -797,13 +813,31 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
     await loadOrderInfo()
     if (seq !== bootstrapSeq) return
     await loadPaymentMethods()
-    if (route.query.payment_return === '1' && isAlipayPayType(selectedPayType.value)) {
-      const hasPaid = await checkPaymentResult()
-      if (!hasPaid) {
-        payResult.value = 'pending'
-        countdownEndAt.value = Date.now() + COUNTDOWN_DEFAULT_MS
-        startPolling()
-      }
+    if (seq !== bootstrapSeq) return
+
+    const payTypeQ = route.query.pay_type
+    const payTypeFromQuery = Array.isArray(payTypeQ) ? payTypeQ[0] : payTypeQ
+    const isAlipayReturn =
+      route.query.payment_return === '1' &&
+      isAlipayPayType(String(payTypeFromQuery ?? selectedPayType.value))
+
+    if (!isAlipayReturn) return
+
+    // 支付宝同步回跳带 total_amount 时直接成功展示，不依赖 order_new（keepalive 回跳也可能未触发轮询）
+    const totalRaw = route.query.total_amount
+    const paidYuan = Number(Array.isArray(totalRaw) ? totalRaw[0] : totalRaw)
+    if (Number.isFinite(paidYuan) && paidYuan >= 0) {
+      payResult.value = 'success'
+      stopPolling()
+      void loadDepositBalance()
+      return
+    }
+
+    const hasPaid = await checkPaymentResult()
+    if (!hasPaid) {
+      payResult.value = 'pending'
+      countdownEndAt.value = Date.now() + COUNTDOWN_DEFAULT_MS
+      startPolling()
     }
   }
 
@@ -823,6 +857,8 @@ export function usePayment(orderIdRef: Ref<string | undefined>) {
       route.query.from ?? '',
       route.query._t ?? '',
       route.query.node_type ?? '',
+      route.query.payment_return ?? '',
+      route.query.pay_type ?? '',
     ].join('|')
   })
 

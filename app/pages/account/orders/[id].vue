@@ -446,6 +446,7 @@
     <BCCancelOrderReasonModal
       :visible="reasonModalVisible"
       :loading="cancelSubmitting"
+      :tip="cancelTip"
       @close="closeReasonModal"
       @submit="submitCancel"
     />
@@ -520,6 +521,7 @@ const {
   logisticsTraces,
   reasonModalVisible,
   cancelSubmitting,
+  cancelTip,
   displayInvoiceInfo,
   fetchOrderDetail,
   cancelOrder,
@@ -536,7 +538,7 @@ const totalQuantity = computed(
   () => order.value?.items.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0) ?? 0
 )
 
-// 定金预售：定金 / 尾款金额直接取 presaleDetail.nodes[].amount
+// 定金预售：定金 / 尾款应付取 presaleDetail.nodes[].cash_payable（解析为 amountCents）
 const presaleDepositAmount = computed(() => {
   const node = findPresaleNode(order.value?.presale, 'deposit')
   return node ? (node.amountCents / 100).toFixed(2) : ''
@@ -549,7 +551,8 @@ const presaleTailAmount = computed(() => {
 
 function formatPresaleNodeYuan(type: 'deposit' | 'tail') {
   const node = findPresaleNode(order.value?.presale, type)
-  return node?.amountCents ? formatMoneyYuan(node.amountCents / 100) : ''
+  if (!node) return ''
+  return formatMoneyYuan(node.amountCents / 100)
 }
 
 /** 定金已付：presaleDetail.nodes 里定金节点已支付 */

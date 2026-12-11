@@ -20,6 +20,7 @@ export function useOrders() {
   const {
     reasonModalVisible,
     cancelSubmitting,
+    cancelTip,
     requestCancel,
     submitCancel,
     closeReasonModal,
@@ -373,6 +374,7 @@ export function useOrders() {
     logisticsTraces,
     reasonModalVisible,
     cancelSubmitting,
+    cancelTip,
 
     // 方法
     loadOrders,
