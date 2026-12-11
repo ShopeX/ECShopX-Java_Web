@@ -77,6 +77,14 @@
           </component>
         </DecorationBlockHost>
       </div>
+
+      <div class="mt-8 flex justify-center">
+        <img
+          src="/images/brand/copyright.png"
+          alt="Powered by ShopeX"
+          class="h-4 w-auto object-contain"
+        />
+      </div>
     </div>
   </footer>
 </template>
@@ -107,7 +115,7 @@ const props = defineProps<{
   isPreview?: boolean
   highlightedBlock?: DecorationHighlightedBlock | null
 }>()
-const { rootRef, isRevealed } = useDecorationReveal()
+const { rootRef, isRevealed } = useDecorationReveal({ alwaysVisible: true })
 const { t } = useI18n()
 const generatedKeyPattern = /^[a-f0-9]{8}\.[a-f0-9]{6}$/
 

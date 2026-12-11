@@ -117,3 +117,9 @@ for (const sectionName of [
     assert.ok(existsSync(path.resolve(cwd, relativePath)), `${relativePath} should exist`)
   })
 }
+
+test('DecorationFooterSection always shows the Powered by ShopeX brand', () => {
+  const source = read('app/decoration-engine/components/sections/DecorationFooterSection.vue')
+  assert.match(source, /src="\/images\/brand\/copyright\.png"/)
+  assert.match(source, /alt="Powered by ShopeX"/)
+})

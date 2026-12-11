@@ -104,7 +104,7 @@ test('member task api client exposes list and participations endpoints', () => {
   assert.doesNotMatch(clientSource, /browseReport\s*\(/)
   assert.match(authSource, /\/account\/member-tasks/)
   assert.match(authSource, /\/account\/sign-in/)
-  assert.match(authSource, /\/account\/balance/)
+  assert.doesNotMatch(authSource, /\/account\/balance/)
   assert.match(authSource, /\/account\/activity-booking/)
   assert.match(authSource, /\/registration/)
   assert.match(composableSource, /getParticipations/)

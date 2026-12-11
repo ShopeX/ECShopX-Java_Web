@@ -93,20 +93,6 @@
                       </button>
                     </li>
                   </ul>
-                  <p
-                    v-if="isDepositSelected && depositBalanceFormatted"
-                    class="pt-3 text-[13px] leading-5 text-[#6a7282]"
-                    data-testid="payment-deposit-balance"
-                  >
-                    {{ $t('eab46cc2.depositBalance', { amount: depositBalanceFormatted }) }}
-                  </p>
-                  <p
-                    v-if="isDepositInsufficient"
-                    class="pt-3 text-[13px] leading-5 text-[#dc2626]"
-                    data-testid="payment-deposit-insufficient"
-                  >
-                    {{ $t('eab46cc2.depositInsufficient') }}
-                  </p>
                 </div>
               </div>
             </section>
@@ -143,7 +129,10 @@
                       <p class="text-[14px] leading-5 text-[#4a5565] break-all">
                         {{ $t('eab46cc2.52093d') }}{{ bank.accountNumber }}
                       </p>
-                      <p v-if="bank.unionNumber" class="text-[14px] leading-5 text-[#4a5565] break-all">
+                      <p
+                        v-if="bank.unionNumber"
+                        class="text-[14px] leading-5 text-[#4a5565] break-all"
+                      >
                         银联号：{{ bank.unionNumber }}
                       </p>
                     </div>
@@ -383,40 +372,24 @@
       >
         <div class="flex flex-col items-center gap-4 max-w-[400px] w-full text-center">
           <p class="text-[24px] font-medium leading-[36px] text-[#191a1d]">
-            {{
-              isRechargePayment ? '到账处理中' : $t('eab46cc2.8f5d9e')
-            }}
+            {{ $t('eab46cc2.8f5d9e') }}
           </p>
           <span class="text-[16px] font-medium leading-5 text-[#191a1d]">
             {{ selectedMethodName }}
           </span>
           <p class="text-[14px] leading-5 text-[#4a5565]">
-            {{
-              isRechargePayment
-                ? '支付完成后储值将自动到账，也可前往充值记录查看进度'
-                : $t('eab46cc2.e04fae')
-            }}
+            {{ $t('eab46cc2.e04fae') }}
           </p>
           <p class="text-[14px] leading-5 text-[#4a5565]">
             {{ $t('eab46cc2.b7071d') }} {{ remainingTimeText }}
           </p>
-          <div class="flex flex-wrap items-center justify-center gap-4">
-            <button
-              type="button"
-              class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
-              @click="reopenExternalPay"
-            >
-              {{ $t('eab46cc2.970b75') }}
-            </button>
-            <NuxtLink
-              v-if="isRechargePayment"
-              :to="resultSecondaryPath"
-              class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
-              data-testid="payment-crediting-records"
-            >
-              查看充值记录
-            </NuxtLink>
-          </div>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
+            @click="reopenExternalPay"
+          >
+            {{ $t('eab46cc2.970b75') }}
+          </button>
         </div>
       </section>
 
@@ -427,16 +400,10 @@
       >
         <div class="w-full max-w-[1440px] flex flex-col gap-4 p-0 lg:p-8 bg-white items-start">
           <p class="text-[24px] font-medium leading-[36px] lg:leading-[48px] text-[#191a1d]">
-            {{
-              isRechargePayment ? '支付结果确认中' : $t('eab46cc2.unconfirmedTitle')
-            }}
+            {{ $t('eab46cc2.unconfirmedTitle') }}
           </p>
           <p class="text-[14px] leading-5 text-[#4a5565]">
-            {{
-              isRechargePayment
-                ? '如已完成支付，可稍后在充值记录查看到账进度'
-                : $t('eab46cc2.unconfirmedDesc')
-            }}
+            {{ $t('eab46cc2.unconfirmedDesc') }}
           </p>
           <div class="flex flex-wrap gap-4">
             <button
@@ -448,7 +415,6 @@
               {{ loading ? $t('eab46cc2.2fb90b') : $t('eab46cc2.recheck') }}
             </button>
             <button
-              v-if="!isRechargePayment"
               type="button"
               class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
               @click="reopenExternalPay"
@@ -456,11 +422,11 @@
               {{ $t('eab46cc2.970b75') }}
             </button>
             <NuxtLink
-              :to="resultSecondaryPath"
+              :to="localePath('/account/orders')"
               class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
               data-testid="payment-unconfirmed-secondary"
             >
-              {{ resultSecondaryLabel }}
+              {{ $t('eab46cc2.27a3ff') }}
             </NuxtLink>
           </div>
         </div>
@@ -472,40 +438,18 @@
         data-testid="payment-success"
       >
         <div class="w-full max-w-[1440px] flex flex-col gap-8 p-0 lg:p-8 bg-white items-start">
-          <div class="flex flex-col gap-2">
-            <p class="text-[24px] font-medium leading-[48px] text-[#191a1d]">
-              {{
-                isRechargePayment
-                  ? `充值成功 ${orderAmountFormatted}`
-                  : `${$t('eab46cc2.eb5dc9')} ${orderAmountFormatted}`
-              }}
-            </p>
-            <p
-              v-if="isRechargePayment"
-              class="text-[14px] leading-5 text-[#4a5565]"
-              data-testid="payment-recharge-success-desc"
-            >
-              储值已到账，可前往余额页查看最新余额
-            </p>
-          </div>
-          <div class="flex flex-wrap gap-4">
+          <p class="text-[24px] font-medium leading-[48px] text-[#191a1d]">
+            {{ $t('eab46cc2.eb5dc9') }} {{ orderAmountFormatted }}
+          </p>
+          <div class="flex gap-4">
             <NuxtLink
-              :to="resultPrimaryPath"
+              :to="localePath('/account/orders')"
               class="inline-flex items-center justify-center bg-[#0f0f10] text-white px-8 py-4 text-[14px] font-medium leading-5"
               data-testid="payment-success-primary"
             >
-              {{ resultPrimaryLabel }}
+              {{ $t('eab46cc2.27a3ff') }}
             </NuxtLink>
             <NuxtLink
-              v-if="isRechargePayment"
-              :to="resultSecondaryPath"
-              class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
-              data-testid="payment-success-secondary"
-            >
-              查看充值记录
-            </NuxtLink>
-            <NuxtLink
-              v-else
               :to="localePath('/')"
               class="inline-flex items-center justify-center bg-white border border-[#0f0f10] text-[#191a1d] px-8 py-4 text-[14px] font-medium leading-5"
             >
@@ -581,27 +525,6 @@ const localePath = useLocalePath()
 const toast = useToastMessage()
 const { t } = useI18n()
 const orderIdRef = computed(() => (route.query.orderId as string) ?? '')
-/** 会员储值充值支付回跳（F-035） */
-const isRechargePayment = computed(() => {
-  const from = String(route.query.from ?? '')
-    .trim()
-    .toLowerCase()
-  return from === 'recharge'
-})
-const resultPrimaryPath = computed(() =>
-  localePath(isRechargePayment.value ? '/account/balance' : '/account/orders')
-)
-const resultPrimaryLabel = computed(() =>
-  isRechargePayment.value ? '查看余额' : t('eab46cc2.27a3ff')
-)
-const resultSecondaryPath = computed(() =>
-  localePath(
-    isRechargePayment.value ? '/account/deposit/recharge-records' : '/account/orders'
-  )
-)
-const resultSecondaryLabel = computed(() =>
-  isRechargePayment.value ? '查看充值记录' : t('eab46cc2.27a3ff')
-)
 const hasCheck = computed(() => {
   const value = route.query.has_check
   return value === 'true' || value === '1'
@@ -625,9 +548,6 @@ const {
   orderAmountFormatted,
   remainingTimeText,
   selectedMethodName,
-  isDepositSelected,
-  isDepositInsufficient,
-  depositBalanceFormatted,
   loadPaymentMethods,
   loadOrderInfo,
   payNow,
@@ -677,10 +597,6 @@ function isBankTransferMethod(method: { code?: string; id?: string; name?: strin
     const normalizedKeyword = normalizeMethodValue(keyword)
     return code.includes(normalizedKeyword) || name.includes(normalizedKeyword)
   })
-}
-
-function isDepositMethod(method: { code?: string; id?: string }) {
-  return normalizeMethodValue(method.code ?? method.id) === 'deposit'
 }
 
 const selectedPaymentMethod = computed(() =>
@@ -937,7 +853,6 @@ async function submitOfflineTransfer() {
               path: '/payment',
               query: {
                 orderId,
-                ...(isRechargePayment.value ? { from: 'recharge' } : {}),
               },
             } as any)}`
           : '',

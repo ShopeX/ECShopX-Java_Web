@@ -12,7 +12,6 @@ type LocalePath = (path: string) => string
 
 const SIGN_IN_PAGE_IDS = new Set(['membersSign', 'memberSign'])
 const ACTIVITY_LIST_PAGE_IDS = new Set(['registActivity'])
-const BALANCE_PAGE_IDS = new Set(['recharge'])
 
 const NAVIGABLE_PATH_PREFIXES = [
   '/products/',
@@ -22,7 +21,6 @@ const NAVIGABLE_PATH_PREFIXES = [
   '/shop/',
   '/account/sign-in',
   '/account/activity-booking',
-  '/account/balance',
   '/account/favorites',
   '/account/registrations',
 ]
@@ -92,15 +90,12 @@ function resolveLinkHref(link: Record<string, unknown>, localePath: LocalePath):
     case 'link':
       if (SIGN_IN_PAGE_IDS.has(id)) return localize(localePath, '/account/sign-in')
       if (ACTIVITY_LIST_PAGE_IDS.has(id)) return localize(localePath, '/account/activity-booking')
-      if (BALANCE_PAGE_IDS.has(id)) return localize(localePath, '/account/balance')
       return null
     case 'membersSign':
     case 'memberSign':
       return localize(localePath, '/account/sign-in')
     case 'registActivity':
       return localize(localePath, '/account/activity-booking')
-    case 'recharge':
-      return localize(localePath, '/account/balance')
     default:
       return null
   }

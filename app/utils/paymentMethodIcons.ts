@@ -24,12 +24,6 @@ export const PAYMENT_METHOD_ICON_MAP: Record<string, PaymentMethodIconConfig> = 
     wrapperClass: 'relative size-[24px]',
     imageClass: 'absolute left-1/2 top-1/2 h-[12px] w-[24px] -translate-x-1/2 -translate-y-1/2',
   },
-  deposit: {
-    src: '/images/payment/balance-pay.svg',
-    altKey: 'f410ffb1.depositIcon',
-    wrapperClass: 'size-[24px]',
-    imageClass: 'size-full',
-  },
 }
 
 export function resolvePaymentMethodIcon(code?: string | null): PaymentMethodIconConfig | null {

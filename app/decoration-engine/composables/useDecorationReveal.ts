@@ -5,13 +5,23 @@ import { useIntersectionObserver } from '@vueuse/core'
  * Bind rootRef on the section element and toggle `is-inview` with `isRevealed`.
  * SSR / above-the-fold stay visible; below-fold wait for intersection.
  */
-export function useDecorationReveal(options?: { threshold?: number; rootMargin?: string }) {
+export function useDecorationReveal(options?: {
+  threshold?: number
+  rootMargin?: string
+  /** 页脚等贴底区块：不做「先隐藏再等滚动」，避免 Observer 不触发导致长期 opacity:0 */
+  alwaysVisible?: boolean
+}) {
   // SSR: visible by default to avoid blank first paint
   const rootRef = ref<HTMLElement | null>(null)
   const isRevealed = ref(true)
 
   onMounted(() => {
     if (!import.meta.client) return
+
+    if (options?.alwaysVisible) {
+      isRevealed.value = true
+      return
+    }
 
     const prefersReduced =
       typeof window !== 'undefined' &&

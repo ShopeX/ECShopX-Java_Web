@@ -43,13 +43,13 @@ describe('resolveMemberTaskGoAction', () => {
     ).toEqual({ type: 'navigate', href: '/zh-CN/account/activity-booking' })
   })
 
-  it('navigates recharge to the balance page and copies mini-program paths', () => {
+  it('copies unavailable recharge pages and mini-program paths', () => {
     expect(
       resolveMemberTaskGoAction('{"linkPage":"link","id":"recharge"}', localePath)
-    ).toEqual({ type: 'navigate', href: '/zh-CN/account/balance' })
+    ).toEqual({ type: 'copy', text: '{"linkPage":"link","id":"recharge"}' })
     expect(resolveMemberTaskGoAction({ linkPage: 'recharge' }, localePath)).toEqual({
-      type: 'navigate',
-      href: '/zh-CN/account/balance',
+      type: 'copy',
+      text: '{"linkPage":"recharge"}',
     })
     expect(resolveMemberTaskGoAction('/pages/item/espier-detail?id=1', localePath)).toEqual({
       type: 'copy',
