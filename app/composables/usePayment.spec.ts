@@ -13,6 +13,49 @@ vi.mock('~/infrastructure/http/clients', () => ({
 
 const payUrl = 'https://pay.example.com/doumen'
 
+describe('payment success amount display', () => {
+  beforeEach(() => {
+    vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }))
+    vi.stubGlobal('useState', <T,>(_key: string, init: () => T) => ref(init()))
+    vi.stubGlobal('window', { innerWidth: 1280 })
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0' })
+    vi.mocked(paymentApiClient.getOrderInfo).mockResolvedValue({
+      data: {
+        order_id: 'o-1',
+        is_presale: true,
+        presale_type: 'deposit',
+        pay_fee: 0,
+        payStatus: 'success',
+      },
+    })
+    vi.mocked(paymentApiClient.getPaymentMethodList).mockResolvedValue([
+      { pay_type_code: 'alipay', pay_type_name: '支付宝' },
+    ] as any)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
+
+  it('shows alipay return total_amount when order_new pay_fee is zero', async () => {
+    vi.stubGlobal('useRoute', () => ({
+      path: '/payment',
+      query: {
+        orderId: 'o-1',
+        payment_return: '1',
+        pay_type: 'alipay',
+        total_amount: '0.01',
+      },
+    }))
+    const payment = usePayment(ref('o-1'))
+    await payment.bootstrapPayment()
+
+    expect(payment.payResult.value).toBe('success')
+    expect(payment.orderAmountDisplay.value).toBe('0.01')
+  })
+})
+
 describe('doumen_intl external redirect waiting state', () => {
   let warnSpy: ReturnType<typeof vi.spyOn>
 
