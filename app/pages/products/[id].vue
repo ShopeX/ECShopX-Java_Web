@@ -389,10 +389,7 @@ import { resolveDistributorId } from '~/utils/resolveDistributorId'
 import { findMatchedSpecItem, resolveProductStock } from '~/utils/productSku'
 import type { ProductSkuData } from '~/utils/productSku'
 import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendationItemIds'
-import {
-  buildProductGallerySlides,
-  gallerySlideThumbnail,
-} from '~/utils/productDetailMedia'
+import { buildProductGallerySlides, gallerySlideThumbnail } from '~/utils/productDetailMedia'
 
 const route = useRoute()
 const router = useRouter()
@@ -403,6 +400,7 @@ const shopId = computed(() => route.query.shopid as string | undefined)
 const localePath = useLocalePath()
 const id = String((route.params as { id: string }).id || '')
 const toast = useToastMessage()
+const { add: addRecentlyViewed } = useRecentlyViewed()
 
 // 使用 useProduct composable（符合架构规范：UI → Composable → API Client）
 const { loadProductWithSSR } = useProduct()
@@ -1075,6 +1073,16 @@ const { addingProductId: recommendationAddingId, handleRecommendationAdd } =
 
 onMounted(async () => {
   await Promise.all([syncFavoriteStatus(), loadReviews('1', '2')])
+
+  if (rawProductData.value) {
+    const data = rawProductData.value as any
+    addRecentlyViewed({
+      id,
+      name: String(data.itemName ?? data.name ?? ''),
+      price: Number(data.price ?? 0) / 100,
+      image: String(data.pics?.[0] ?? data.image ?? data.pic ?? ''),
+    })
+  }
 })
 
 // BBC 店铺信息（mock，后续对接 API）
