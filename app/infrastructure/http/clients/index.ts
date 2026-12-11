@@ -36,7 +36,14 @@ export { CollectDistributionApiClient, collectDistributionApiClient } from './Co
 export { RateApiClient, rateApiClient } from './RateApiClient'
 export { AftersalesApiClient, aftersalesApiClient } from './AftersalesApiClient'
 export { InvoiceApiClient, invoiceApiClient } from './InvoiceApiClient'
-export { StoreApiClient, storeApiClient } from './StoreApiClient'
+export {
+  StoreApiClient,
+  storeApiClient,
+  type INearbyStoreListParams,
+  type INearbyStoreItem,
+  type INearbyStoreListResponse,
+  type IStoreCategory,
+} from './StoreApiClient'
 export { CommonApiClient, commonApiClient } from './CommonApiClient'
 export { DistributorApiClient, distributorApiClient } from './DistributorApiClient'
 export { UploadApiClient, uploadApiClient } from './UploadApiClient'

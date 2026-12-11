@@ -23,6 +23,7 @@ export interface ICouponModel {
   usageTimeText: string
   usageTimeKind?: CouponUsageTimeKind
   ruleText: string
+  ruleDescription?: string
   typeLabelI18n?: II18nText
   titleI18n?: II18nText
   displayValueI18n?: II18nText
@@ -306,6 +307,7 @@ export class CouponDisplayTransformer {
       usageTimeKind: usageTime.kind,
       usageTimeI18n: usageTime.i18n,
       ruleText: ruleText.text,
+      ruleDescription: typeof item.description === 'string' ? item.description : '',
       ruleTextI18n: ruleText.i18n,
       usable: resolveUsable(item),
     }

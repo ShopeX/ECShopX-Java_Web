@@ -160,6 +160,13 @@ const defaultMenuItems = computed<FilterMenuItem[]>(() => {
     })
   }
 
+  items.push({
+    key: 'nearbyStores',
+    label: t('8b2de97c.81b37c'),
+    path: localePath('/account/nearby-stores'),
+    nodeId: '2910:6321-nearby-stores',
+  })
+
   items.push(
     {
       key: 'address',

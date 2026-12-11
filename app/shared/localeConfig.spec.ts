@@ -5,7 +5,7 @@ import {
   normalizeLocaleCode,
 } from './localeConfig'
 
-describe('localeConfig zhtw/ja/ru support', () => {
+describe('localeConfig zhtw/ja/ru/ko support', () => {
   it('maps zhtw locale to zh-TW api country code', () => {
     expect(getApiCountryCodeByLocale('zhtw')).toBe('zh-TW')
     expect(getApiCountryCodeByLocale('ZHTW')).toBe('zh-TW')
@@ -16,14 +16,30 @@ describe('localeConfig zhtw/ja/ru support', () => {
     expect(getApiCountryCodeByLocale('ru')).toBe('ru-RU')
   })
 
-  it('includes zhtw/ja/ru in non-default locale codes', () => {
+  it('maps ko aliases to ko-KR api country code', () => {
+    expect(getApiCountryCodeByLocale('ko')).toBe('ko-KR')
+    expect(getApiCountryCodeByLocale('ko-KR')).toBe('ko-KR')
+    expect(getApiCountryCodeByLocale('ko_KR')).toBe('ko-KR')
+    expect(getApiCountryCodeByLocale('kr')).toBe('ko-KR')
+    expect(getApiCountryCodeByLocale('KR')).toBe('ko-KR')
+  })
+
+  it('includes zhtw/ja/ru/ko in non-default locale codes', () => {
     expect(NON_DEFAULT_LOCALE_CODES).toContain('zhtw')
     expect(NON_DEFAULT_LOCALE_CODES).toContain('ja')
     expect(NON_DEFAULT_LOCALE_CODES).toContain('ru')
+    expect(NON_DEFAULT_LOCALE_CODES).toContain('ko')
   })
 
   it('normalizes exact zhtw codes without stripping as a region tag', () => {
     expect(normalizeLocaleCode('zhtw')).toBe('zhtw')
+  })
+
+  it('normalizes ko-KR / ko_KR / kr aliases to ko', () => {
+    expect(normalizeLocaleCode('ko')).toBe('ko')
+    expect(normalizeLocaleCode('ko-KR')).toBe('ko')
+    expect(normalizeLocaleCode('ko_KR')).toBe('ko')
+    expect(normalizeLocaleCode('kr')).toBe('ko')
   })
 
   it('keeps existing locale mappings', () => {

@@ -1,11 +1,10 @@
 <template>
   <div class="w-full border-t border-white bg-white" :class="variant === 'mobile' ? 'px-0' : 'lg:pt-12'">
-    <!-- Sticky Tab Bar：独立于内容区，避免被父级 overflow 裁剪 -->
+    <!-- Tab Bar：与评价和详情内容保持在同一滚动流中 -->
     <div
       ref="tabBarRef"
-      class="sticky z-30 flex w-full gap-8 border-b border-[#e5e5e5] bg-white pt-4"
+      class="flex w-full gap-8 border-b border-[#e5e5e5] bg-white pt-4"
       :class="variant === 'mobile' ? 'px-0' : ''"
-      :style="{ top: stickyTop }"
     >
         <button
           v-for="tab in tabs"
@@ -173,8 +172,6 @@ const showMoreReviewsButton = computed(() => {
   // 预览条数已满时也展示入口（兼容 total_count 未准确返回的场景）
   return props.reviews.length >= props.previewCount && props.reviews.length > 0
 })
-
-const stickyTop = 'calc(var(--layout-header-height, 68px))'
 
 const defaultTab = computed<ProductDetailTabId>(() => {
   return props.reviews.length > 0 ? 'reviews' : 'details'

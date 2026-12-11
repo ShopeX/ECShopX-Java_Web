@@ -16,6 +16,11 @@ export interface IItem {
   // 图片信息
   pics: string[]
 
+  /** 商详主图视频（有值时作为轮播最后一页） */
+  videos?: string | null
+  video_pic_url?: string | null
+  video_type?: string | null
+
   // 价格信息（后端返回的是分，需要转换）
   price: number
   activity_price: number
@@ -66,6 +71,21 @@ export interface IItem {
 
   /** 预售信息；无此字段或缺省表示非预售商品 */
   presale?: IItemPresaleApi | null
+
+  /**
+   * 商品维度 SEO（JSON 字符串或对象）
+   * 形如 `{ title, mate_description, mate_keywords }`
+   */
+  tdk_content?: string | IItemTdkContent | null
+}
+
+/** 商详 `tdk_content` 结构（接口字段名为 mate_*） */
+export interface IItemTdkContent {
+  title?: string
+  mate_description?: string
+  mate_keywords?: string
+  meta_description?: string
+  meta_keywords?: string
 }
 
 // 商品列表项类型别名（与 IItem 相同）

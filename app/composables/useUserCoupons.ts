@@ -20,8 +20,30 @@ export function useUserCoupons() {
     loading.value = true
     error.value = null
     try {
-      const response = await couponApiClient.getUserCardList()
-      coupons.value = UserCardTransformer.toUserCardList(response?.data || response)
+      const allCoupons: IUserCardModel[] = []
+      const pageSize = 50
+      let page = 1
+      while (true) {
+        // The wallet includes every shop and status; checkout uses its own filtered query.
+        const response = await couponApiClient.getUserCardList({
+          scope_type: 'all',
+          status: 'all',
+          page,
+          pageSize,
+        })
+        const data = response?.data || response
+        const list = UserCardTransformer.toUserCardList(data)
+        allCoupons.push(...list)
+        const total = Number(data?.total_count)
+        if (
+          list.length === 0 ||
+          (Number.isFinite(total) ? allCoupons.length >= total : list.length < pageSize)
+        ) {
+          break
+        }
+        page += 1
+      }
+      coupons.value = allCoupons
     } catch (err) {
       error.value = err
       console.error('获取优惠券列表失败:', err)

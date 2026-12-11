@@ -14,7 +14,10 @@
     />
 
     <!-- 加载状态 -->
-    <div v-if="detailLoading" class="flex items-center justify-center min-h-screen">
+    <div
+      v-if="detailLoading && !rawProductData"
+      class="flex items-center justify-center min-h-screen"
+    >
       <div class="text-center">
         <div
           class="w-16 h-16 border-4 border-gray-200 border-t-gray-900 rounded-full animate-spin mx-auto mb-4"
@@ -58,15 +61,27 @@
             <!-- Thumbnail List (最多显示5个) -->
             <div class="flex flex-col gap-4 overflow-hidden">
               <button
-                v-for="(image, index) in visibleThumbnails"
+                v-for="(slide, index) in visibleThumbnails"
                 :key="thumbnailStartIndex + index"
-                class="w-[100px] h-[100px] flex items-center justify-center overflow-hidden transition-opacity"
+                class="relative w-[100px] h-[100px] flex items-center justify-center overflow-hidden transition-opacity"
                 :class="
                   currentImageIndex === thumbnailStartIndex + index ? 'opacity-100' : 'opacity-50'
                 "
                 @click="selectImage(thumbnailStartIndex + index)"
               >
-                <img :src="image" alt="Thumbnail" class="w-full h-full object-cover" />
+                <img
+                  v-if="slide.type === 'image'"
+                  :src="gallerySlideThumbnail(slide)"
+                  alt="Thumbnail"
+                  class="h-full w-full object-cover"
+                />
+                <div v-else class="h-full w-full bg-gray-200" aria-hidden="true" />
+                <span
+                  v-if="slide.type === 'video'"
+                  class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25"
+                >
+                  <UIcon name="i-heroicons-play-circle" class="h-8 w-8 text-white" />
+                </span>
               </button>
             </div>
 
@@ -92,14 +107,25 @@
             >
               <TransitionGroup :name="imageTransitionName">
                 <div
-                  v-if="product.images[currentImageIndex]"
+                  v-if="currentSlide"
                   :key="currentImageIndex"
                   class="w-full h-full absolute inset-0"
                 >
+                  <video
+                    v-if="currentSlide.type === 'video'"
+                    ref="galleryVideoRef"
+                    class="h-full w-full object-cover bg-black"
+                    :src="currentSlide.src"
+                    controls
+                    playsinline
+                    preload="metadata"
+                    data-testid="product-gallery-video"
+                  />
                   <img
-                    :src="product.images[currentImageIndex]"
+                    v-else
+                    :src="currentSlide.src"
                     :alt="`Product Image ${currentImageIndex + 1}`"
-                    class="w-full h-full object-cover"
+                    class="h-full w-full object-cover"
                   />
                 </div>
               </TransitionGroup>
@@ -109,7 +135,7 @@
                 class="lg:hidden absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-1.5 z-10"
               >
                 <div
-                  v-for="(image, index) in product.images"
+                  v-for="(_, index) in mediaSlides"
                   :key="index"
                   class="w-2 h-2 rounded-full transition-colors"
                   :class="currentImageIndex === index ? 'bg-[#191a1d]' : 'bg-[#99a1af]'"
@@ -363,6 +389,10 @@ import { resolveDistributorId } from '~/utils/resolveDistributorId'
 import { findMatchedSpecItem, resolveProductStock } from '~/utils/productSku'
 import type { ProductSkuData } from '~/utils/productSku'
 import { resolveRecommendationMainItemId } from '~/utils/normalizeRecommendationItemIds'
+import {
+  buildProductGallerySlides,
+  gallerySlideThumbnail,
+} from '~/utils/productDetailMedia'
 
 const route = useRoute()
 const router = useRouter()
@@ -398,6 +428,13 @@ const {
 } = await loadProductWithSSR({
   id,
   ...(detailDistributorId ? { distributor_id: detailDistributorId } : {}),
+})
+
+useProductDetailSeo({
+  itemId: id,
+  rawProduct: rawProductData,
+  descriptionFallback: computed(() => t('464b6330.415547')),
+  shopIdQuery: shopId,
 })
 
 // 错误处理
@@ -436,6 +473,7 @@ const {
 const quantity = ref(1)
 const currentImageIndex = ref(0) // 当前显示的大图索引
 const thumbnailStartIndex = ref(0) // 缩略图开始显示的索引
+const galleryVideoRef = ref<HTMLVideoElement | null>(null)
 const imageTransitionName = ref<'slide-left' | 'slide-right'>('slide-right') // 图片切换动画方向
 const isAddingToCart = ref(false) // 加入购物车 loading 状态
 const isFavorite = ref(false)
@@ -458,10 +496,20 @@ const favoriteIconName = computed(() => {
   return isFavorite.value ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'
 })
 
+const mediaSlides = computed(() => {
+  if (!rawProductData.value) return []
+  const data = rawProductData.value
+  return buildProductGallerySlides(data.pics, data.videos)
+})
+
+const currentSlide = computed(() => mediaSlides.value[currentImageIndex.value] ?? null)
+
 // 计算可见的缩略图（最多5个）
 const visibleThumbnails = computed(() => {
-  const images = product.value.images
-  return images.slice(thumbnailStartIndex.value, thumbnailStartIndex.value + MAX_VISIBLE_THUMBNAILS)
+  return mediaSlides.value.slice(
+    thumbnailStartIndex.value,
+    thumbnailStartIndex.value + MAX_VISIBLE_THUMBNAILS
+  )
 })
 
 // 是否可以向上滚动（是否还有上一张图片）
@@ -471,7 +519,7 @@ const canScrollUp = computed(() => {
 
 // 是否可以向下滚动（是否还有下一张图片）
 const canScrollDown = computed(() => {
-  return currentImageIndex.value < product.value.images.length - 1
+  return currentImageIndex.value < mediaSlides.value.length - 1
 })
 
 // 计算属性：适配页面展示的商品数据
@@ -588,8 +636,22 @@ const toggleFavorite = async () => {
 }
 
 // 滚动缩略图列表并切换图片
+watch(currentImageIndex, (index) => {
+  if (mediaSlides.value[index]?.type !== 'video') {
+    galleryVideoRef.value?.pause()
+  }
+})
+
+watch(
+  () => mediaSlides.value.length,
+  () => {
+    currentImageIndex.value = 0
+    thumbnailStartIndex.value = 0
+  }
+)
+
 const scrollThumbnails = (direction: 'up' | 'down') => {
-  const totalImages = product.value.images.length
+  const totalImages = mediaSlides.value.length
 
   if (direction === 'up' && currentImageIndex.value > 0) {
     // 向上：选中上一张图片，新图片从左边滑入

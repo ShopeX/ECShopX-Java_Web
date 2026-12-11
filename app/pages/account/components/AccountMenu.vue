@@ -103,6 +103,12 @@ const menuItems = computed(() => {
     { key: 'favorites', label: t('8b2de97c.975ff6'), path: localePath('/account/favorites') },
   ]
 
+  items.push({
+    key: 'nearbyStores',
+    label: t('8b2de97c.81b37c'),
+    path: localePath('/account/nearby-stores'),
+  })
+
   if (isBBC.value) {
     items.push({
       key: 'followStores',

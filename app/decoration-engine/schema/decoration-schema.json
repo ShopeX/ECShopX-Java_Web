@@ -16,7 +16,10 @@
       "sticky_header_type": {
         "type": "enum",
         "default": "none",
-        "values": ["none", "always"]
+        "values": [
+          "none",
+          "always"
+        ]
       },
       "background_color": {
         "type": "string",
@@ -37,7 +40,11 @@
       "menu_type_desktop": {
         "type": "enum",
         "default": "drawer",
-        "values": ["drawer", "dropdown", "mega"]
+        "values": [
+          "drawer",
+          "dropdown",
+          "mega"
+        ]
       },
       "show_line_separator": {
         "type": "boolean",
@@ -717,6 +724,127 @@
         "type": "boolean",
         "default": true
       }
+    },
+    "faq": {
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "subtitle": {
+        "type": "string",
+        "default": ""
+      },
+      "header_alignment": {
+        "type": "enum",
+        "default": "center",
+        "values": [
+          "left",
+          "center"
+        ]
+      },
+      "display_mode": {
+        "type": "enum",
+        "default": "expand",
+        "values": [
+          "link",
+          "expand"
+        ]
+      },
+      "default_open_first": {
+        "type": "boolean",
+        "default": false
+      },
+      "content_source": {
+        "type": "enum",
+        "default": "auto",
+        "values": [
+          "auto",
+          "config"
+        ]
+      },
+      "note": {
+        "type": "string",
+        "default": ""
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "light",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "m"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "m"
+      }
+    },
+    "video-tutorial": {
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "subtitle": {
+        "type": "string",
+        "default": ""
+      },
+      "columns": {
+        "type": "number",
+        "default": 2
+      },
+      "aspect_ratio": {
+        "type": "enum",
+        "default": "16:9",
+        "values": [
+          "16:9",
+          "4:3",
+          "1:1"
+        ]
+      },
+      "content_alignment": {
+        "type": "enum",
+        "default": "left",
+        "values": [
+          "left",
+          "center"
+        ]
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "light",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "m"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "m"
+      }
     }
   },
   "blocks": {
@@ -1090,7 +1218,11 @@
       "content_layout": {
         "type": "enum",
         "default": "left",
-        "values": ["left", "center", "right"]
+        "values": [
+          "left",
+          "center",
+          "right"
+        ]
       },
       "title": {
         "type": "string",
@@ -1217,6 +1349,52 @@
         "default": ""
       },
       "header_text_color": {
+        "type": "string",
+        "default": ""
+      }
+    },
+    "faq-item": {
+      "question": {
+        "type": "string",
+        "default": ""
+      },
+      "answer": {
+        "type": "string",
+        "default": ""
+      },
+      "link": {
+        "type": "object",
+        "default": {
+          "linkType": 0,
+          "linkUrl": "",
+          "linkPage": "",
+          "id": "",
+          "title": ""
+        }
+      }
+    },
+    "video-tutorial-item": {
+      "video_source": {
+        "type": "enum",
+        "default": "upload",
+        "values": [
+          "upload",
+          "embed"
+        ]
+      },
+      "video_url": {
+        "type": "string",
+        "default": ""
+      },
+      "embed_url": {
+        "type": "string",
+        "default": ""
+      },
+      "poster_url": {
+        "type": "string",
+        "default": ""
+      },
+      "title": {
         "type": "string",
         "default": ""
       }
