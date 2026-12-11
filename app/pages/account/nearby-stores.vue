@@ -3,7 +3,7 @@
     <div class="sticky top-0 z-10 shrink-0 lg:hidden">
       <AccountH5FilterBar
         v-model="showMobileMenu"
-        :title="t('94b8ee71.81b37c')"
+        :title="t('8b2de97c.81b37c')"
         :active-key="activeMenu"
         :menu-items="menuItems"
       />
@@ -25,7 +25,7 @@
               class="mb-4 hidden min-h-[88px] items-center justify-between gap-4 lg:flex"
             >
               <h2 class="text-[24px] font-medium leading-[32px] text-[#191a1d]">
-                {{ t('94b8ee71.81b37c') }}
+                {{ t('8b2de97c.81b37c') }}
               </h2>
               <p
                 v-if="showLocationAuthHint"
@@ -247,12 +247,27 @@
                     </p>
                   </div>
 
-                  <div class="shrink-0 lg:flex lg:flex-col lg:items-end lg:gap-4">
+                  <div
+                    class="flex w-full flex-row items-stretch gap-3 lg:w-auto lg:flex-col lg:items-end lg:gap-4"
+                  >
+                    <button
+                      v-if="canShowNearbyStoreConsult(store)"
+                      type="button"
+                      class="flex h-10 flex-1 items-center justify-center gap-1.5 border border-[#191a1d] text-[14px] font-medium text-[#191a1d] transition-colors active:bg-[#f9fafb] lg:h-auto lg:w-auto lg:flex-none lg:border-0 lg:p-0 lg:font-normal lg:hover:opacity-70"
+                      :data-testid="`nearby-store-consult-${store.distributor_id}`"
+                      @click="handleConsult(store)"
+                    >
+                      <UIcon
+                        name="i-heroicons-chat-bubble-left-right"
+                        class="h-4 w-4 text-[#364153]"
+                      />
+                      {{ t('94b8ee71.a74ccc') }}
+                    </button>
                     <a
                       :href="store.lat && store.lng ? getNavigationUrl(store) : undefined"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="flex h-10 w-full items-center justify-center gap-1.5 border border-[#191a1d] text-[14px] font-medium text-[#191a1d] transition-colors active:bg-[#f9fafb] lg:h-auto lg:w-auto lg:border-0 lg:p-0 lg:font-normal lg:hover:opacity-70"
+                      class="flex h-10 flex-1 items-center justify-center gap-1.5 border border-[#191a1d] text-[14px] font-medium text-[#191a1d] transition-colors active:bg-[#f9fafb] lg:h-auto lg:w-auto lg:flex-none lg:border-0 lg:p-0 lg:font-normal lg:hover:opacity-70"
                       :class="!store.lat || !store.lng ? 'pointer-events-none opacity-40' : ''"
                       :data-testid="`nearby-store-nav-${store.distributor_id}`"
                       @click="handleNavigationClick($event, store)"
@@ -359,6 +374,33 @@
       </template>
     </UModal>
 
+    <UModal v-model:open="showConsultModal" :title="consultModalTitle">
+      <template #body>
+        <div class="flex flex-col items-center gap-3 py-2">
+          <img
+            v-if="consultQrcodeUrl"
+            :src="consultQrcodeUrl"
+            :alt="consultModalTitle"
+            class="h-[200px] w-[200px] object-contain"
+            data-testid="nearby-stores-consult-qrcode"
+          />
+          <div
+            v-if="consultType === '2' && consultStore?.salesperson_name"
+            class="flex items-center gap-2"
+          >
+            <img
+              v-if="consultStore?.salesperson_avatar"
+              :src="consultStore.salesperson_avatar"
+              :alt="consultStore.salesperson_name"
+              class="h-8 w-8 rounded-full object-cover"
+            />
+            <span class="text-[14px] text-[#191a1d]">{{ consultStore.salesperson_name }}</span>
+          </div>
+          <p class="text-center text-[12px] text-[#9ca3af]">{{ t('94b8ee71.d788b7') }}</p>
+        </div>
+      </template>
+    </UModal>
+
   </div>
 </template>
 
@@ -375,6 +417,11 @@ import {
 import { useRegion } from '~/composables/useRegion'
 import { useToastMessage } from '~/composables/useToastMessage'
 import { formatNearbyStoreDistance } from '~/utils/formatNearbyStoreDistance'
+import {
+  canShowNearbyStoreConsult,
+  resolveNearbyStoreConsultMode,
+  resolveNearbyStoreConsultQrcodeUrl,
+} from '~/utils/nearbyStoreConsult'
 
 definePageMeta({
   layout: 'default',
@@ -412,6 +459,9 @@ const cityCode = ref('')
 const districtCode = ref('')
 const sentinelRef = ref<HTMLElement | null>(null)
 const showRegionModal = ref(false)
+const showConsultModal = ref(false)
+const consultType = ref<'1' | '2' | null>(null)
+const consultStore = ref<INearbyStoreItem | null>(null)
 const authorizingLocation = ref(false)
 /** 地区弹窗点「确定」后为 true，避免未确认关闭时误保留草稿 */
 let regionModalConfirmed = false
@@ -433,6 +483,16 @@ const categorySelectOptions = computed(() =>
     label: item.category_name,
   }))
 )
+
+const consultModalTitle = computed(() =>
+  consultType.value === '2' ? t('94b8ee71.24c603') : t('94b8ee71.5514fd')
+)
+
+const consultQrcodeUrl = computed(() => {
+  const store = consultStore.value
+  if (!store) return ''
+  return resolveNearbyStoreConsultQrcodeUrl(store)
+})
 
 const regionButtonLabel = computed(() => {
   const parts: string[] = []
@@ -587,6 +647,15 @@ function handleNavigationClick(event: MouseEvent, store: INearbyStoreItem) {
   if (!store.lat || !store.lng) {
     event.preventDefault()
   }
+}
+
+/** 联系导购：与小程序 nearby-list 一致，按 show_salesperson 开关展示门店/导购二维码 */
+function handleConsult(store: INearbyStoreItem) {
+  const mode = resolveNearbyStoreConsultMode(store)
+  if (!mode || !resolveNearbyStoreConsultQrcodeUrl(store)) return
+  consultType.value = mode
+  consultStore.value = store
+  showConsultModal.value = true
 }
 
 function handleLogout() {

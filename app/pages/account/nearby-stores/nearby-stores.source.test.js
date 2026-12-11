@@ -103,10 +103,12 @@ describe('nearby stores page', () => {
     expect(pageSource).toContain('loadMore')
   })
 
-  it('does not render consult guide action on store rows', () => {
-    expect(pageSource).not.toContain('nearby-store-consult-')
-    expect(pageSource).not.toContain('handleConsult')
-    expect(pageSource).not.toContain('nearby-stores-consult-qrcode')
+  it('keeps miniapp consult affordances gated by show_salesperson switch', () => {
+    expect(pageSource).toContain('canShowNearbyStoreConsult')
+    expect(pageSource).toContain('resolveNearbyStoreConsultMode')
+    expect(pageSource).toContain('handleConsult')
+    expect(pageSource).toContain('nearby-store-consult-')
+    expect(pageSource).toContain('nearby-stores-consult-qrcode')
   })
 })
 
