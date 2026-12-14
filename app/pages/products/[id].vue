@@ -42,12 +42,12 @@
     <!-- 商品详情内容：PC 左栏滚动（图+详情），右栏购买区 sticky；推荐区在 flex 行外全宽滚动 -->
     <div v-else-if="rawProductData" class="w-full bg-white">
       <div
-        class="flex w-full flex-col items-start lg:mx-auto lg:max-w-[1680px] lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:px-8 lg:pt-2 xl:gap-8 xl:px-12 2xl:gap-12 2xl:px-16 2xl:pt-4"
+        class="flex w-full flex-col items-start lg:mx-auto lg:max-w-[1680px] lg:flex-row lg:flex-nowrap lg:items-start lg:gap-[50px] lg:px-[120px]"
       >
-        <!-- 左栏：50% — 缩略图 + 主图 + 详情 -->
-        <div class="flex w-full min-w-0 flex-col lg:flex-row">
+        <!-- 左栏：缩略图 + 主图 + 商品详情（lg:w-0 避免 w-full 与 flex-1 在横排时抢满整行） -->
+        <div class="flex w-full min-w-0 flex-1 flex-col lg:w-0 lg:flex-1 lg:flex-row">
           <!-- Left Column: Thumbnail Navigation (PC Only) -->
-          <div class="hidden lg:flex shrink-0 flex-col items-center gap-4 px-2 py-0 xl:px-4">
+          <div class="hidden lg:flex shrink-0 flex-col items-center gap-4 px-8 py-0">
             <!-- Up Arrow -->
             <button
               class="flex items-center justify-center shrink-0 transition-opacity"
@@ -63,7 +63,7 @@
               <button
                 v-for="(slide, index) in visibleThumbnails"
                 :key="thumbnailStartIndex + index"
-                class="relative flex h-[84px] w-[84px] items-center justify-center overflow-hidden transition-opacity xl:h-[100px] xl:w-[100px]"
+                class="relative w-[100px] h-[100px] flex items-center justify-center overflow-hidden transition-opacity"
                 :class="
                   currentImageIndex === thumbnailStartIndex + index ? 'opacity-100' : 'opacity-50'
                 "
@@ -100,7 +100,7 @@
           <div class="relative flex min-w-0 w-full max-w-full flex-1 flex-col">
             <!-- 当前选中的大图（带过渡动画） -->
             <div
-              class="relative aspect-square w-full max-w-full overflow-hidden bg-gray-100"
+              class="w-full max-w-full aspect-square relative overflow-hidden bg-gray-100"
               @touchstart="handleTouchStart"
               @touchmove="handleTouchMove"
               @touchend="handleTouchEnd"
@@ -181,12 +181,12 @@
           </div>
         </div>
 
-        <!-- 右栏：50% — 购买信息 sticky -->
+        <!-- 右栏：购买信息（PC sticky；规格区可滚动，按钮固定底部以便首屏可见） -->
         <div
-          class="flex w-full min-w-0 max-w-full bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+8px)] lg:flex lg:max-h-[calc(100dvh-var(--layout-header-height,68px)-12px)] lg:w-full lg:max-w-none lg:flex-col lg:justify-self-stretch lg:px-0"
+          class="flex w-full shrink-0 bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+8px)] lg:flex lg:max-h-[calc(100dvh-var(--layout-header-height,68px)-12px)] lg:w-[517px] lg:flex-col lg:self-start lg:items-start lg:justify-start lg:px-0"
         >
           <div
-            class="flex w-full flex-col gap-4 px-4 py-6 lg:min-h-0 lg:flex-1 lg:gap-5 lg:overflow-y-auto lg:px-0 lg:py-0 lg:pr-1 xl:gap-6"
+            class="flex w-full flex-col gap-4 px-4 py-6 lg:min-h-0 lg:max-w-[517px] lg:flex-1 lg:gap-5 lg:overflow-y-auto lg:px-0 lg:py-0 lg:pr-1 xl:gap-6"
           >
             <div class="flex w-full flex-col gap-2">
               <BCProductMarketingTags :tags="displayMarketingTags" placement="inline" />
@@ -239,7 +239,6 @@
 
             <div class="flex w-full flex-col gap-3 xl:gap-4">
               <BCProductSpecSelector
-                density="compact"
                 :specs="product.specs"
                 :selected-specs="selectedSpecs"
                 :product-data="productSkuData"
@@ -278,7 +277,7 @@
 
           <!-- PC：按钮固定在吸顶栏底部，规格多时上半区滚动 -->
           <div
-            class="hidden w-full shrink-0 flex-col gap-3 border-t border-[#e5e7eb] bg-white pt-3 lg:flex xl:gap-4 xl:pt-4"
+            class="hidden w-full max-w-[517px] shrink-0 flex-col gap-3 border-t border-[#e5e7eb] bg-white pt-3 lg:flex xl:gap-4 xl:pt-4"
           >
             <button
               v-if="!isPresaleItem"
