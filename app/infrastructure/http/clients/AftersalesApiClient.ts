@@ -160,6 +160,29 @@ export class AftersalesApiClient {
       },
     })
   }
+
+  /**
+   * 消费者填写退货物流
+   * POST /wxapp/aftersales/sendback
+   */
+  async sendbackAftersales(params: {
+    aftersales_bn: string
+    corp_code: string
+    logi_no: string
+    receiver_address?: string
+    receiver_mobile?: string
+  }): Promise<any> {
+    return this.http('/wxapp/aftersales/sendback', {
+      method: 'POST',
+      body: {
+        aftersales_bn: params.aftersales_bn,
+        corp_code: params.corp_code,
+        logi_no: params.logi_no,
+        ...(params.receiver_address ? { receiver_address: params.receiver_address } : {}),
+        ...(params.receiver_mobile ? { receiver_mobile: params.receiver_mobile } : {}),
+      },
+    })
+  }
 }
 
 export const aftersalesApiClient = new AftersalesApiClient()

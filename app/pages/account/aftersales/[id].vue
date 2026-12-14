@@ -51,14 +51,13 @@
           <AftersalesDetailItems
             :store-name="detail.storeName"
             :items="detail.items"
-            :item-count="detail.itemCount"
-            :refund-amount="detail.refundAmount"
-            :action-buttons="resolvedActionButtons"
+            :action-buttons="actionButtons"
             @action="handleAction"
+            @contact-support="handleContactSupport"
           />
         </div>
 
-        <div class="hidden w-[320px] shrink-0 flex-col gap-[32px] lg:flex">
+        <div class="flex w-full shrink-0 flex-col gap-[32px] px-4 py-[32px] lg:w-[320px] lg:px-0 lg:py-0">
           <AftersalesDetailInfoSection :title="t('932460cc.aec344')" :rows="receiverRows" />
           <AftersalesDetailInfoSection :title="t('932460cc.160adc')" :rows="reasonRows" />
           <AftersalesDetailInfoSection :title="t('932460cc.02b157')" :rows="paymentRows" />
@@ -66,30 +65,14 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-[32px] px-4 py-[32px] lg:hidden">
-        <AftersalesDetailInfoSection :title="t('932460cc.aec344')" :rows="receiverRows" />
-        <AftersalesDetailInfoSection :title="t('932460cc.160adc')" :rows="reasonRows" />
-        <AftersalesDetailInfoSection :title="t('932460cc.02b157')" :rows="paymentRows" />
-        <AftersalesDetailInfoSection :title="t('932460cc.a6d10d')" :rows="orderRows" />
-      </div>
-
       <div class="lg:hidden">
         <AftersalesDetailSummary :item-count="detail.itemCount" :paid-amount="detail.paidAmount" />
-        <div
-          v-if="resolvedActionButtons.length"
-          class="flex items-center justify-end gap-[16px] px-4 pb-[32px]"
-        >
-          <button
-            v-for="button in resolvedActionButtons"
-            :key="button.type"
-            type="button"
-            class="h-[36px] border border-[#0f0f10] px-[24px] text-[12px] font-medium leading-4 text-[#0f0f10] transition hover:opacity-80"
-            :class="button.primary ? 'bg-[#0f0f10] text-white' : 'bg-white'"
-            @click="handleAction(button)"
-          >
-            {{ button.name }}
-          </button>
-        </div>
+        <AftersalesDetailActions
+          variant="mobile"
+          :buttons="actionButtons"
+          @action="handleAction"
+          @contact-support="handleContactSupport"
+        />
       </div>
     </template>
   </div>
@@ -98,10 +81,17 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useAftersalesDetail } from '~/composables/useAftersalesDetail'
+import { useMallOverlays } from '~/composables/useMallOverlays'
+import { isAiAssistantEnabled, type AiAssistantPublicConfig } from '~/utils/aiAssistantEmbed'
+import AftersalesDetailActions from '../components/AftersalesDetailActions.vue'
 import AftersalesDetailInfoSection from '../components/AftersalesDetailInfoSection.vue'
 import AftersalesDetailItems from '../components/AftersalesDetailItems.vue'
 import AftersalesDetailProgress from '../components/AftersalesDetailProgress.vue'
 import AftersalesDetailSummary from '../components/AftersalesDetailSummary.vue'
+import {
+  localizeAftersalesActionButtons,
+  type AftersalesActionButton,
+} from '~/utils/aftersalesActions'
 
 definePageMeta({
   layout: 'default',
@@ -109,30 +99,46 @@ definePageMeta({
 
 const { t } = useI18n()
 const localePath = useLocalePath()
-const { detail, loading, error, fetchAftersalesDetail, cancelAftersales } = useAftersalesDetail()
-
-const defaultActionButtons = computed(() => {
-  if (detail.value?.status === 'pending') {
-    return [{ type: 'cancel', name: t('932460cc.eaffc1'), primary: false }]
-  }
-  return []
-})
+const toast = useToastMessage()
+const runtimeConfig = useRuntimeConfig()
+const { showAiAssistantDrawer } = useMallOverlays()
+const isAiAssistantFeatureEnabled = computed(() =>
+  isAiAssistantEnabled((runtimeConfig.public as AiAssistantPublicConfig).aiAssistant)
+)
+const {
+  detail,
+  loading,
+  error,
+  fetchAftersalesDetail,
+  cancelAftersales,
+  aftersalesId,
+  itemId,
+} = useAftersalesDetail()
 
 onMounted(() => {
   fetchAftersalesDetail()
 })
 
-const resolvedActionButtons = computed(() =>
-  detail.value?.actionButtons?.length ? detail.value.actionButtons : defaultActionButtons.value
+const actionButtons = computed(() =>
+  localizeAftersalesActionButtons(detail.value?.actionButtons ?? [], t)
 )
 
-function handleAction(action: any) {
-  if (
-    action?.type === 'cancel' ||
-    action?.action === 'close' ||
-    action?.name === t('932460cc.eaffc1')
-  ) {
+function handleAction(action: AftersalesActionButton) {
+  if (action.type === 'cancel') {
     cancelAftersales()
+    return
+  }
+
+  if (action.type === 'sendback') {
+    navigateTo(
+      localePath({
+        path: '/account/aftersales/sendback',
+        query: {
+          bn: aftersalesId.value,
+          itemId: itemId.value,
+        },
+      })
+    )
   }
 }
 
@@ -172,5 +178,14 @@ function formatAmount(amount?: number) {
 
 function handleBack() {
   navigateTo(localePath('/account/aftersales'))
+}
+
+/** 对齐 vshop refund-detail 底部「联系客服」；Web 侧打开 AI 助手抽屉 */
+function handleContactSupport() {
+  if (isAiAssistantFeatureEnabled.value) {
+    showAiAssistantDrawer.value = true
+    return
+  }
+  toast.show(t('932460cc.contactUnavailable'))
 }
 </script>

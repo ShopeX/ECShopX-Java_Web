@@ -7,6 +7,7 @@ import type {
   IAftersalesListResponse,
   AftersalesTabKey,
 } from '~/types/api/aftersales'
+import { getAftersalesActionButtons } from '~/utils/aftersalesActions'
 import { OrderTransformer } from './orderTransformer'
 
 const STATUS_TEXT_MAP: Record<Exclude<AftersalesTabKey, 'all'>, string> = {
@@ -254,7 +255,7 @@ export class AftersalesTransformer {
       status: statusBucket,
       statusText: String(record.app_info?.status_msg || STATUS_TEXT_MAP[statusBucket] || ''),
       progressText: String(record.app_info?.progress_msg || ''),
-      actionButtons: Array.isArray(record.app_info?.buttons) ? record.app_info.buttons : [],
+      actionButtons: getAftersalesActionButtons(record as Record<string, unknown>),
       progressSteps: AftersalesTransformer.deriveProgressSteps(record),
       storeName: String(
         record.distributor_info?.store_name ||

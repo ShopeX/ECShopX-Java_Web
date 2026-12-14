@@ -66,35 +66,19 @@
       </div>
     </div>
 
-    <div class="hidden lg:flex items-center justify-between pb-[32px]">
-      <div class="flex items-center gap-[32px] text-[14px] leading-5 text-[#364153]">
-        <span>{{ t('d8cfaa2d.0bf60b') }}: {{ itemCount }}</span>
-        <span>
-          {{ t('d8cfaa2d.98194d') }}:
-          <span class="font-medium text-[16px] text-[#191a1d]"
-            >¥ {{ formatAmount(refundAmount) }}</span
-          >
-        </span>
-      </div>
-      <div v-if="resolvedButtons.length" class="flex items-center gap-[16px]">
-        <button
-          v-for="button in resolvedButtons"
-          :key="button.type"
-          type="button"
-          class="h-[50px] border border-[#0f0f10] px-[32px] text-[14px] font-medium leading-4 text-[#0f0f10] transition hover:opacity-80"
-          :class="button.primary ? 'bg-[#0f0f10] text-white' : 'bg-white'"
-          @click="$emit('action', button)"
-        >
-          {{ button.name }}
-        </button>
-      </div>
-    </div>
+    <AftersalesDetailActions
+      variant="desktop"
+      :buttons="actionButtons ?? []"
+      @action="$emit('action', $event)"
+      @contact-support="$emit('contact-support')"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import BCProductMarketingTags from '~/components/BCProductMarketingTags/BCProductMarketingTags.vue'
+import AftersalesDetailActions from './AftersalesDetailActions.vue'
+import type { AftersalesActionButton } from '~/utils/aftersalesActions'
 
 interface ItemModel {
   detailId?: string
@@ -109,38 +93,20 @@ interface ItemModel {
   price: number
 }
 
-interface ActionButton {
-  type: string
-  name: string
-  primary?: boolean
-}
-
 interface Props {
   storeName: string
   items: ItemModel[]
-  itemCount: number
-  refundAmount: number
-  actionButtons?: ActionButton[]
+  actionButtons?: AftersalesActionButton[]
 }
 
 const { t } = useI18n()
 
-const props = defineProps<Props>()
+defineProps<Props>()
 
 defineEmits<{
-  (e: 'action', button: ActionButton): void
+  (e: 'action', button: AftersalesActionButton): void
+  (e: 'contact-support'): void
 }>()
-
-const resolvedButtons = computed(() => {
-  if (!props.actionButtons || props.actionButtons.length === 0) return []
-  return props.actionButtons.map((button, index) => ({
-    ...button,
-    primary:
-      typeof button.primary !== 'undefined'
-        ? button.primary
-        : index === props.actionButtons!.length - 1,
-  }))
-})
 
 function formatAmount(amount: number) {
   return Number(amount || 0).toLocaleString('en-US', {
