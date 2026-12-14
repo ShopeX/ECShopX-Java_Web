@@ -1,5 +1,5 @@
 <template>
-  <div class="flex min-h-screen w-full bg-white lg:h-screen">
+  <div class="flex min-h-screen w-full bg-white lg:h-full lg:min-h-0 lg:overflow-hidden">
     <!-- 左侧：产品展示背景 -->
     <div class="relative hidden flex-1 overflow-hidden lg:block">
       <img
@@ -11,8 +11,9 @@
     </div>
 
     <!-- 右侧：注册表单面板 -->
-    <div class="flex min-h-screen w-full flex-col bg-white lg:w-[560px] lg:shadow-2xl">
-      <div class="flex h-full flex-col px-4 pt-8 lg:p-8">
+    <div class="flex min-h-screen w-full flex-col bg-white lg:min-h-0 lg:h-full lg:w-[560px] lg:overflow-y-auto lg:shadow-2xl"
+    >
+      <div class="flex min-h-0 flex-1 flex-col px-4 pt-8 pb-8 lg:p-8">
         <!-- 标题栏 -->
         <div class="flex w-full items-center justify-between py-4">
           <h2 class="text-[20px] font-medium leading-5 text-[#191a1d]">
@@ -342,6 +343,7 @@ import { useAuth } from '~/composables/useAuth'
 import { useSmsCode } from '~/composables/useSmsCode'
 import { AuthTransformer } from '~/infrastructure/transformers'
 import { authApiClient } from '~/infrastructure/http/clients'
+import { resolveDistributorIdFromRouteQuery } from '~/utils/resolveDistributorId'
 
 // 设置页面元信息
 definePageMeta({
@@ -349,7 +351,12 @@ definePageMeta({
 })
 
 const router = useRouter()
+const route = useRoute()
 const localePath = useLocalePath()
+
+function registerDistributorId(): string {
+  return resolveDistributorIdFromRouteQuery(route.query as Record<string, unknown>)
+}
 const { t } = useI18n()
 const { loginBackgroundUrl } = await useMallGlobalSetting()
 
@@ -532,10 +539,12 @@ async function completeRegister(params: { mobile?: string; password: string; vco
   try {
     isLoading.value = true
 
+    const distributorId = registerDistributorId()
     await authApiClient.registerMember({
       mobile: params.mobile,
       password: params.password,
       vcode: params.vcode,
+      ...(Number(distributorId) > 0 ? { distributor_id: distributorId } : {}),
     })
 
     successMessage.value = t('5a21f3db.d3f909')
@@ -563,7 +572,11 @@ async function completeEmailRegister(params: {
   try {
     isLoading.value = true
 
-    await authApiClient.registerEmailMember(params)
+    const distributorId = registerDistributorId()
+    await authApiClient.registerEmailMember({
+      ...params,
+      ...(Number(distributorId) > 0 ? { distributor_id: distributorId } : {}),
+    })
 
     successMessage.value = t('5a21f3db.d3f909')
 

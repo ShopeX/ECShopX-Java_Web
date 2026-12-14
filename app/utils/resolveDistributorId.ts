@@ -40,3 +40,12 @@ export function resolveDistributorId(value?: string | number | null): string {
 export function resolveDistributorIdNumber(value?: string | number | null): number {
   return Number(resolveDistributorId(value)) || 0
 }
+
+/** 从注册/登录等页路由 query 解析店铺 ID（shopid / distributor_id / shop_id） */
+export function resolveDistributorIdFromRouteQuery(
+  query: Record<string, unknown>
+): string {
+  const raw = query.distributor_id ?? query.shopid ?? query.shop_id
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return resolveDistributorId(value as string | number | undefined)
+}

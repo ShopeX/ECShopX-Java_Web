@@ -35,6 +35,8 @@ export interface IMemberRegisterRequest {
   password: string
   /** 验证码 */
   vcode: string
+  /** 注册来源店铺 ID */
+  distributor_id?: string | number
 }
 
 /**
@@ -51,6 +53,8 @@ export interface IEmailMemberRegisterRequest {
   token: string
   /** 图形验证码 */
   yzm: string
+  /** 注册来源店铺 ID */
+  distributor_id?: string | number
 }
 
 /**

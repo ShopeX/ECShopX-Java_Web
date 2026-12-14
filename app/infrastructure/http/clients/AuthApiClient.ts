@@ -36,6 +36,20 @@ import type {
 export class AuthApiClient {
   private $api: any
 
+  private appendDistributorId<T extends Record<string, unknown>>(
+    body: T,
+    distributorId?: string | number
+  ): T {
+    if (distributorId == null || distributorId === '') {
+      return body
+    }
+    const normalized = Number(distributorId)
+    if (!Number.isFinite(normalized) || normalized <= 0) {
+      return body
+    }
+    return { ...body, distributor_id: String(normalized) }
+  }
+
   constructor() {
     // 不在构造函数中初始化，延迟到第一次使用时
   }
@@ -134,16 +148,19 @@ export class AuthApiClient {
   async registerMember(params: IMemberRegisterRequest): Promise<any> {
     return this.http('/wxapp/member', {
       method: 'POST',
-      body: {
-        auth_type: 'local',
-        check_type: 'sign',
-        mobile: params.mobile,
-        email: params.email,
-        password: params.password,
-        vcode: params.vcode,
-        sex: 0,
-        user_type: 'local',
-      },
+      body: this.appendDistributorId(
+        {
+          auth_type: 'local',
+          check_type: 'sign',
+          mobile: params.mobile,
+          email: params.email,
+          password: params.password,
+          vcode: params.vcode,
+          sex: 0,
+          user_type: 'local',
+        },
+        params.distributor_id
+      ),
     })
   }
 
@@ -153,16 +170,19 @@ export class AuthApiClient {
   async registerEmailMember(params: IEmailMemberRegisterRequest): Promise<any> {
     return this.http('/wxapp/member/email/register', {
       method: 'POST',
-      body: {
-        email: params.email,
-        password: params.password,
-        password_confirmation: params.passwordConfirmation,
-        token: params.token,
-        yzm: params.yzm,
-        sex: 0,
-        user_type: 'local',
-        grade_id: 17,
-      },
+      body: this.appendDistributorId(
+        {
+          email: params.email,
+          password: params.password,
+          password_confirmation: params.passwordConfirmation,
+          token: params.token,
+          yzm: params.yzm,
+          sex: 0,
+          user_type: 'local',
+          grade_id: 17,
+        },
+        params.distributor_id
+      ),
     })
   }
 

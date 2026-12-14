@@ -1,5 +1,5 @@
 <template>
-  <div class="flex min-h-screen w-full bg-white lg:h-screen">
+  <div class="flex min-h-screen w-full bg-white lg:h-full lg:min-h-0 lg:overflow-hidden">
     <!-- 左侧：产品展示背景 -->
     <div class="relative hidden flex-1 overflow-hidden lg:block">
       <img
@@ -11,8 +11,10 @@
     </div>
 
     <!-- 右侧：登录表单面板 -->
-    <div class="flex min-h-screen w-full flex-col bg-white lg:w-[560px] lg:shadow-2xl">
-      <div class="flex h-full flex-col px-4 pt-8 lg:p-8">
+    <div
+      class="flex min-h-screen w-full flex-col bg-white lg:min-h-0 lg:h-full lg:w-[560px] lg:overflow-y-auto lg:shadow-2xl"
+    >
+      <div class="flex min-h-0 flex-1 flex-col px-4 pt-8 pb-8 lg:p-8">
         <!-- 标题栏 -->
         <div class="flex w-full items-center justify-between py-4">
           <h2 class="text-[20px] font-medium leading-5 text-[#191a1d]">
