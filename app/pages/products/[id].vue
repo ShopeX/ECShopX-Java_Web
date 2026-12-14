@@ -42,12 +42,12 @@
     <!-- 商品详情内容：PC 左栏滚动（图+详情），右栏购买区 sticky；推荐区在 flex 行外全宽滚动 -->
     <div v-else-if="rawProductData" class="w-full bg-white">
       <div
-        class="flex w-full flex-col items-start lg:mx-auto lg:max-w-[1680px] lg:flex-row lg:flex-nowrap lg:items-start lg:gap-[50px] lg:px-[120px]"
+        class="flex w-full flex-col items-start lg:mx-auto lg:max-w-[1680px] lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:px-8 lg:pt-2 xl:gap-8 xl:px-12 2xl:gap-12 2xl:px-16 2xl:pt-4"
       >
-        <!-- 左栏：缩略图 + 主图 + 商品详情（lg:w-0 避免 w-full 与 flex-1 在横排时抢满整行） -->
-        <div class="flex w-full min-w-0 flex-1 flex-col lg:w-0 lg:flex-1 lg:flex-row">
+        <!-- 左栏：50% — 缩略图 + 主图 + 详情 -->
+        <div class="flex w-full min-w-0 flex-col lg:flex-row">
           <!-- Left Column: Thumbnail Navigation (PC Only) -->
-          <div class="hidden lg:flex shrink-0 flex-col items-center gap-4 px-8 py-0">
+          <div class="hidden lg:flex shrink-0 flex-col items-center gap-4 px-2 py-0 xl:px-4">
             <!-- Up Arrow -->
             <button
               class="flex items-center justify-center shrink-0 transition-opacity"
@@ -63,7 +63,7 @@
               <button
                 v-for="(slide, index) in visibleThumbnails"
                 :key="thumbnailStartIndex + index"
-                class="relative w-[100px] h-[100px] flex items-center justify-center overflow-hidden transition-opacity"
+                class="relative flex h-[84px] w-[84px] items-center justify-center overflow-hidden transition-opacity xl:h-[100px] xl:w-[100px]"
                 :class="
                   currentImageIndex === thumbnailStartIndex + index ? 'opacity-100' : 'opacity-50'
                 "
@@ -100,7 +100,7 @@
           <div class="relative flex min-w-0 w-full max-w-full flex-1 flex-col">
             <!-- 当前选中的大图（带过渡动画） -->
             <div
-              class="w-full max-w-full aspect-square relative overflow-hidden bg-gray-100"
+              class="relative aspect-square w-full max-w-full overflow-hidden bg-gray-100"
               @touchstart="handleTouchStart"
               @touchmove="handleTouchMove"
               @touchend="handleTouchEnd"
@@ -181,11 +181,13 @@
           </div>
         </div>
 
-        <!-- 右栏：购买信息（PC sticky，对齐购物袋/结算页） -->
+        <!-- 右栏：50% — 购买信息 sticky -->
         <div
-          class="flex w-full shrink-0 items-center justify-center bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+20px)] lg:w-[517px] lg:self-start lg:px-0"
+          class="flex w-full min-w-0 max-w-full bg-white lg:sticky lg:top-[calc(var(--layout-header-height,68px)+8px)] lg:flex lg:max-h-[calc(100dvh-var(--layout-header-height,68px)-12px)] lg:w-full lg:max-w-none lg:flex-col lg:justify-self-stretch lg:px-0"
         >
-          <div class="flex h-fit w-full flex-col gap-8 px-4 py-6 lg:max-w-[517px] lg:px-0 lg:py-12">
+          <div
+            class="flex w-full flex-col gap-4 px-4 py-6 lg:min-h-0 lg:flex-1 lg:gap-5 lg:overflow-y-auto lg:px-0 lg:py-0 lg:pr-1 xl:gap-6"
+          >
             <div class="flex w-full flex-col gap-2">
               <BCProductMarketingTags :tags="displayMarketingTags" placement="inline" />
 
@@ -210,7 +212,10 @@
                 </button>
               </div>
 
-              <div v-if="isPresaleItem" class="mt-6 flex w-full flex-col gap-6">
+              <div
+                v-if="isPresaleItem"
+                class="mt-4 flex w-full flex-col gap-4 xl:mt-6 xl:gap-6"
+              >
                 <BCProductPresaleInfo :view="presaleView" />
                 <BCProductPrice
                   variant="detail"
@@ -232,15 +237,16 @@
               />
             </div>
 
-            <div class="flex w-full flex-col gap-4">
+            <div class="flex w-full flex-col gap-3 xl:gap-4">
               <BCProductSpecSelector
+                density="compact"
                 :specs="product.specs"
                 :selected-specs="selectedSpecs"
                 :product-data="productSkuData"
                 @select="selectSpecValue"
               />
 
-              <div class="flex w-full items-center gap-6 py-6">
+              <div class="flex w-full items-center gap-4 py-3 xl:gap-6 xl:py-6">
                 <p
                   class="min-w-0 flex-1 font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]"
                 >
@@ -268,30 +274,33 @@
             >
               {{ presaleNotStartedHint }}
             </p>
+          </div>
 
-            <div class="hidden w-full flex-col gap-4 lg:flex">
-              <button
-                v-if="!isPresaleItem"
-                class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-4 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100"
-                :disabled="isAddingToCart || !canAddToCart"
-                @click="addToCart"
-              >
-                <UIcon
-                  v-if="isAddingToCart"
-                  name="i-heroicons-arrow-path"
-                  class="h-5 w-5 animate-spin"
-                />
-                {{ addToCartButtonText }}
-              </button>
-              <button
-                class="flex w-full items-center justify-center px-0 py-4 text-center text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed"
-                :class="primaryPurchaseButtonClass"
-                :disabled="isAddingToCart || !canPurchase"
-                @click="buyNow"
-              >
-                {{ purchaseButtonLabel }}
-              </button>
-            </div>
+          <!-- PC：按钮固定在吸顶栏底部，规格多时上半区滚动 -->
+          <div
+            class="hidden w-full shrink-0 flex-col gap-3 border-t border-[#e5e7eb] bg-white pt-3 lg:flex xl:gap-4 xl:pt-4"
+          >
+            <button
+              v-if="!isPresaleItem"
+              class="flex w-full items-center justify-center gap-2 bg-[#0f0f10] px-0 py-3 text-sm font-medium leading-5 text-white transition-colors hover:bg-[#2a2a2a] disabled:cursor-not-allowed disabled:bg-[#8f99aa] disabled:opacity-100 xl:py-4"
+              :disabled="isAddingToCart || !canAddToCart"
+              @click="addToCart"
+            >
+              <UIcon
+                v-if="isAddingToCart"
+                name="i-heroicons-arrow-path"
+                class="h-5 w-5 animate-spin"
+              />
+              {{ addToCartButtonText }}
+            </button>
+            <button
+              class="flex w-full items-center justify-center px-0 py-3 text-center text-sm font-medium leading-5 transition-colors disabled:cursor-not-allowed xl:py-4"
+              :class="primaryPurchaseButtonClass"
+              :disabled="isAddingToCart || !canPurchase"
+              @click="buyNow"
+            >
+              {{ purchaseButtonLabel }}
+            </button>
           </div>
         </div>
       </div>

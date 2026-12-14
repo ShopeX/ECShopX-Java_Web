@@ -1,6 +1,11 @@
 <template>
-  <div v-if="specs.length" class="flex flex-col gap-4">
-    <div v-for="spec in specs" :key="spec.spec_name" class="flex flex-col gap-6">
+  <div v-if="specs.length" class="flex flex-col" :class="density === 'compact' ? 'gap-3' : 'gap-4'">
+    <div
+      v-for="spec in specs"
+      :key="spec.spec_name"
+      class="flex flex-col"
+      :class="density === 'compact' ? 'gap-3' : 'gap-6'"
+    >
       <h4 class="font-['Noto_Sans_SC'] text-sm font-normal leading-5 text-[#4a5565]">
         {{ spec.spec_name }}
       </h4>
@@ -76,9 +81,13 @@ interface Props {
   specs: ProductSpec[]
   selectedSpecs: Record<string, number>
   productData?: ProductSkuData | null
+  /** PDP 等窄视窗下略收紧规格区间距 */
+  density?: 'default' | 'compact'
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  density: 'default',
+})
 
 const emit = defineEmits<{
   select: [specName: string, specValueId: number]
