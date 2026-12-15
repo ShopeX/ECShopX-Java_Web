@@ -725,6 +725,49 @@
         "default": true
       }
     },
+    "gallery": {
+      "title": {
+        "type": "string",
+        "default": ""
+      },
+      "subtitle": {
+        "type": "string",
+        "default": ""
+      },
+      "header_alignment": {
+        "type": "enum",
+        "default": "left",
+        "values": [
+          "left",
+          "center",
+          "right"
+        ]
+      },
+      "full_width": {
+        "type": "boolean",
+        "default": false
+      },
+      "color_mode": {
+        "type": "enum",
+        "default": "light",
+        "values": [
+          "light",
+          "dark"
+        ]
+      },
+      "color_scheme": {
+        "type": "string",
+        "default": "scheme-1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "m"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "m"
+      }
+    },
     "faq": {
       "title": {
         "type": "string",
@@ -1353,40 +1396,37 @@
         "default": ""
       }
     },
-    "faq-item": {
-      "question": {
-        "type": "string",
-        "default": ""
-      },
-      "answer": {
-        "type": "string",
-        "default": ""
-      },
-      "link": {
-        "type": "object",
-        "default": {
-          "linkType": 0,
-          "linkUrl": "",
-          "linkPage": "",
-          "id": "",
-          "title": ""
-        }
-      }
-    },
-    "video-tutorial-item": {
-      "video_source": {
+    "gallery-item": {
+      "media_type": {
         "type": "enum",
-        "default": "upload",
+        "default": "image",
         "values": [
-          "upload",
-          "embed"
+          "image",
+          "video"
         ]
       },
-      "video_url": {
+      "media_side": {
+        "type": "enum",
+        "default": "left",
+        "values": [
+          "left",
+          "right"
+        ]
+      },
+      "content_alignment": {
+        "type": "enum",
+        "default": "left",
+        "values": [
+          "left",
+          "center",
+          "right"
+        ]
+      },
+      "image": {
         "type": "string",
         "default": ""
       },
-      "embed_url": {
+      "video_url": {
         "type": "string",
         "default": ""
       },
@@ -1394,7 +1434,15 @@
         "type": "string",
         "default": ""
       },
+      "tag": {
+        "type": "string",
+        "default": ""
+      },
       "title": {
+        "type": "string",
+        "default": ""
+      },
+      "description": {
         "type": "string",
         "default": ""
       }
@@ -1525,6 +1573,52 @@
       "column_span": {
         "type": "number",
         "default": 6
+      }
+    },
+    "faq-item": {
+      "question": {
+        "type": "string",
+        "default": ""
+      },
+      "answer": {
+        "type": "string",
+        "default": ""
+      },
+      "link": {
+        "type": "object",
+        "default": {
+          "linkType": 0,
+          "linkUrl": "",
+          "linkPage": "",
+          "id": "",
+          "title": ""
+        }
+      }
+    },
+    "video-tutorial-item": {
+      "video_source": {
+        "type": "enum",
+        "default": "upload",
+        "values": [
+          "upload",
+          "embed"
+        ]
+      },
+      "video_url": {
+        "type": "string",
+        "default": ""
+      },
+      "embed_url": {
+        "type": "string",
+        "default": ""
+      },
+      "poster_url": {
+        "type": "string",
+        "default": ""
+      },
+      "title": {
+        "type": "string",
+        "default": ""
       }
     }
   },
